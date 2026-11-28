@@ -138,17 +138,17 @@ function Draw-Tag($g, $t, $w, $h) {
   $x = 8 * $K; $inner = $W - 16 * $K
   $name = [string]$t.name; if ($t.label) { $name = $name + '  ' + $t.label }
   $sf = New-Object System.Drawing.StringFormat
-  $nameW = $inner - 52 * $K; $nameH = 28 * $K; $size = 9.5 * $K
+  $nameW = $inner - 60 * $K; $nameH = 28 * $K; $size = 9.5 * $K
   $fn = New-Object System.Drawing.Font('Arial', $size, $bold, $pt)
   while ($size -gt 4 -and $g.MeasureString($name, $fn, [int]$nameW, $sf).Height -gt $nameH) { $fn.Dispose(); $size = $size - 0.25; $fn = New-Object System.Drawing.Font('Arial', $size, $bold, $pt) }
   $g.DrawString($name, $fn, $black, (New-Object System.Drawing.RectangleF($x, (4 * $K), $nameW, $nameH)), $sf)
   $lg = Get-Logo
-  if ($lg) { $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic; $g.DrawImage($lg, [single]($W - $x - 46 * $K), [single](4 * $K), [single](46 * $K), [single](46 * $K * $lg.Height / $lg.Width)) }
+  if ($lg) { $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic; $g.DrawImage($lg, [single]($W - 18 * $K - 46 * $K), [single](4 * $K), [single](46 * $K), [single](46 * $K * $lg.Height / $lg.Width)) }
   $fc = New-Object System.Drawing.Font('Arial', (30 * $K), $bold, $pt)
   $g.DrawString([string]$t.cash, $fc, $black, $x, (32 * $K))
   $fr = New-Object System.Drawing.Font('Arial', (9 * $K), $bold, $pt)
   if ($t.credit) { $g.DrawString(('Credit ' + [string]$t.credit), $fr, $black, $x, (78 * $K)) }
-  if ($t.dist) { $fd = New-Object System.Drawing.Font('Arial', (7 * $K), $bold, $pt); $g.DrawString([string]$t.dist, $fd, $black, ($W - 8 * $K - $g.MeasureString([string]$t.dist, $fd).Width), (82 * $K)); $fd.Dispose() }
+  if ($t.dist) { $fd = New-Object System.Drawing.Font('Arial', (7 * $K), $bold, $pt); $g.DrawString([string]$t.dist, $fd, $black, ($W - 18 * $K - $g.MeasureString([string]$t.dist, $fd).Width), (82 * $K)); $fd.Dispose() }
   $bits = ''; if ($t.bar -and $t.code) { $bits = Bar-Bits ([string]$t.code) }
   $fs = New-Object System.Drawing.Font('Arial', (6.5 * $K), [System.Drawing.FontStyle]::Regular, $pt)
   if ($bits) {
