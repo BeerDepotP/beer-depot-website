@@ -159,7 +159,7 @@
           if (l.lotto) { if (cr > 0) lotTix += l.qty || 1; else lotWins += 1; return; }
           var ca = l.cashEx != null ? l.cashEx : cr, q = l.u != null ? l.u : (l.qty || 1), id = l.pid || ('x:' + l.name);
           if (!cr && !ca && l.pid && e.kor && q > 0 && PP[l.pid] && PP[l.pid].retail > 0) { cr = ca = Math.round(PP[l.pid].retail * q); if (l.txbl == null || l.txbl === false) l = Object.assign({}, l, { txbl: PP[l.pid].taxable !== false }); } /* KORONA receipts that came without line prices: use the product's price */
-          if (!cat[id]) cat[id] = { id: id, name: l.name, group: l.grp || 'Other', price: q ? Math.round(ca / q) : ca, cost: q ? Math.round((l.cost || 0) / q) : 0, tax: l.txbl !== false, w: 1 };
+          if (!cat[id]) SOLD[id] = cat[id] = { id: id, name: l.name, group: l.grp || 'Other', price: q ? Math.round(ca / q) : ca, cost: q ? Math.round((l.cost || 0) / q) : 0, tax: l.txbl !== false, w: 1 };
           sub += cr; base += cash ? ca : cr; retail += ca; cost += l.cost || 0; units += q;
           if (l.txbl !== false) tb += cash ? ca : cr;
           items.push([id, q, q ? ca / q : ca, l.cost || 0]);
@@ -195,7 +195,9 @@
     Object.keys(X).forEach(function (id) { if (!seen[id]) out.push(X[id]); });
     return out;
   }
+  var SOLD = {};
   BD.real = {
+    soldCat: function (id) { return SOLD[id] || null; },
     on: function () { try { return BD.isLive() || anyReal(); } catch (e) { return false; } },
     today: function () { return localISO(new Date()); },
     nowH: function () { return new Date().getHours() + 1; },

@@ -17,6 +17,26 @@ a.main:hover{background:#6F4710}
 button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 .tbl2 > div:not(:first-child){text-align:right}
 .tbl3 > div{padding:0 5px;min-width:0}
+@media (max-width:760px){
+.rcvrow{grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:8px !important}
+.rcvrow > div:first-child{grid-column:1 / -1}
+.rcvrow > div:nth-child(n+2):nth-child(-n+10)::before{display:block;font-size:11px;font-weight:700;color:#6B6558;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px}
+.rcvrow > div:nth-child(2)::before{content:"Total bottles"}
+.rcvrow > div:nth-child(3)::before{content:"Cases"}
+.rcvrow > div:nth-child(4)::before{content:"Per case"}
+.rcvrow > div:nth-child(5)::before{content:"Case cost"}
+.rcvrow > div:nth-child(6)::before{content:"Unit cost"}
+.rcvrow > div:nth-child(7)::before{content:"Free goods"}
+.rcvrow > div:nth-child(8)::before{content:"Line total"}
+.rcvrow > div:nth-child(9)::before{content:"Retail (cash)"}
+.rcvrow > div:nth-child(10)::before{content:"Margin"}
+.rcvrow > div:nth-child(10){text-align:left !important}
+#lineHeadSrc,#lineHeadClone{display:none !important}
+.rcvrow input,.rcvrow select{font-size:16px !important}
+.rcvrow > div:first-child > div:first-child{flex-wrap:wrap}
+.rcvrow > div:first-child select,.rcvrow > div:first-child input{max-width:100%}
+.rcvrow > div:nth-child(n+11) input{width:100% !important;flex:1 1 100%}
+}
 @media print{.noprint{display:none !important} body{background:#fff} main{padding:0 !important}}
 .pgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.6fr);gap:14px;align-items:start}.pg-mid{display:flex;flex-direction:column;gap:14px}@media (max-width:1100px){.pgrid{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -159,7 +179,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 </div>
 <sc-if value="{{ noLines }}" hint-placeholder-val="{{ false }}"><div style="padding: 22px 0; color: #6B6558; font-size: 15px">No items yet. Scan one or paste lines above.</div></sc-if>
 <sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
-<div style="{{ r.boxStyle }}">
+<div class="rcvrow" style="{{ r.boxStyle }}">
 <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
 <div style="display: flex; gap: 6px; align-items: center"><button onClick="{{ r.onUp }}" aria-label="Move this item up" style="{{ r.upStyle }}">▲</button><button onClick="{{ r.onDown }}" aria-label="Move this item down" style="{{ r.downStyle }}">▼</button><button onClick="{{ r.onRemove }}" aria-label="Remove this item" style="min-height: 40px; padding: 0 10px; font-size: 13px; font-weight: 700; border: 0; border-radius: 8px; background: #FDE3E1; color: #8C1A13">Remove</button><span style="font-size: 12px; color: #6B6558">Distributor</span><select id="dist{{ r.n }}" aria-label="Product distributor" value="{{ r.distV }}" onChange="{{ r.onDist }}" onKeyDown="{{ onRowKey }}" style="flex: 1 1 auto; min-width: 140px; font: inherit; font-size: 13px; padding: 4px 6px; border: 1px solid #DED8C8; border-radius: 6px; min-height: 32px; box-sizing: border-box; background: #FFFFFF"><option value="Badger">Badger</option><option value="Beechwood">Beechwood</option><option value="Beer Capitol">Beer Capitol</option><option value="Bill&#39;s">Bill&#39;s</option><option value="Breakthru">Breakthru</option><option value="Brewfinity">Brewfinity</option><option value="Capitol-Husting">Capitol-Husting</option><option value="Frito Lay">Frito Lay</option><option value="General Beverage Beer">General Beverage Beer</option><option value="General Beverage Liquor">General Beverage Liquor</option><option value="Grebe">Grebe</option><option value="Holiday Wholesale">Holiday Wholesale</option><option value="Home City Ice">Home City Ice</option><option value="Johnson Brothers">Johnson Brothers</option><option value="Kreamer">Kreamer</option><option value="Left Bank">Left Bank</option><option value="Made in-house">Made in-house</option><option value="MI Pod">MI Pod</option><option value="Mikes Country Meat">Mikes Country Meat</option><option value="MIS">MIS</option><option value="Pepsi">Pepsi</option><option value="Red Bull">Red Bull</option><option value="Restaurant Depot">Restaurant Depot</option><option value="Sam&#39;s Club">Sam&#39;s Club</option><option value="Seven Up">Seven Up</option><option value="Walmart">Walmart</option><option value="Winebow">Winebow</option><option value="Wisconsin Distributors">Wisconsin Distributors</option><option value="Wisconsin Lottery">Wisconsin Lottery</option></select></div>
 <div style="display: flex"><input id="name{{ r.n }}" type="text" autocomplete="off" aria-label="Product name" value="{{ r.nameT }}" onInput="{{ r.onName }}" onKeyDown="{{ onRowKey }}" style="flex: 1 1 auto; min-width: 0; font: inherit; font-size: 15px; font-weight: 600; padding: 6px 8px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 40px; box-sizing: border-box; background: #FFFFFF"></div>

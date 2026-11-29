@@ -148,7 +148,7 @@ const CAT = [
   ['i1', 'Bag of ice', 'Ice and supplies', 349, 210, 1, 6], ['gc', 'Gift card', 'Other', 2500, 2500, 0, 0.3]
 ].map((a) => ({ id: a[0], name: a[1], group: a[2], price: a[3], cost: a[4], tax: !!a[5], w: a[6] }));
 if (REAL) { CAT.length = 0; window.BD.real.catalog().forEach((c) => CAT.push(c)); }
-const CATBY = {}; CAT.forEach((c) => { CATBY[c.id] = c; });
+const CATBY = new Proxy({}, { get: (t, k) => t[k] || (typeof k === 'string' && k !== 'then' ? ((window.BD && window.BD.real && window.BD.real.soldCat && window.BD.real.soldCat(k)) || { id: k, name: 'Removed product', group: 'Other', price: 0, cost: 0, tax: true, w: 1 }) : undefined) }); CAT.forEach((c) => { CATBY[c.id] = c; });
 const GROUPS = Array.from(new Set(CAT.map((c) => c.group)));
 const HOURS = (d) => (d === 0 ? [9, 10, 11, 12, 13, 14, 15] : d >= 5 ? [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] : [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
 const HW = { wk: [.5, .5, .6, .8, .7, .7, .9, 1.3, 1.7, 1.6, 1.0], fs: [.5, .6, .7, .9, .9, .9, 1.1, 1.5, 1.9, 2.0, 1.7, 1.1], su: [.6, .8, 1.1, 1.3, 1.1, .9, .6] };
