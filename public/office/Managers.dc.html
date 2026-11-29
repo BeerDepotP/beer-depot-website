@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="manifest" href="/office/manifest.webmanifest"><link rel="icon" type="image/png" href="/office/icon-192.png"><link rel="apple-touch-icon" href="/office/apple-touch-icon.png"><meta name="theme-color" content="#12264E"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Beer Depot POS"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Back office: Managers and price log</title>
+<script src="./web-boot.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;background:#F5F3EE}
+x-dc{display:block;min-height:100vh}
+a:hover{background:#3A2E22}
+button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
+@media print{.noprint{display:none !important} body{background:#fff} main{padding:0 !important}}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #1D1B16">
+<nav class="noprint" aria-label="Back office" style="flex: 1 1 220px; max-width: 240px; background: #2A2118; color: #E9DFCC; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow-y: auto; box-sizing: border-box">
+<div class="bdlogo" role="img" aria-label="The Beer Depot POS" style="width: 150px; height: 87px; margin: 0 10px 14px"></div>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Stock</div>
+<a href="Order.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Ordering</a>
+<a href="Receive.dc.html#receive" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receive stock</a>
+<a href="Receive.dc.html#invoices" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Invoices</a>
+<a href="Receive.dc.html#products" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Products</a>
+<a href="Receive.dc.html#warehouse" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Warehouse</a>
+<a href="Receive.dc.html#adjust" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Stock adjustments</a>
+<a href="Receive.dc.html#tags" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Price tags</a>
+<a href="Receive.dc.html#lists" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Product lists</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Business</div>
+<a href="Analytics.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Analytics</a>
+<a href="Reports.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Reports</a>
+<a href="TaxReport.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Tax report</a>
+<a href="Receipts.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipts</a>
+<a href="Transactions.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Transactions</a>
+<a href="Customers.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Customers</a>
+<a href="GiftCards.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Gift cards</a>
+<a href="Managers.dc.html" style="color: #FFFFFF; background: #8A5A14; font-weight: 600; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Managers &amp; price log</a>
+<a href="CashDrawer.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Cash drawer</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Setup</div>
+<a href="Settings.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Settings search</a>
+<a href="CardMachine.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Card machine</a>
+<a href="ReceiptDesigner.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipt designer</a>
+<a href="Buttons.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Button editor</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Taxes and distributors</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Devices and website</a>
+</nav>
+<main style="flex: 999 1 600px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px">
+<h1 style="margin: 0; font-size: 26px">Managers &amp; price log</h1>
+<span style="font-size: 13px; color: #6B6558">Managers type their password at the register to change a price, give a discount, refund or void. Every one is logged here.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
+<section style="flex: 1 1 360px; max-width: 480px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 16px; font-weight: 800">Add a manager</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+<div style="flex: 2 1 150px; display: flex; flex-direction: column; gap: 4px"><label for="mname" style="font-size: 13px; color: #6B6558">Name</label><input id="mname" type="text" autocomplete="off" value="{{ addName }}" onInput="{{ onAddName }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%"></div>
+<div style="flex: 1 1 110px; display: flex; flex-direction: column; gap: 4px"><label for="mpin" style="font-size: 13px; color: #6B6558">Password (4 to 8 digits)</label><input id="mpin" type="text" inputmode="numeric" autocomplete="off" value="{{ addPin }}" onInput="{{ onAddPin }}" onKeyDown="{{ onAddKey }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%"></div>
+<label style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; font-size: 14px"><input type="checkbox" checked="{{ addIsMgr }}" onChange="{{ toggleIsMgr }}" style="width: 20px; height: 20px">Manager (can approve price changes, discounts, refunds). Untick for a cashier who only signs in to ring sales.</label>
+<button onClick="{{ addMgr }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; border: 0; border-radius: 8px; background: #1F7A3F; color: #FFFFFF">Add</button>
+</div>
+<sc-if value="{{ hasMsg }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; font-weight: 600; color: {{ msgColor }}">{{ msg }}</div></sc-if>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 6px 12px 12px; display: flex; flex-direction: column">
+<div style="font-size: 16px; font-weight: 800; padding: 10px 0 4px">Managers</div>
+<sc-for list="{{ mgrs }}" as="m" hint-placeholder-count="3">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #EFE7D6">
+<div style="flex: 1 1 140px"><div style="font-size: 16px; font-weight: 700">{{ m.name }}</div><div style="font-size: 13px; color: #6B6558">{{ m.sub }}</div></div>
+<button onClick="{{ m.reveal }}" style="min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF; min-width: 90px">{{ m.pinText }}</button>
+<button onClick="{{ m.toggle }}" style="min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF">{{ m.toggleText }}</button>
+<button onClick="{{ m.remove }}" style="{{ m.removeStyle }}">{{ m.removeText }}</button>
+</div>
+<sc-if value="{{ m.editing }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px; padding-bottom: 10px"><input type="text" inputmode="numeric" autocomplete="off" placeholder="New password" value="{{ newPin }}" onInput="{{ onNewPin }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; flex: 1 1 0"><button onClick="{{ m.savePin }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; border: 0; border-radius: 8px; background: #1F7A3F; color: #FFFFFF">Save</button></div></sc-if>
+</sc-for>
+<div style="font-size: 12px; color: #6B6558; padding-top: 8px">Anyone who opens the back office can see these passwords, so keep the back office to yourself.</div>
+</div>
+</section>
+<section style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<sc-for list="{{ sums }}" as="u" hint-placeholder-count="2"><div style="flex: 1 1 200px; background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px"><div style="font-size: 15px; font-weight: 800">{{ u.name }}</div><div style="font-size: 13px; color: #6B6558; padding-top: 4px">{{ u.line1 }}<br>{{ u.line2 }}</div></div></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ ranges }}" as="r" hint-placeholder-count="4"><button onClick="{{ r.go }}" style="{{ r.style }}">{{ r.label }}</button></sc-for></div>
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px"><label for="lq" style="font-size: 13px; color: #6B6558">Search the log (name, item, discount, price, wrong password...)</label>
+<input id="lq" type="text" autocomplete="off" value="{{ q }}" onInput="{{ onQ }}" style="font: inherit; font-size: 17px; padding: 10px 12px; border: 2px solid #2A2118; border-radius: 10px; min-height: 48px; box-sizing: border-box; width: 100%">
+<div style="font-size: 13px; color: #4A453A">{{ countText }}</div></div>
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 6px 12px 10px; display: flex; flex-direction: column">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="5"><div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid #EFE7D6; font-size: 14px"><span style="flex: 1 1 260px"><b>{{ r.what }}</b> by <b>{{ r.who }}</b> <span style="color: #6B6558">{{ r.when }}</span><br><span>{{ r.item }}</span></span><span style="text-align: right"><b>{{ r.detail }}</b><br><span style="color: #6B6558">{{ r.sale }}</span></span></div></sc-for>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div style="padding: 16px; color: #6B6558">Nothing logged yet.</div></sc-if>
+</div>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { range: 'all', addIsMgr: true, addName: '', addPin: '', msg: '', msgOk: true, q: '', show: {}, edit: null, newPin: '', tick: 0 };
+  }
+  renderVals() {
+    const s = this.state;
+    const BD = window.BD;
+    const $ = (c) => (c < 0 ? '\u2212' : '') + '$' + (Math.abs(c) / 100).toFixed(2);
+    const M = BD.mgr.all();
+    const save = (a, extra) => { BD.mgr.save(a); this.setState(Object.assign({ tick: s.tick + 1 }, extra || {})); };
+    const pinOk = (p, except) => /^\d{4,8}$/.test(p) ? (M.some((m) => String(m.pin) === p && m.id !== except) ? 'That password is already used.' : '') : 'Use 4 to 8 digits.';
+    const addMgr = () => {
+      const name = s.addName.trim(); const p = s.addPin.trim();
+      if (!name) { this.setState({ msg: 'Type the manager\'s name.', msgOk: false }); return; }
+      const bad = pinOk(p, ''); if (bad) { this.setState({ msg: bad, msgOk: false }); return; }
+      save(M.concat([{ id: 'm' + Date.now(), name, pin: p, on: true, role: s.addIsMgr ? 'manager' : 'cashier' }]), { addName: '', addPin: '', msg: name + ' added.', msgOk: true });
+    };
+    const cut = s.range === 'today' ? new Date(new Date().toDateString()).getTime() : s.range === '7' ? Date.now() - 7 * 86400000 : s.range === '30' ? Date.now() - 30 * 86400000 : 0;
+    const L0 = BD.mgr.logs().filter((e) => new Date(e.at).getTime() >= cut); const L = L0.slice().reverse();
+    const KIND = { price: 'Price change', 'disc-item': 'Item discount', 'disc-rcpt': 'Receipt discount', 'bad-pin': 'Wrong password', refund: 'Refund', void: 'Void sale', taxex: 'Tax exempt' };
+    const stamp = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+    const text = (e) => [e.who, KIND[e.kind] || e.kind, e.item, e.text].join(' ').toLowerCase();
+    const words = s.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const list = L.filter((e) => { const t = text(e); return words.every((w) => t.indexOf(w) >= 0); });
+    const sums = M.map((m) => {
+      const mine = L0.filter((e) => e.mgr === m.id);
+      const disc = mine.filter((e) => e.kind === 'disc-item' || e.kind === 'disc-rcpt'); const refs = mine.filter((e) => e.kind === 'refund' || e.kind === 'void');
+      return { name: m.name, line1: disc.length + ' discount' + (disc.length === 1 ? '' : 's') + ' totalling ' + $(disc.reduce((t, e) => t + (e.off || 0), 0)), line2: mine.filter((e) => e.kind === 'price').length + ' price change(s), ' + refs.length + ' refund/void(s) totalling ' + $(refs.reduce((t, e) => t + (e.off || 0), 0)) };
+    });
+    return {
+      addIsMgr: s.addIsMgr, toggleIsMgr: () => this.setState({ addIsMgr: !s.addIsMgr }), addName: s.addName, addPin: s.addPin, onAddName: (e) => this.setState({ addName: String(e.target.value), msg: '' }), onAddPin: (e) => this.setState({ addPin: String(e.target.value).replace(/\D/g, '').slice(0, 8), msg: '' }),
+      onAddKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); addMgr(); } }, addMgr, hasMsg: !!s.msg, msg: s.msg, msgColor: s.msgOk ? '#1F7A3F' : '#B3261E',
+      newPin: s.newPin, onNewPin: (e) => this.setState({ newPin: String(e.target.value).replace(/\D/g, '').slice(0, 8) }),
+      mgrs: M.map((m) => ({
+        name: m.name, sub: (m.owner ? 'Owner' : m.role === 'cashier' ? 'Cashier' : 'Manager') + (m.on === false ? ' · turned off' : ''), editing: s.edit === m.id,
+        pinText: s.show[m.id] ? String(m.pin) : '\u2022\u2022\u2022\u2022',
+        reveal: () => this.setState({ show: Object.assign({}, s.show, { [m.id]: !s.show[m.id] }) }),
+        toggleText: s.edit === m.id ? 'Cancel' : 'Change password',
+        toggle: () => this.setState({ edit: s.edit === m.id ? null : m.id, newPin: '' }),
+        savePin: () => { const bad = pinOk(s.newPin, m.id); if (bad) { this.setState({ msg: bad, msgOk: false }); return; } save(M.map((x) => (x.id === m.id ? Object.assign({}, x, { pin: s.newPin }) : x)), { edit: null, newPin: '', msg: 'Password changed for ' + m.name + '.', msgOk: true }); },
+        removeText: m.owner ? 'Owner' : (m.on === false ? 'Turn on' : 'Turn off'),
+        removeStyle: 'min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF; color: ' + (m.owner ? '#8A8472' : '#B3261E'),
+        remove: () => { if (m.owner) return; save(M.map((x) => (x.id === m.id ? Object.assign({}, x, { on: x.on === false }) : x))); }
+      })),
+      ranges: [['today', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['all', 'All time']].map((r) => ({ label: r[1], go: () => this.setState({ range: r[0] }), style: 'min-height: 44px; padding: 0 16px; font-size: 14px; font-weight: 700; border-radius: 10px; border: ' + (s.range === r[0] ? '0' : '1px solid #DED8C8') + '; background: ' + (s.range === r[0] ? '#2A2118' : '#FFFFFF') + '; color: ' + (s.range === r[0] ? '#FFFFFF' : '#1D1B16') })),
+      sums, q: s.q, onQ: (e) => this.setState({ q: String(e.target.value) }), countText: list.length + (list.length === 1 ? ' entry' : ' entries'), none: list.length === 0,
+      rows: list.slice(0, 300).map((e) => ({ what: KIND[e.kind] || e.kind, who: e.who, when: stamp(e.at) + (e.live === false ? ' (test mode)' : ''), item: e.item || '', detail: e.text || '', sale: e.sale ? 'Sale #' + e.sale : '' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="manifest" href="/office/manifest.webmanifest"><link rel="icon" type="image/png" href="/office/icon-192.png"><link rel="apple-touch-icon" href="/office/apple-touch-icon.png"><meta name="theme-color" content="#12264E"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Beer Depot POS"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Back office: Customers</title>
+<script src="./web-boot.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;background:#F5F3EE}
+x-dc{display:block;min-height:100vh}
+a:hover{background:#3A2E22}
+button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
+.tbl > div{padding:0 5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tbl > div:not(:first-child){text-align:right}
+.tbl2 > div:not(:first-child){text-align:right}
+.tbl3 > div{padding:0 5px;min-width:0}
+@media print{.noprint{display:none !important} body{background:#fff} main{padding:0 !important}}
+
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #1D1B16">
+<nav class="noprint" aria-label="Back office" style="flex: 1 1 220px; max-width: 240px; background: #2A2118; color: #E9DFCC; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow-y: auto; box-sizing: border-box">
+<div class="bdlogo" role="img" aria-label="The Beer Depot POS" style="width: 150px; height: 87px; margin: 0 10px 14px"></div>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Stock</div>
+<a href="Order.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Ordering</a>
+<a href="Receive.dc.html#receive" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receive stock</a>
+<a href="Receive.dc.html#invoices" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Invoices</a>
+<a href="Receive.dc.html#products" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Products</a>
+<a href="Receive.dc.html#warehouse" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Warehouse</a>
+<a href="Receive.dc.html#adjust" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Stock adjustments</a>
+<a href="Receive.dc.html#tags" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Price tags</a>
+<a href="Receive.dc.html#lists" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Product lists</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Business</div>
+<a href="Analytics.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Analytics</a>
+<a href="Reports.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Reports</a>
+<a href="TaxReport.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Tax report</a>
+<a href="Receipts.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipts</a>
+<a href="Transactions.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Transactions</a>
+<a href="Customers.dc.html" style="color: #FFFFFF; background: #8A5A14; font-weight: 600; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Customers</a>
+<a href="GiftCards.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Gift cards</a>
+<a href="Managers.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Managers &amp; price log</a>
+<a href="CashDrawer.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Cash drawer</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Setup</div>
+<a href="Settings.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Settings search</a>
+<a href="CardMachine.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Card machine</a>
+<a href="ReceiptDesigner.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipt designer</a>
+<a href="Buttons.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Button editor</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Taxes and distributors</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Devices and website</a>
+</nav>
+<main style="flex: 999 1 600px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px">
+<h1 style="margin: 0; font-size: 26px">Customers</h1>
+<span style="font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #FFF0D6; color: #7A4A00; font-weight: 600">Sample data for the mockup</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
+<section style="flex: 1 1 380px; max-width: 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px"><label for="cq" style="font-size: 13px; color: #6B6558">Search every field: name, phone, email, notes, card</label>
+<input id="cq" type="text" autocomplete="off" value="{{ q }}" onInput="{{ onQ }}" style="font: inherit; font-size: 17px; padding: 10px 12px; border: 2px solid #2A2118; border-radius: 10px; min-height: 48px; box-sizing: border-box; width: 100%"></div>
+<button onClick="{{ addNew }}" style="min-height: 48px; padding: 0 18px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #1F7A3F; color: #FFFFFF">New customer</button>
+</div>
+<div style="font-size: 13px; color: #4A453A">{{ countText }}</div>
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 6px 10px 10px; display: flex; flex-direction: column">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="5"><button onClick="{{ r.pick }}" style="{{ r.style }}"><div style="font-size: 16px; font-weight: 700">{{ r.name }}</div><div style="font-size: 13px; color: #4A453A">{{ r.sub }}</div></button></sc-for>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div style="padding: 16px; color: #6B6558">No customers match.</div></sc-if>
+</div>
+</section>
+
+<section style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}"><div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 24px; color: #4A453A">Pick a customer, or add a new one.</div></sc-if>
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px"><div style="font-size: 20px; font-weight: 800">{{ d.title }}</div><span style="font-size: 13px; color: #1F7A3F; font-weight: 600">Changes save as you type</span></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="cname" style="font-size: 13px; font-weight: 600; color: #4A453A">Name</label><input id="cname" type="text" autocomplete="off" value="{{ d.name }}" onInput="{{ d.onName }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="cphone" style="font-size: 13px; font-weight: 600; color: #4A453A">Phone number</label><input id="cphone" type="text" inputmode="tel" autocomplete="off" value="{{ d.phone }}" onInput="{{ d.onPhone }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="cemail" style="font-size: 13px; font-weight: 600; color: #4A453A">Email</label><input id="cemail" type="text" inputmode="email" autocomplete="off" value="{{ d.email }}" onInput="{{ d.onEmail }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 600; color: #4A453A">Tax</span><div style="display: flex; gap: 8px"><button onClick="{{ d.setTaxed }}" style="{{ d.taxedStyle }}">Pays tax</button><button onClick="{{ d.setExempt }}" style="{{ d.exemptStyle }}">Tax exempt</button></div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="cinfo" style="font-size: 13px; font-weight: 600; color: #4A453A">General information</label><textarea id="cinfo" rows="2" value="{{ d.info }}" onInput="{{ d.onInfo }}" style="font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; box-sizing: border-box; width: 100%">{{ d.info }}</textarea></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="cnotes" style="font-size: 13px; font-weight: 600; color: #4A453A">Notes</label><textarea id="cnotes" rows="3" value="{{ d.notes }}" onInput="{{ d.onNotes }}" style="font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; box-sizing: border-box; width: 100%">{{ d.notes }}</textarea></div>
+<div style="border: 1px solid #DED8C8; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: #FBFAF6">
+<div style="font-size: 15px; font-weight: 800">Card on file</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="cbrand" style="font-size: 12px; color: #6B6558">Card type</label><select id="cbrand" value="{{ d.brand }}" onChange="{{ d.onBrand }}" style="font: inherit; font-size: 15px; padding: 8px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; background: #FFFFFF"><option value="">None</option><option value="Visa">Visa</option><option value="Mastercard">Mastercard</option><option value="Discover">Discover</option><option value="Amex">Amex</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 4px; width: 150px"><label for="clast" style="font-size: 12px; color: #6B6558">Last 4 digits</label><input id="clast" type="text" inputmode="numeric" autocomplete="off" value="{{ d.last4 }}" onInput="{{ d.onLast4 }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%"></div>
+</div>
+<div style="font-size: 12px; color: #4A453A">Only the card type and last 4 digits are kept here, to tell you which card the customer uses. The full number, expiry and security code are never typed or stored in this system. To charge a saved card, your card processor stores it securely on its side.</div>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px">
+<sc-for list="{{ stats }}" as="c" hint-placeholder-count="3"><div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px 16px"><div style="font-size: 13px; color: #6B6558">{{ c.label }}</div><div style="font-size: 24px; font-weight: 700">{{ c.value }}</div><div style="font-size: 13px; color: #4A453A">{{ c.sub }}</div></div></sc-for>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 16px; font-weight: 800">Archived receipts for this customer</div>
+<sc-for list="{{ archRows }}" as="a" hint-placeholder-count="2"><div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid #EDE7D8"><div><b>{{ a.name }}</b> <span style="color: #4A453A; font-size: 13px">{{ a.when }}</span></div><button onClick="{{ a.toggle }}" style="{{ a.style }}">{{ a.btn }}</button></div></sc-for>
+<div style="font-size: 13px; color: #4A453A">Archived receipts are the sales you set aside at the register for a later day. Attach one to this customer here, or from the Archive Receipt window at the register.</div>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 6px 16px 14px">
+<div style="padding: 12px 0 6px; font-size: 16px; font-weight: 800">Recent purchases</div>
+<sc-for list="{{ buys }}" as="r" hint-placeholder-count="4"><div style="display: grid; grid-template-columns: 90px 140px minmax(0, 1fr) 80px; gap: 10px; padding: 8px 0; border-bottom: 1px solid #EDE7D8; font-size: 14px"><b>#{{ r.no }}</b><span style="color: #4A453A">{{ r.when }}</span><span style="min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ r.items }}</span><b style="text-align: right">{{ r.total }}</b></div></sc-for>
+<sc-if value="{{ noBuys }}" hint-placeholder-val="{{ false }}"><div style="padding: 10px 0; color: #6B6558; font-size: 14px">No sales linked to this customer yet.</div></sc-if>
+</div>
+
+<div style="display: flex; gap: 10px"><button onClick="{{ d.remove }}" style="{{ d.removeStyle }}">{{ d.removeText }}</button></div>
+</sc-if>
+</section>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.G = (function () {
+// ---- shared demo sales data (deterministic) ----
+const D0 = Date.UTC(2026, 0, 1), DAY = 864e5;
+const isoOf = (n) => new Date(D0 + n * DAY).toISOString().slice(0, 10);
+const idxOf = (s) => Math.round((Date.parse(s + 'T00:00:00Z') - D0) / DAY);
+const dowOf = (n) => new Date(D0 + n * DAY).getUTCDay();
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DOWN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const fmtDay = (n) => { const d = new Date(D0 + n * DAY); return DOWN[d.getUTCDay()] + ', ' + MON[d.getUTCMonth()] + ' ' + d.getUTCDate(); };
+const fmtDayY = (n) => fmtDay(n) + ', ' + new Date(D0 + n * DAY).getUTCFullYear();
+const REAL = !!(typeof window !== 'undefined' && window.BD && window.BD.real && window.BD.real.on());
+const TODAY_N = REAL ? idxOf(window.BD.real.today()) : idxOf('2026-11-15'), NOW_H = REAL ? window.BD.real.nowH() : 14;
+const mulberry = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+const r5 = (c) => Math.round(c / 5) * 5;
+const CAT = [
+  ['b1', 'Good Boy 8-pack Lager', 'Beer', 1399, 1140, 1, 7], ['b2', 'Good Boy 8-pack Hazy IPA', 'Beer', 1399, 1160, 1, 4],
+  ['b3', "Arty's 4-pack", 'Beer', 1099, 625, 1, 5], ['b4', 'Lager 6-pack', 'Beer', 999, 650, 1, 8], ['b5', 'John Daly 19.2 oz', 'Beer', 399, 265, 1, 9],
+  ['b6', 'Import 12-pack', 'Beer', 1699, 1290, 1, 4], ['s1', 'Seltzer 12-pack', 'Seltzer', 1799, 1037, 1, 5], ['c1', 'Hard cider 6-pack', 'Cider', 1099, 720, 1, 2],
+  ['v1', 'Vodka 750ml', 'Vodka', 1799, 1100, 1, 5], ['v2', 'Vodka 1.75L', 'Vodka', 2899, 1950, 1, 3], ['w1', 'Whiskey 750ml', 'Whiskey', 2399, 1550, 1, 3],
+  ['bo', 'Bourbon 750ml', 'Bourbon', 2799, 1800, 1, 2], ['t1', 'Tequila 750ml', 'Tequila', 2499, 1600, 1, 2], ['g1', 'Gin 750ml', 'Gin', 2099, 1350, 1, 1],
+  ['r1', 'Rum 750ml', 'Rum', 1899, 1200, 1, 1], ['sh', 'Shot bottle 50ml', 'Liqueur', 199, 110, 1, 10],
+  ['k1', 'Cabernet 750ml', 'Wine', 1399, 800, 1, 3], ['k2', 'Chardonnay 750ml', 'Wine', 1299, 750, 1, 3], ['k3', 'Franzia 5L BOX', 'Wine', 1899, 1400, 1, 2],
+  ['e1', 'Red Bull 8.4 oz', 'Energy drinks', 329, 203, 1, 5], ['m1', 'Tonic water 1L', 'Mixers', 249, 130, 1, 2], ['n1', 'Zero-proof 6-pack', 'Non-alcoholic', 999, 650, 1, 1],
+  ['sn', 'Chips, large', 'Snacks', 499, 290, 1, 3], ['f1', 'Ribs, half rack', 'Food', 1499, 800, 1, 3], ['f2', 'Ribs, full rack', 'Food', 2599, 1400, 1, 1.5],
+  ['f3', 'Pulled pork sandwich', 'Food', 999, 450, 1, 3], ['f4', 'Smoked mac and cheese', 'Food', 599, 250, 1, 3], ['f5', 'Hot ham, Sunday', 'Food', 1099, 500, 1, 0],
+  ['i1', 'Bag of ice', 'Ice and supplies', 349, 210, 1, 6], ['gc', 'Gift card', 'Other', 2500, 2500, 0, 0.3]
+].map((a) => ({ id: a[0], name: a[1], group: a[2], price: a[3], cost: a[4], tax: !!a[5], w: a[6] }));
+if (REAL) { CAT.length = 0; window.BD.real.catalog().forEach((c) => CAT.push(c)); }
+const CATBY = {}; CAT.forEach((c) => { CATBY[c.id] = c; });
+const GROUPS = Array.from(new Set(CAT.map((c) => c.group)));
+const HOURS = (d) => (d === 0 ? [9, 10, 11, 12, 13, 14, 15] : d >= 5 ? [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] : [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
+const HW = { wk: [.5, .5, .6, .8, .7, .7, .9, 1.3, 1.7, 1.6, 1.0], fs: [.5, .6, .7, .9, .9, .9, 1.1, 1.5, 1.9, 2.0, 1.7, 1.1], su: [.6, .8, 1.1, 1.3, 1.1, .9, .6] };
+const BASE = [70, 55, 52, 58, 68, 105, 118];
+const hourLabel = (h) => (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? 'a' : 'p');
+const hourLabelLong = (h) => (h % 12 === 0 ? 12 : h % 12) + (h < 12 ? ' AM' : ' PM');
+const PICK = {};
+const pickTable = (d) => {
+  if (PICK[d]) return PICK[d];
+  const ids = [], cum = []; let s = 0;
+  CAT.forEach((c) => { let w = c.w; if (c.group === 'Food') w *= (d === 5 || d === 6 || d === 0 ? 2.2 : 1); if (c.id === 'f5') w = d === 0 ? 6 : 0; s += w; ids.push(c.id); cum.push(s); });
+  return (PICK[d] = { ids, cum, s });
+};
+const pickItem = (d, x) => { const t = pickTable(d); const v = x * t.s; for (let i = 0; i < t.cum.length; i++) if (v < t.cum[i]) return t.ids[i]; return t.ids[0]; };
+const CUSTOMERS = [
+  { id: 'c1', name: 'Dave Kowalski', phone: '262-555-0142', email: 'dkowalski@example.com', card: 'Visa ending 4417', info: 'Brings the boat crew in on Fridays', notes: 'Likes Good Boy Hazy IPA. Orders ribs for the 4th of July.' },
+  { id: 'c2', name: 'Pewaukee Lake Yacht Club', phone: '262-555-0188', email: 'bar@example.com', card: 'Mastercard ending 0932', info: 'Catering orders, tax-exempt letter on file', notes: 'Call a week ahead for kegs.' },
+  { id: 'c3', name: 'Marie Schaefer', phone: '262-555-0107', email: 'mschaefer@example.com', card: '', info: 'Wine club', notes: 'Prefers dry reds. Pays cash.' },
+  { id: 'c4', name: 'Tony Brandt', phone: '414-555-0166', email: 'tbrandt@example.com', card: 'Visa ending 8820', info: 'Bartender at The Corner Tap', notes: 'Buys shot bottles in bulk.' }
+];
+const dayCache = {}, aggCache = {};
+const genDay = (n) => {
+  if (REAL) return window.BD.real.day(n);
+  if (dayCache[n]) return dayCache[n];
+  const d = dowOf(n), r = mulberry(n * 7919 + 13);
+  const season = 1 + 0.10 * Math.sin((n - 60) / 365 * 6.283) + n / 365 * 0.06;
+  const N = Math.round(BASE[d] * season * (0.88 + r() * 0.24));
+  const hrs = HOURS(d), w = d === 0 ? HW.su : d >= 5 ? HW.fs : HW.wk, sw = w.reduce((a, b) => a + b, 0);
+  const out = [];
+  hrs.forEach((h, i) => {
+    if (n === TODAY_N && h >= NOW_H) return;
+    const cnt = Math.round(N * w[i] / sw * (0.85 + r() * 0.3));
+    for (let k = 0; k < cnt; k++) {
+      const tender = r() < 0.38 ? 'Cash' : 'Credit';
+      let kk = 1; while (r() < 0.58 && kk < 12) kk++;
+      const items = [];
+      for (let j = 0; j < kk; j++) {
+        const id = pickItem(d, r()); const q = r() < 0.14 ? 2 : (r() < 0.03 ? 3 : 1);
+        const ex = items.find((x) => x[0] === id); if (ex) ex[1] += q; else items.push([id, q]);
+      }
+      const disc = r() < 0.04 ? 100 + Math.floor(r() * 3) * 100 : 0;
+      out.push({ h, m: Math.floor(r() * 60), tender, items, disc, cust: r() < 0.06 ? CUSTOMERS[Math.floor(r() * CUSTOMERS.length)].id : '' });
+    }
+  });
+  out.sort((a, b) => a.h * 60 + a.m - (b.h * 60 + b.m));
+  out.forEach((x, i) => { x.no = (n + 1) * 1000 + i + 1; x.day = n; x.edited = ''; });
+  return (dayCache[n] = out);
+};
+const calcR = (rc, taxRate) => {
+  if (rc.real) return rc.real;
+  const tr = taxRate == null ? 0.05 : taxRate;
+  let sub = 0, csub = 0, tx = 0, ctx = 0, cost = 0, units = 0;
+  rc.items.forEach((it) => {
+    const c = CATBY[it[0]], q = it[1], p = it[2] != null ? it[2] : c.price;
+    const pc = c.id === 'gc' ? p : Math.round(p * 1.03);
+    sub += pc * q; csub += p * q; if (c.tax) { tx += pc * q; ctx += p * q; } cost += c.cost * q; units += q;
+  });
+  const cash = rc.tender === 'Cash', base = cash ? csub : sub, tbRaw = cash ? ctx : tx;
+  const tb = Math.max(0, tbRaw - Math.min(rc.disc, tbRaw)), tax = Math.round(tb * tr);
+  const exact = base - rc.disc + tax, total = cash ? r5(exact) : exact;
+  return { sub, cashDisc: cash ? sub - csub : 0, disc: rc.disc, net: base - rc.disc, taxable: tb, nontax: base - rc.disc - tb, tax, rnd: total - exact, total, cost, units, retail: csub };
+};
+const emptyAgg = () => ({ cust: 0, hourly: new Array(24).fill(0), hourNet: new Array(24).fill(0), gross: 0, cashDisc: 0, disc: 0, net: 0, taxable: 0, nontax: 0, tax: 0, rnd: 0, total: 0, cashTotal: 0, creditTotal: 0, cashN: 0, creditN: 0, cost: 0, units: 0, retail: 0, groups: {}, prods: {} });
+const addAgg = (A, B) => {
+  ['cust', 'gross', 'cashDisc', 'disc', 'net', 'taxable', 'nontax', 'tax', 'rnd', 'total', 'cashTotal', 'creditTotal', 'cashN', 'creditN', 'cost', 'units', 'retail'].forEach((k) => { A[k] += B[k]; });
+  for (let i = 0; i < 24; i++) { A.hourly[i] += B.hourly[i]; A.hourNet[i] += B.hourNet[i]; }
+  ['groups', 'prods'].forEach((m) => Object.keys(B[m]).forEach((k) => { const a = A[m][k] || (A[m][k] = { u: 0, retail: 0, cost: 0, tax: 0 }); const b = B[m][k]; a.u += b.u; a.retail += b.retail; a.cost += b.cost; a.tax += b.tax; }));
+  return A;
+};
+const aggDay = (n) => {
+  if (aggCache[n]) return aggCache[n];
+  const A = emptyAgg();
+  genDay(n).forEach((rc) => {
+    const c = calcR(rc); A.cust += 1; A.hourly[rc.h] += 1; A.hourNet[rc.h] += c.net;
+    A.gross += c.sub; A.cashDisc += c.cashDisc; A.disc += c.disc; A.net += c.net; A.taxable += c.taxable; A.nontax += c.nontax; A.tax += c.tax; A.rnd += c.rnd; A.total += c.total;
+    if (c.cashTot != null) { A.cashTotal += c.cashTot; A.creditTotal += c.credTot; if (rc.tender === 'Cash') A.cashN += 1; else A.creditN += 1; A.lotSold += c.lotSold; A.lotCash += c.lotCash; A.lotCard += c.lotCard; A.lotPaid += c.lotPaid; A.lotTix += c.lotTix; A.lotWins += c.lotWins; } else if (rc.tender === 'Cash') { A.cashTotal += c.total; A.cashN += 1; } else { A.creditTotal += c.total; A.creditN += 1; }
+    A.cost += c.cost; A.units += c.units; A.retail += c.retail;
+    rc.items.forEach((it) => {
+      const cc = CATBY[it[0]], q = it[1], ret = it[2] != null ? Math.round(it[2] * q) : cc.price * q, cst = it[3] != null ? it[3] : cc.cost * q;
+      [['groups', cc.group], ['prods', cc.id]].forEach((p) => { const o = A[p[0]][p[1]] || (A[p[0]][p[1]] = { u: 0, retail: 0, cost: 0, tax: 0 }); o.u += q; o.retail += ret; o.cost += cst; o.tax += cc.tax ? Math.round(ret * 0.05) : 0; });
+    });
+  });
+  return (aggCache[n] = A);
+};
+const aggRange = (a, b) => { const A = emptyAgg(); for (let n = a; n <= b; n++) addAgg(A, aggDay(n)); return A; };
+const drawer = (n) => {
+  const A = aggDay(n), r = mulberry(n * 31 + 7), float = 20000;
+  if (REAL) { const exp = float + A.cashTotal + A.lotCash - A.lotPaid; return { float, cash: A.cashTotal, lotCash: A.lotCash, lotPaid: A.lotPaid, drops: 0, dropAmt: 0, paidOut: 0, expected: exp, counted: exp, over: 0 }; }
+  const drops = Math.floor(A.cashTotal / 55000), dropAmt = drops * 50000;
+  const paidOut = r() < 0.25 ? [8100, 2500, 4000][Math.floor(r() * 3)] : 0;
+  const expected = float + A.cashTotal - dropAmt - paidOut;
+  const noise = [-300, -100, 0, 0, 0, 0, 0, 100, 200][Math.floor(r() * 9)];
+  return { float, cash: A.cashTotal, drops, dropAmt, paidOut, expected, counted: expected + noise, over: noise };
+};
+const $ = (c) => (c < 0 ? '-$' : '$') + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const $0 = (c) => (c < 0 ? '-$' : '$') + Math.round(Math.abs(c) / 100).toLocaleString('en-US');
+const pct = (a, b) => (b > 0 ? (Math.round(a / b * 1000) / 10) + '%' : '0%');
+const weekStart = (n) => n - ((dowOf(n) + 6) % 7);   // Monday
+// ---- end shared data ----
+const INFO = {
+  f1: 'RIBS: Reheat in foil at 300F for 20 min, or microwave covered 2 min. Add sauce after heating.',
+  f2: 'RIBS: Reheat in foil at 300F for 30 min. Add sauce after heating.',
+  f3: 'PULLED PORK: Microwave 90 sec, stir, 30 sec more. Or heat in a pan on low with a splash of water.',
+  f4: 'MAC AND CHEESE: Microwave 2 min, stir, 1 min more. Keep refrigerated, eat within 4 days.',
+  f5: 'HOT HAM: Keep hot or reheat in oven at 275F for 15 min.'
+};
+const EXPORTS = { REAL, isoOf, idxOf, dowOf, MON, DOWN, fmtDay, fmtDayY, TODAY_N, NOW_H, CAT, CATBY, GROUPS, HOURS, hourLabel, hourLabelLong, genDay, calcR, aggDay, aggRange, drawer, $, $0, pct, weekStart, CUSTOMERS, INFO, r5, addAgg, emptyAgg, mulberry };
+
+return EXPORTS;
+})();
+    const G = this.G;
+    const list = G.CUSTOMERS.map((c) => { const m = c.card.match(/^(\w+) ending (\d{4})$/); return { id: c.id, name: c.name, phone: c.phone, email: c.email, info: c.info, notes: c.notes, brand: m ? m[1] : '', last4: m ? m[2] : '', exempt: c.id === 'c2' }; });
+    const arch = [{ id: 'a1', name: 'Lake party order', when: 'Sat, Nov 21', cust: 'c1' }, { id: 'a2', name: 'Club tasting', when: 'Fri, Dec 4', cust: 'c2' }, { id: 'a3', name: 'Thanksgiving', when: 'Wed, Nov 25', cust: '' }];
+    const stats = {};
+    const T = G.TODAY_N; G.CUSTOMERS.forEach((c) => { stats[c.id] = { n: 0, spent: 0, last: -1, recent: [] }; });
+    for (let n = 0; n <= T; n++) G.genDay(n).forEach((rc) => { if (rc.cust) { const t = G.calcR(rc).total, o = stats[rc.cust]; o.n += 1; o.spent += t; o.last = n; o.recent.push({ no: rc.no, day: n, h: rc.h, m: rc.m, items: rc.items.map((it) => (it[1] > 1 ? it[1] + ' x ' : '') + G.CATBY[it[0]].name).join(', '), total: t }); } });
+    this.stats = stats;
+    this.state = { list, arch, q: '', sel: 'c1', confirmDel: false };
+  }
+  renderVals() {
+    const s = this.state, G = this.G, $ = G.$;
+    const q = s.q.trim().toLowerCase();
+    const brandStr = (c) => (c.brand && c.last4 ? c.brand + ' ending ' + c.last4 : '');
+    const hay = (c) => [c.name, c.phone, c.email, c.info, c.notes, brandStr(c), c.exempt ? 'tax exempt' : ''].join(' ').toLowerCase();
+    const list = s.list.filter((c) => !q || hay(c).indexOf(q) >= 0);
+    const sel = s.list.find((c) => c.id === s.sel) || null;
+    const upd = (patch) => this.setState({ list: s.list.map((c) => (c.id === s.sel ? Object.assign({}, c, patch) : c)) });
+    const rows = list.map((c) => ({ name: c.name || 'New customer', sub: [c.phone, c.email].filter(Boolean).join(' · ') || 'No contact details yet', pick: () => this.setState({ sel: c.id, confirmDel: false }),
+      style: 'display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left; padding: 12px 10px; border: 0; border-bottom: 1px solid #EDE7D8; font: inherit; color: #1D1B16; background: ' + (sel && sel.id === c.id ? '#F6EBD2' : 'transparent') }));
+    const seg = (on) => 'flex: 1 1 0; min-height: 44px; font-size: 14px; font-weight: 700; border-radius: 8px; border: 2px solid ' + (on ? '#1F7A3F' : '#DED8C8') + '; background: ' + (on ? '#DFF3E5' : '#FFFFFF') + '; color: #1D1B16';
+    const st = sel ? (this.stats[sel.id] || { n: 0, spent: 0, last: -1, recent: [] }) : null;
+    const tm = (h, m) => (h % 12 === 0 ? 12 : h % 12) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' AM' : ' PM');
+    return { q: s.q, onQ: (e) => this.setState({ q: String(e.target.value) }), countText: list.length + (list.length === 1 ? ' customer' : ' customers'), rows, none: list.length === 0, noSel: !sel, hasSel: !!sel,
+      addNew: () => { const id = 'c' + (s.list.length + 1) + '-' + Date.now(); this.setState({ list: [{ id, name: '', phone: '', email: '', info: '', notes: '', brand: '', last4: '', exempt: false }].concat(s.list), sel: id, q: '', confirmDel: false }); },
+      d: sel ? { title: sel.name || 'New customer', name: sel.name, phone: sel.phone, email: sel.email, info: sel.info, notes: sel.notes, brand: sel.brand, last4: sel.last4,
+        onName: (e) => upd({ name: String(e.target.value) }), onPhone: (e) => upd({ phone: String(e.target.value) }), onEmail: (e) => upd({ email: String(e.target.value) }), onInfo: (e) => upd({ info: String(e.target.value) }), onNotes: (e) => upd({ notes: String(e.target.value) }),
+        onBrand: (e) => upd({ brand: String(e.target.value) }), onLast4: (e) => upd({ last4: String(e.target.value).replace(/\D/g, '').slice(-4) }),
+        setTaxed: () => upd({ exempt: false }), setExempt: () => upd({ exempt: true }), taxedStyle: seg(!sel.exempt), exemptStyle: seg(sel.exempt),
+        remove: () => { if (!s.confirmDel) { this.setState({ confirmDel: true }); return; } this.setState({ list: s.list.filter((c) => c.id !== s.sel), sel: null, confirmDel: false }); },
+        removeText: s.confirmDel ? 'Tap again to remove this customer for good' : 'Remove customer', removeStyle: 'min-height: 48px; padding: 0 18px; font-size: 15px; font-weight: 700; border-radius: 10px; border: 1px solid #B3261E; background: ' + (s.confirmDel ? '#B3261E' : '#FFFFFF') + '; color: ' + (s.confirmDel ? '#FFFFFF' : '#B3261E') } : {},
+      stats: st ? [{ label: 'Visits', value: String(st.n), sub: st.last >= 0 ? 'Last on ' + G.fmtDay(st.last) : 'No visits linked yet' }, { label: 'Total spent', value: $(st.spent), sub: st.n ? $(Math.round(st.spent / st.n)) + ' per visit' : '' }, { label: 'Archived receipts', value: String(s.arch.filter((a) => a.cust === sel.id).length), sub: 'Set aside for later' }] : [],
+      archRows: s.arch.map((a) => { const mine = sel && a.cust === sel.id, other = a.cust && !mine; return { name: a.name, when: a.when + (other ? ' (attached to ' + ((s.list.find((c) => c.id === a.cust) || {}).name || 'another customer') + ')' : ''),
+        btn: mine ? 'Detach' : (other ? 'Move to this customer' : 'Attach'), style: 'min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; border-radius: 8px; border: ' + (mine ? '1px solid #B3261E' : '0') + '; background: ' + (mine ? '#FFFFFF' : '#1F7A3F') + '; color: ' + (mine ? '#B3261E' : '#FFFFFF'),
+        toggle: () => this.setState({ arch: s.arch.map((x) => (x.id === a.id ? Object.assign({}, x, { cust: mine ? '' : s.sel }) : x)) }) }; }),
+      buys: st ? st.recent.slice(-6).reverse().map((r) => ({ no: r.no, when: G.fmtDay(r.day).slice(5) + ', ' + tm(r.h, r.m), items: r.items, total: $(r.total) })) : [], noBuys: !!st && st.recent.length === 0 };
+  }
+}
+
+</script>
+</body>
+</html>

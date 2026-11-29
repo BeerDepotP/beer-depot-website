@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="manifest" href="/office/manifest.webmanifest"><link rel="icon" type="image/png" href="/office/icon-192.png"><link rel="apple-touch-icon" href="/office/apple-touch-icon.png"><meta name="theme-color" content="#12264E"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Beer Depot POS"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Back office: Receipt designer</title>
+<script src="./web-boot.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;background:#F5F3EE}
+x-dc{display:block;min-height:100vh}
+a:hover{background:#3A2E22}
+button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
+.tbl > div{padding:0 5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tbl > div:not(:first-child){text-align:right}
+.tbl2 > div:not(:first-child){text-align:right}
+.tbl3 > div{padding:0 5px;min-width:0}
+@media print{.noprint{display:none !important} body{background:#fff} main{padding:0 !important}}
+
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #1D1B16">
+<nav class="noprint" aria-label="Back office" style="flex: 1 1 220px; max-width: 240px; background: #2A2118; color: #E9DFCC; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow-y: auto; box-sizing: border-box">
+<div class="bdlogo" role="img" aria-label="The Beer Depot POS" style="width: 150px; height: 87px; margin: 0 10px 14px"></div>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Stock</div>
+<a href="Order.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Ordering</a>
+<a href="Receive.dc.html#receive" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receive stock</a>
+<a href="Receive.dc.html#invoices" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Invoices</a>
+<a href="Receive.dc.html#products" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Products</a>
+<a href="Receive.dc.html#warehouse" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Warehouse</a>
+<a href="Receive.dc.html#adjust" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Stock adjustments</a>
+<a href="Receive.dc.html#tags" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Price tags</a>
+<a href="Receive.dc.html#lists" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Product lists</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Business</div>
+<a href="Analytics.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Analytics</a>
+<a href="Reports.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Reports</a>
+<a href="TaxReport.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Tax report</a>
+<a href="Receipts.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipts</a>
+<a href="Transactions.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Transactions</a>
+<a href="Customers.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Customers</a>
+<a href="GiftCards.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Gift cards</a>
+<a href="Managers.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Managers &amp; price log</a>
+<a href="CashDrawer.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Cash drawer</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Setup</div>
+<a href="Settings.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Settings search</a>
+<a href="CardMachine.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Card machine</a>
+<a href="ReceiptDesigner.dc.html" style="color: #FFFFFF; background: #8A5A14; font-weight: 600; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipt designer</a>
+<a href="Buttons.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Button editor</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Taxes and distributors</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Devices and website</a>
+</nav>
+<main style="flex: 999 1 600px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-size: 26px">Receipt designer</h1>
+<span style="font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #FFF0D6; color: #7A4A00; font-weight: 600">Sample sale in the preview</span>
+<div style="flex: 1 1 auto"></div>
+<span role="status" style="font-size: 14px; font-weight: 600; color: #14572D">{{ savedMsg }}</span>
+<button onClick="{{ resetAll }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF">Reset to standard</button>
+<button onClick="{{ doPrint }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 600; border: 0; border-radius: 10px; background: #EFE7D6">Print a test receipt</button>
+<button onClick="{{ saveLayout }}" style="min-height: 44px; padding: 0 20px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #1F7A3F; color: #FFFFFF">Save receipt layout</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+
+<section style="flex: 1 1 min(340px, 100%); min-width: 0; max-width: 420px; display: flex; flex-direction: column; gap: 12px">
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 16px; font-weight: 800">What prints, top to bottom</div>
+<div style="font-size: 13px; color: #4A453A">Pick a part to change it. Move parts up or down, remove ones you do not want, or add new ones.</div>
+<sc-for list="{{ blockRows }}" as="b" hint-placeholder-count="8">
+<div style="{{ b.style }}">
+<button onClick="{{ b.pick }}" style="flex: 1 1 auto; min-width: 0; min-height: 44px; text-align: left; border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 700; color: #1D1B16">{{ b.label }}<div style="font-size: 12px; font-weight: 400; color: #6B6558; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ b.sub }}</div></button>
+<button onClick="{{ b.up }}" aria-label="Move up" style="min-height: 44px; min-width: 40px; font-size: 16px; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF">&uarr;</button>
+<button onClick="{{ b.down }}" aria-label="Move down" style="min-height: 44px; min-width: 40px; font-size: 16px; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF">&darr;</button>
+<button onClick="{{ b.remove }}" aria-label="Remove this part" style="min-height: 44px; min-width: 40px; font-size: 18px; font-weight: 700; border: 1px solid #B3261E; border-radius: 8px; background: #FFFFFF; color: #B3261E">&times;</button>
+</div>
+</sc-for>
+<div style="font-size: 12px; font-weight: 700; color: #6B6558; text-transform: uppercase; letter-spacing: .05em; padding-top: 6px">Add a part</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ addTypes }}" as="a" hint-placeholder-count="10"><button onClick="{{ a.go }}" style="min-height: 44px; padding: 0 12px; font-size: 14px; font-weight: 700; border: 0; border-radius: 8px; background: #1F7A3F; color: #FFFFFF">+ {{ a.label }}</button></sc-for></div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 16px; font-weight: 800">Printing</div>
+<sc-for list="{{ gen }}" as="g" hint-placeholder-count="5"><button onClick="{{ g.flip }}" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; text-align: left; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 15px; color: #1D1B16"><span>{{ g.label }}</span><b style="{{ g.style }}">{{ g.value }}</b></button></sc-for>
+</div>
+</section>
+
+<section style="flex: 1 1 340px; max-width: 480px; display: flex; flex-direction: column; gap: 12px">
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 16px; font-weight: 800">{{ selTitle }}</div>
+<sc-if value="{{ hasText }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 4px"><label for="rtext" style="font-size: 13px; font-weight: 600; color: #4A453A">{{ textLabel }}</label><textarea id="rtext" rows="3" value="{{ selText }}" onInput="{{ onText }}" style="font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; box-sizing: border-box; width: 100%"></textarea></div></sc-if>
+<sc-if value="{{ hasAlign }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 600; color: #4A453A">Alignment</span><div style="display: flex; gap: 6px"><sc-for list="{{ aligns }}" as="a" hint-placeholder-count="3"><button onClick="{{ a.go }}" style="{{ a.style }}">{{ a.label }}</button></sc-for></div></div></sc-if>
+<sc-if value="{{ hasSize }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 600; color: #4A453A">Text size and weight</span><div style="display: flex; gap: 6px"><sc-for list="{{ sizes }}" as="a" hint-placeholder-count="4"><button onClick="{{ a.go }}" style="{{ a.style }}">{{ a.label }}</button></sc-for></div></div></sc-if>
+<sc-if value="{{ hasToggles }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600; color: #4A453A">Show on the receipt</span>
+<sc-for list="{{ toggles }}" as="t" hint-placeholder-count="5"><button onClick="{{ t.flip }}" style="display: flex; justify-content: space-between; align-items: center; min-height: 48px; padding: 0 12px; text-align: left; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 15px; color: #1D1B16"><span>{{ t.label }}</span><b style="{{ t.style }}">{{ t.value }}</b></button></sc-for></div></sc-if>
+<sc-if value="{{ nothingToSet }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; color: #4A453A">Nothing else to set for this part. Use the arrows on the left to move it.</div></sc-if>
+</div>
+<div style="font-size: 13px; color: #4A453A">Product info text (such as reheating instructions) comes from each product&apos;s Info text field and prints in the Info texts part, only when that product is on the sale.</div>
+</section>
+
+<section style="flex: 1 1 340px; max-width: 380px; display: flex; flex-direction: column; gap: 10px; align-items: center">
+<div style="font-size: 14px; font-weight: 700; color: #4A453A">Preview ({{ paperText }})</div>
+<div role="group" aria-label="Receipt preview" style="{{ paperStyle }}">
+<sc-for list="{{ prows }}" as="p" hint-placeholder-count="20">
+<div style="{{ p.style }}"><sc-if value="{{ p.isLogo }}" hint-placeholder-val="{{ false }}"><div class="bdlogo" role="img" aria-label="Store logo" style="width: 130px; height: 75px"></div></sc-if><sc-if value="{{ p.isBar }}" hint-placeholder-val="{{ false }}"><div style="height: 44px; width: 70%; background: repeating-linear-gradient(90deg, #000 0 2px, #fff 2px 3px, #000 3px 6px, #fff 6px 7px, #000 7px 8px, #fff 8px 11px)"></div></sc-if><sc-if value="{{ p.isText }}" hint-placeholder-val="{{ true }}"><span style="white-space: pre-wrap; overflow-wrap: anywhere">{{ p.l }}</span><span>{{ p.r }}</span></sc-if></div>
+</sc-for>
+</div>
+</section>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this._fresh();
+  }
+  _fresh() {
+    let n = 0; const B = (type, o) => Object.assign({ id: 'b' + (++n), type, text: '', align: 'center', size: 'M', bold: false, o: {} }, o);
+    return { next: 100, sel: 'b2', saved: '', cash: false, paper: 80, copies: true, ask: false, drawer: true, blocks: [
+      B('logo'), B('text', { text: 'THE BEER DEPOT', size: 'L', bold: true }), B('text', { text: 'N27 W26 N26980 Prospect Ave\nPewaukee, WI 53072\n262-696-4602', size: 'S' }), B('divider', { text: 'dashed' }),
+      B('sale', { align: 'left', o: { number: true, date: true, time: true, cashier: false, register: false } }), B('customer', { align: 'left', o: { name: true, phone: false } }),
+      B('items', { o: { price: true, upc: false, count: false } }), B('divider', { text: 'solid' }),
+      B('totals', { o: { subtotal: true, cashDisc: true, promo: true, tax: true, rounding: true } }), B('payment', { o: { method: true, last4: true, change: true } }), B('divider', { text: 'dashed' }),
+      B('info', { text: 'HEATING AND SERVING', align: 'left' }), B('text', { text: 'Thank you for shopping at The Beer Depot', bold: true }), B('text', { text: 'Returns on unopened items within 7 days with this receipt.', size: 'S' }), B('barcode')
+    ] };
+  }
+  renderVals() {
+    const s = this.state;
+    const LABEL = { logo: 'Logo', text: 'Line of text', sale: 'Sale number and date', customer: 'Customer', items: 'Items sold', totals: 'Totals', payment: 'Payment', info: 'Info texts', barcode: 'Barcode', divider: 'Divider line' };
+    const TOG = { sale: [['number', 'Sale number'], ['date', 'Date'], ['time', 'Time'], ['cashier', 'Cashier name'], ['register', 'Register name']], customer: [['name', 'Customer name'], ['phone', 'Customer phone']], items: [['price', 'Price of each when more than one'], ['upc', 'UPC under each item'], ['count', 'Number of items at the bottom']],
+      totals: [['subtotal', 'Subtotal'], ['cashDisc', 'Cash discount line'], ['promo', 'Promotion line'], ['tax', 'Tax line'], ['rounding', 'Rounding line']], payment: [['method', 'How it was paid'], ['last4', 'Card last 4'], ['change', 'Change given (cash)']] };
+    const blocks = s.blocks, sel = blocks.find((b) => b.id === s.sel) || null;
+    const setB = (id, patch) => this.setState({ blocks: blocks.map((b) => (b.id === id ? Object.assign({}, b, patch) : b)) });
+    const move = (i, d) => { const j = i + d; if (j < 0 || j >= blocks.length) return; const a = blocks.slice(); const t = a[i]; a[i] = a[j]; a[j] = t; this.setState({ blocks: a }); };
+    const subOf = (b) => (b.type === 'text' ? b.text.split('\n')[0] : b.type === 'divider' ? b.text + ' line' : b.type === 'info' ? b.text : b.type === 'logo' ? 'Store logo' : '');
+    const blockRows = blocks.map((b, i) => ({ label: LABEL[b.type], sub: subOf(b), pick: () => this.setState({ sel: b.id }), up: () => move(i, -1), down: () => move(i, 1),
+      remove: () => this.setState({ blocks: blocks.filter((x) => x.id !== b.id), sel: s.sel === b.id ? null : s.sel }),
+      style: 'display: flex; gap: 6px; align-items: center; padding: 2px 4px 2px 8px; border-radius: 10px; border: 2px solid ' + (s.sel === b.id ? '#8A5A14' : '#EDE7D8') + '; background: ' + (s.sel === b.id ? '#F6EBD2' : '#FFFFFF') }));
+    const addTypes = Object.keys(LABEL).map((t) => ({ label: LABEL[t], go: () => { const id = 'n' + s.next; const nb = { id, type: t, text: t === 'text' ? 'New line of text' : t === 'divider' ? 'dashed' : t === 'info' ? 'INSTRUCTIONS' : '', align: 'center', size: 'M', bold: false, o: {} }; (TOG[t] || []).forEach((x) => { nb.o[x[0]] = true; }); this.setState({ blocks: blocks.concat(nb), next: s.next + 1, sel: id }); } }));
+    const seg = (on) => 'flex: 1 1 0; min-height: 44px; font-size: 14px; font-weight: 700; border-radius: 8px; border: 2px solid ' + (on ? '#1F7A3F' : '#DED8C8') + '; background: ' + (on ? '#DFF3E5' : '#FFFFFF') + '; color: #1D1B16';
+    const onOff = (on) => ({ value: on ? 'On' : 'Off', style: 'min-width: 52px; text-align: center; padding: 4px 10px; border-radius: 99px; background: ' + (on ? '#DFF3E5' : '#EFEBE0') + '; color: ' + (on ? '#14572D' : '#6B6558') });
+    const gen = [{ label: 'Paper width', value: s.paper + ' mm', style: 'padding: 4px 10px', flip: () => this.setState({ paper: s.paper === 80 ? 58 : 80 }) },
+      Object.assign({ label: 'Print a second (merchant) copy for card sales', flip: () => this.setState({ copies: !s.copies }) }, onOff(s.copies)), Object.assign({ label: 'Ask the customer if they want a receipt', flip: () => this.setState({ ask: !s.ask }) }, onOff(s.ask)),
+      Object.assign({ label: 'Open the cash drawer when printing a cash sale', flip: () => this.setState({ drawer: !s.drawer }) }, onOff(s.drawer)), { label: 'Sample sale in the preview is paid by', value: s.cash ? 'Cash' : 'Credit', style: 'padding: 4px 10px', flip: () => this.setState({ cash: !s.cash }) }];
+    // preview
+    const w = s.paper === 80 ? 300 : 228, fs = { S: 11, M: 13, L: 17 };
+    const prows = [], row = (l, r, o) => { o = o || {}; prows.push({ l, r: r || '', isText: true, isLogo: false, isBar: false, style: 'display: flex; justify-content: ' + (o.center ? 'center' : 'space-between') + '; gap: 8px; padding: ' + (o.pad || '1px 0') + '; font-size: ' + (o.fs || 13) + 'px; font-weight: ' + (o.bold ? 800 : 400) + (o.center ? '; text-align: center' : '') + (o.top ? '; border-top: 2px solid #1D1B16; margin-top: 3px' : '') }); };
+    const items = [['Good Boy 8-pack Lager', 1, 1399, ''], ['Ribs, half rack', 1, 1499, 'f1'], ['Bag of ice', 2, 349, '']];
+    const pc = (p) => Math.round(p * 1.03), money = (c) => (c < 0 ? '-$' : '$') + (Math.abs(c) / 100).toFixed(2);
+    const csub = items.reduce((t, i) => t + i[1] * i[2], 0), sub = items.reduce((t, i) => t + i[1] * pc(i[2]), 0), cash = s.cash, taxC = Math.round(csub * 0.05), taxK = Math.round(sub * 0.05);
+    const exact = cash ? csub + taxC : sub + taxK, total = cash ? Math.round(exact / 5) * 5 : exact;
+    const INFO = { f1: 'RIBS: Reheat in foil at 300F for 20 min, or microwave covered 2 min. Add sauce after heating.' };
+    blocks.forEach((b) => {
+      const al = b.align === 'left' ? 'flex-start' : b.align === 'right' ? 'flex-end' : 'center';
+      if (b.type === 'logo') prows.push({ l: '', r: '', isText: false, isLogo: true, isBar: false, style: 'display: flex; justify-content: ' + al + '; padding: 4px 0' });
+      else if (b.type === 'text') b.text.split('\n').forEach((t) => prows.push({ l: t, r: '', isText: true, isLogo: false, isBar: false, style: 'display: flex; justify-content: ' + al + '; text-align: ' + b.align + '; font-size: ' + fs[b.size] + 'px; font-weight: ' + (b.bold ? 800 : 400) + '; padding: 1px 0' }));
+      else if (b.type === 'divider') prows.push({ l: '', r: '', isText: true, isLogo: false, isBar: false, style: b.text === 'blank' ? 'height: 10px' : 'border-top: 2px ' + (b.text === 'solid' ? 'solid' : 'dashed') + ' #8A857A; margin: 6px 0' });
+      else if (b.type === 'sale') { const o = b.o; if (o.number) row('Sale #319050'); if (o.date || o.time) row((o.date ? 'Sun, Nov 15' : '') + (o.date && o.time ? ' ' : '') + (o.time ? '2:31 PM' : '')); if (o.cashier) row('Cashier: Tyler'); if (o.register) row('Register 1'); }
+      else if (b.type === 'customer') { if (b.o.name) row('Customer: Dave Kowalski'); if (b.o.phone) row('262-555-0142'); }
+      else if (b.type === 'items') { items.forEach((i) => { row(i[1] + '  ' + i[0], money(pc(i[2]) * i[1])); if (b.o.price && i[1] > 1) row('     @ ' + money(pc(i[2])) + ' each', '', { fs: 11 }); if (b.o.upc) row('     UPC 85000100' + i[1] + '0', '', { fs: 11 }); }); if (b.o.count) row('Items: ' + items.reduce((t, i) => t + i[1], 0)); }
+      else if (b.type === 'totals') { const o = b.o; if (o.subtotal) row('Subtotal', money(sub)); if (o.cashDisc && cash) row('Cash discount (3%)', money(csub - sub)); if (o.tax) row('Tax (5%)', money(cash ? taxC : taxK)); if (o.rounding && cash && total !== exact) row('Rounding', money(total - exact)); row('TOTAL', money(total), { bold: true, fs: 20, top: true }); }
+      else if (b.type === 'payment') { const o = b.o; if (o.method) row(cash ? 'Cash' : 'Credit' + (o.last4 ? ' Visa ending 4417' : ''), money(total)); if (o.change && cash) row('Change', '$0.00'); }
+      else if (b.type === 'info') { prows.push({ l: b.text, r: '', isText: true, isLogo: false, isBar: false, style: 'font-size: 12px; font-weight: 800; padding-top: 2px; text-align: ' + b.align }); items.forEach((i) => { if (INFO[i[3]]) prows.push({ l: INFO[i[3]], r: '', isText: true, isLogo: false, isBar: false, style: 'font-size: 11px; padding: 2px 0' }); }); }
+      else if (b.type === 'barcode') prows.push({ l: '', r: '', isText: false, isLogo: false, isBar: true, style: 'display: flex; justify-content: center; padding: 8px 0 2px' });
+    });
+    const t = sel ? TOG[sel.type] : null;
+    return { savedMsg: s.saved, blockRows, addTypes, gen, selTitle: sel ? LABEL[sel.type] : 'Pick a part on the left', paperText: s.paper + ' mm paper',
+      paperStyle: 'width: ' + w + 'px; box-sizing: border-box; background: #FFFFFF; color: #1D1B16; padding: 14px 16px 18px; font-family: ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; box-shadow: 0 6px 20px rgba(42,33,24,.18); border-radius: 4px; display: flex; flex-direction: column', prows,
+      hasText: !!sel && (sel.type === 'text' || sel.type === 'info' || sel.type === 'divider'), textLabel: !sel ? '' : sel.type === 'divider' ? 'Style: solid, dashed or blank' : sel.type === 'info' ? 'Heading above the info texts' : 'Text (a new line starts a new row)', selText: sel ? sel.text : '', onText: (e) => sel && setB(sel.id, { text: String(e.target.value) }),
+      hasAlign: !!sel && ['logo', 'text', 'sale', 'customer', 'info'].indexOf(sel.type) >= 0, aligns: ['left', 'center', 'right'].map((a) => ({ label: a[0].toUpperCase() + a.slice(1), go: () => sel && setB(sel.id, { align: a }), style: seg(!!sel && sel.align === a) })),
+      hasSize: !!sel && sel.type === 'text', sizes: [['S', 'Small'], ['M', 'Normal'], ['L', 'Large']].map((a) => ({ label: a[1], go: () => sel && setB(sel.id, { size: a[0] }), style: seg(!!sel && sel.size === a[0]) })).concat([{ label: 'Bold', go: () => sel && setB(sel.id, { bold: !sel.bold }), style: seg(!!sel && sel.bold) }]),
+      hasToggles: !!t, toggles: t ? t.map((x) => Object.assign({ label: x[1], flip: () => setB(sel.id, { o: Object.assign({}, sel.o, { [x[0]]: !sel.o[x[0]] }) }) }, onOff(!!sel.o[x[0]]))) : [],
+      nothingToSet: !!sel && !t && ['logo', 'barcode'].indexOf(sel.type) >= 0 && sel.type === 'barcode',
+      saveLayout: () => this.setState({ saved: 'Layout saved. The register uses it for the next receipt.' }), resetAll: () => this.setState(this._fresh()), doPrint: () => { try { window.print(); } catch (x) {} } };
+  }
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="manifest" href="/office/manifest.webmanifest"><link rel="icon" type="image/png" href="/office/icon-192.png"><link rel="apple-touch-icon" href="/office/apple-touch-icon.png"><meta name="theme-color" content="#12264E"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Beer Depot POS"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Back office: Gift cards</title>
+<script src="./web-boot.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;background:#F5F3EE}
+x-dc{display:block;min-height:100vh}
+a:hover{background:#3A2E22}
+button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
+@media print{.noprint{display:none !important} body{background:#fff} main{padding:0 !important}}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #1D1B16">
+<nav class="noprint" aria-label="Back office" style="flex: 1 1 220px; max-width: 240px; background: #2A2118; color: #E9DFCC; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow-y: auto; box-sizing: border-box">
+<div class="bdlogo" role="img" aria-label="The Beer Depot POS" style="width: 150px; height: 87px; margin: 0 10px 14px"></div>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Stock</div>
+<a href="Order.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Ordering</a>
+<a href="Receive.dc.html#receive" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receive stock</a>
+<a href="Receive.dc.html#invoices" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Invoices</a>
+<a href="Receive.dc.html#products" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Products</a>
+<a href="Receive.dc.html#warehouse" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Warehouse</a>
+<a href="Receive.dc.html#adjust" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Stock adjustments</a>
+<a href="Receive.dc.html#tags" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Price tags</a>
+<a href="Receive.dc.html#lists" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Product lists</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Business</div>
+<a href="Analytics.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Analytics</a>
+<a href="Reports.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Reports</a>
+<a href="TaxReport.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Tax report</a>
+<a href="Receipts.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipts</a>
+<a href="Transactions.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Transactions</a>
+<a href="Customers.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Customers</a>
+<a href="GiftCards.dc.html" style="color: #FFFFFF; background: #8A5A14; font-weight: 600; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Gift cards</a>
+<a href="Managers.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Managers &amp; price log</a>
+<a href="CashDrawer.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Cash drawer</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Setup</div>
+<a href="Settings.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Settings search</a>
+<a href="CardMachine.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Card machine</a>
+<a href="ReceiptDesigner.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipt designer</a>
+<a href="Buttons.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Button editor</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Taxes and distributors</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Devices and website</a>
+</nav>
+<main style="flex: 999 1 600px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px">
+<h1 style="margin: 0; font-size: 26px">Gift cards</h1>
+<span style="font-size: 13px; color: #6B6558">Every change is saved right away and kept in the card's history.</span>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<div style="flex: 1 1 220px; background: #2A2118; color: #FFFFFF; border-radius: 14px; padding: 16px"><div style="font-size: 13px; color: #CDBF9F">Gift card liability (money still owed)</div><div id="liab" style="font-size: 34px; font-weight: 800">{{ liability }}</div></div>
+<div style="flex: 1 1 160px; background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px"><div style="font-size: 13px; color: #6B6558">Cards with money left</div><div style="font-size: 28px; font-weight: 800">{{ activeCount }}</div></div>
+<div style="flex: 1 1 160px; background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px"><div style="font-size: 13px; color: #6B6558">All cards on file</div><div style="font-size: 28px; font-weight: 800">{{ totalCount }}</div></div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
+<section style="flex: 1 1 380px; max-width: 540px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 16px; font-weight: 800">Add an old gift card</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+<div style="flex: 2 1 170px; display: flex; flex-direction: column; gap: 4px"><label for="gno" style="font-size: 13px; color: #6B6558">Card number</label><input id="gno" type="text" autocomplete="off" value="{{ addNo }}" onInput="{{ onAddNo }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%"></div>
+<div style="flex: 1 1 100px; display: flex; flex-direction: column; gap: 4px"><label for="gam" style="font-size: 13px; color: #6B6558">Amount left ($)</label><input id="gam" type="text" inputmode="decimal" autocomplete="off" value="{{ addAmt }}" onInput="{{ onAddAmt }}" onKeyDown="{{ onAddKey }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%"></div>
+<button onClick="{{ addCard }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; border: 0; border-radius: 8px; background: #1F7A3F; color: #FFFFFF">Add card</button>
+</div>
+<sc-if value="{{ hasMsg }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; font-weight: 600; color: {{ msgColor }}">{{ msg }}</div></sc-if>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px"><label for="gq" style="font-size: 13px; color: #6B6558">Find a card by number</label>
+<input id="gq" type="text" autocomplete="off" value="{{ q }}" onInput="{{ onQ }}" style="font: inherit; font-size: 17px; padding: 10px 12px; border: 2px solid #2A2118; border-radius: 10px; min-height: 48px; box-sizing: border-box; width: 100%">
+<label style="display: flex; align-items: center; gap: 8px; font-size: 14px"><input type="checkbox" checked="{{ onlyBal }}" onChange="{{ toggleBal }}" style="width: 20px; height: 20px">Only cards with money left</label></div>
+<div style="font-size: 13px; color: #4A453A">{{ countText }}</div>
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 6px 10px 10px; display: flex; flex-direction: column">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="5"><button onClick="{{ r.pick }}" style="{{ r.style }}"><span style="font-size: 16px; font-weight: 700">{{ r.no }}</span><span style="font-size: 16px; font-weight: 700">{{ r.bal }}</span></button></sc-for>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div style="padding: 16px; color: #6B6558">No gift cards yet.</div></sc-if>
+</div>
+</section>
+
+<section style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}"><div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 24px; color: #4A453A">Pick a card to see its history and change its balance.</div></sc-if>
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 13px; color: #6B6558">Card number</div>
+<div style="font-size: 22px; font-weight: 800">{{ d.no }}</div>
+<div style="font-size: 13px; color: #6B6558">Balance</div>
+<div id="selbal" style="font-size: 34px; font-weight: 800">{{ d.bal }}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
+<div style="flex: 1 1 110px; display: flex; flex-direction: column; gap: 4px"><label for="adjAmt" style="font-size: 13px; color: #6B6558">Amount ($)</label><input id="adjAmt" type="text" inputmode="decimal" autocomplete="off" value="{{ adjAmt }}" onInput="{{ onAdjAmt }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%"></div>
+<div style="flex: 2 1 200px; display: flex; flex-direction: column; gap: 4px"><label for="adjNote" style="font-size: 13px; color: #6B6558">Reason (optional)</label><input id="adjNote" type="text" autocomplete="off" value="{{ adjNote }}" onInput="{{ onAdjNote }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%"></div>
+<button onClick="{{ addMoney }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; border: 0; border-radius: 8px; background: #1F7A3F; color: #FFFFFF">Add money</button>
+<button onClick="{{ takeMoney }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; border: 0; border-radius: 8px; background: #B3261E; color: #FFFFFF">Take money out</button>
+</div>
+<sc-if value="{{ hasSelMsg }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; font-weight: 600; color: {{ selMsgColor }}">{{ selMsg }}</div></sc-if>
+<div style="font-size: 15px; font-weight: 800; padding-top: 6px">History</div>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{ hist }}" as="h" hint-placeholder-count="4"><div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid #EFE7D6; font-size: 14px"><span style="flex: 1 1 220px"><b>{{ h.what }}</b> <span style="color: #6B6558">{{ h.when }}</span><br><span style="color: #6B6558">{{ h.note }}</span></span><span style="text-align: right"><b style="{{ h.amtStyle }}">{{ h.amt }}</b><br><span style="color: #6B6558">balance {{ h.bal }}</span></span></div></sc-for>
+</div>
+</div>
+</sc-if>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { q: '', sel: null, onlyBal: false, addNo: '', addAmt: '', adjAmt: '', adjNote: '', msg: '', msgOk: true, selMsg: '', selOk: true, tick: 0 };
+  }
+  renderVals() {
+    const s = this.state;
+    const $ = (c) => (c < 0 ? '\u2212' : '') + '$' + (Math.abs(c) / 100).toFixed(2);
+    const BD = window.BD;
+    const toC = (t) => { const n = parseFloat(String(t).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : Math.round(n * 100); };
+    const A = BD.gc.all();
+    const all = Object.keys(A).map((k) => A[k]);
+    const last = (c) => (c.hist && c.hist.length ? c.hist[c.hist.length - 1].at : c.created || '');
+    all.sort((a, b) => (last(a) < last(b) ? 1 : -1));
+    const q = BD.gc.norm(s.q);
+    const list = all.filter((c) => (!s.onlyBal || c.bal > 0) && (!q || String(c.no).indexOf(q) >= 0));
+    const sel = s.sel && A[s.sel] ? A[s.sel] : null;
+    const WHAT = { load: 'Old card entered', adjust: 'Changed in back office', sell: 'Card sold', redeem: 'Used in a sale' };
+    const stamp = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+    const adjust = (sign) => {
+      const c = toC(s.adjAmt);
+      if (!sel) return;
+      if (!(c > 0)) { this.setState({ selMsg: 'Type an amount first.', selOk: false }); return; }
+      if (sign < 0 && c > sel.bal) { this.setState({ selMsg: 'The card only has ' + $(sel.bal) + '.', selOk: false }); return; }
+      BD.gc.apply(sel.no, sign * c, 'adjust', s.adjNote);
+      this.setState({ adjAmt: '', adjNote: '', selMsg: (sign > 0 ? 'Added ' : 'Took out ') + $(c) + '.', selOk: true, tick: s.tick + 1 });
+    };
+    const addCard = () => {
+      const no = BD.gc.norm(s.addNo); const c = toC(s.addAmt);
+      if (!no) { this.setState({ msg: 'Type or scan the card number.', msgOk: false }); return; }
+      if (!(c > 0)) { this.setState({ msg: 'Type the amount left on the card.', msgOk: false }); return; }
+      const had = !!BD.gc.all()[no];
+      BD.gc.apply(no, c, had ? 'adjust' : 'load', had ? 'Added when entering an old card' : 'Old card entered in back office');
+      this.setState({ addNo: '', addAmt: '', sel: no, msg: (had ? 'Card already existed, added ' : 'Card added with ') + $(c) + '.', msgOk: true, tick: s.tick + 1 });
+    };
+    return {
+      liability: $(BD.gc.liability()), activeCount: String(all.filter((c) => c.bal > 0).length), totalCount: String(all.length),
+      addNo: s.addNo, addAmt: s.addAmt, onAddNo: (e) => this.setState({ addNo: String(e.target.value), msg: '' }), onAddAmt: (e) => this.setState({ addAmt: String(e.target.value), msg: '' }),
+      onAddKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); addCard(); } }, addCard,
+      hasMsg: !!s.msg, msg: s.msg, msgColor: s.msgOk ? '#1F7A3F' : '#B3261E',
+      q: s.q, onQ: (e) => this.setState({ q: String(e.target.value) }), onlyBal: s.onlyBal, toggleBal: () => this.setState({ onlyBal: !s.onlyBal }),
+      countText: list.length + (list.length === 1 ? ' card' : ' cards'),
+      rows: list.slice(0, 200).map((c) => ({ no: c.no, bal: $(c.bal), pick: () => this.setState({ sel: c.no, selMsg: '', adjAmt: '', adjNote: '' }),
+        style: 'display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; border: 0; border-top: 1px solid #EFE7D6; text-align: left; background: ' + (sel && sel.no === c.no ? '#FFF0D6' : '#FFFFFF') + '; color: ' + (c.bal > 0 ? '#1D1B16' : '#8A8472') }) ),
+      none: list.length === 0, noSel: !sel, hasSel: !!sel,
+      d: sel ? { no: sel.no, bal: $(sel.bal) } : { no: '', bal: '' },
+      adjAmt: s.adjAmt, adjNote: s.adjNote, onAdjAmt: (e) => this.setState({ adjAmt: String(e.target.value), selMsg: '' }), onAdjNote: (e) => this.setState({ adjNote: String(e.target.value) }),
+      addMoney: () => adjust(1), takeMoney: () => adjust(-1), hasSelMsg: !!s.selMsg, selMsg: s.selMsg, selMsgColor: s.selOk ? '#1F7A3F' : '#B3261E',
+      hist: sel ? sel.hist.slice().reverse().map((h) => ({ what: WHAT[h.type] || h.type, when: stamp(h.at) + (h.live === false && (h.type === 'sell' || h.type === 'redeem') ? ' (test sale)' : ''), note: h.note || '', amt: (h.amt > 0 ? '+' : '') + $(h.amt), amtStyle: 'color: ' + (h.amt > 0 ? '#1F7A3F' : '#B3261E'), bal: $(h.bal) })) : []
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="manifest" href="/office/manifest.webmanifest"><link rel="icon" type="image/png" href="/office/icon-192.png"><link rel="apple-touch-icon" href="/office/apple-touch-icon.png"><meta name="theme-color" content="#12264E"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Beer Depot POS"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Back office: Cash drawer</title>
+<script src="./web-boot.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;background:#F5F3EE}
+x-dc{display:block;min-height:100vh}
+a:hover{background:#3A2E22}
+button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
+@media print{.noprint{display:none !important} body{background:#fff} main{padding:0 !important}}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #1D1B16">
+<nav class="noprint" aria-label="Back office" style="flex: 1 1 220px; max-width: 240px; background: #2A2118; color: #E9DFCC; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow-y: auto; box-sizing: border-box">
+<div class="bdlogo" role="img" aria-label="The Beer Depot POS" style="width: 150px; height: 87px; margin: 0 10px 14px"></div>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Stock</div>
+<a href="Order.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Ordering</a>
+<a href="Receive.dc.html#receive" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receive stock</a>
+<a href="Receive.dc.html#invoices" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Invoices</a>
+<a href="Receive.dc.html#products" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Products</a>
+<a href="Receive.dc.html#warehouse" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Warehouse</a>
+<a href="Receive.dc.html#adjust" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Stock adjustments</a>
+<a href="Receive.dc.html#tags" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Price tags</a>
+<a href="Receive.dc.html#lists" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Product lists</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Business</div>
+<a href="Analytics.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Analytics</a>
+<a href="Reports.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Reports</a>
+<a href="TaxReport.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Tax report</a>
+<a href="Receipts.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipts</a>
+<a href="Transactions.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Transactions</a>
+<a href="Customers.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Customers</a>
+<a href="GiftCards.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Gift cards</a>
+<a href="Managers.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Managers &amp; price log</a>
+<a href="CashDrawer.dc.html" style="color: #FFFFFF; background: #8A5A14; font-weight: 600; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Cash drawer</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Setup</div>
+<a href="Settings.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Settings search</a>
+<a href="CardMachine.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Card machine</a>
+<a href="ReceiptDesigner.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipt designer</a>
+<a href="Buttons.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Button editor</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Taxes and distributors</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Devices and website</a>
+</nav>
+<main style="flex: 999 1 600px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px"><h1 style="margin: 0; font-size: 26px">Cash drawer</h1><span style="font-size: 13px; color: #6B6558">Cash in, cash out, safe drops and every End of Day count from the register.</span></div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
+<section style="flex: 1 1 420px; min-width: 0; background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 6px 12px 10px">
+<div style="font-size: 16px; font-weight: 800; padding: 10px 0 4px">End of day reports</div>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding-bottom: 10px"><div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 4px"><label for="ds" style="font-size: 13px; color: #6B6558">Cash in the drawer before the first End of Day ($). After that, each day starts with the cash counted the day before.</label><input id="ds" type="text" inputmode="decimal" autocomplete="off" value="{{ startText }}" onInput="{{ onStart }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%"></div></div>
+<sc-for list="{{ eods }}" as="d" hint-placeholder-count="3"><div style="padding: 10px 0; border-top: 1px solid #EFE7D6; font-size: 14px"><div style="display: flex; justify-content: space-between; gap: 8px"><b>{{ d.when }}</b><b style="{{ d.diffStyle }}">{{ d.diff }}</b></div><div style="color: #4A453A">{{ d.l1 }}<br>{{ d.l2 }}<br>{{ d.l3 }}</div></div></sc-for>
+<sc-if value="{{ noEod }}" hint-placeholder-val="{{ false }}"><div style="padding: 16px; color: #6B6558">No end of day reports yet.</div></sc-if>
+</section>
+<section style="flex: 1 1 380px; min-width: 0; background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 6px 12px 10px">
+<div style="font-size: 16px; font-weight: 800; padding: 10px 0 4px">Cash in, cash out and safe drops</div>
+<input id="cq" type="text" autocomplete="off" placeholder="Search by reason, name, amount" value="{{ q }}" onInput="{{ onQ }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%; margin-bottom: 6px">
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="5"><div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 10px 0; border-top: 1px solid #EFE7D6; font-size: 14px"><span style="flex: 1 1 200px"><b>{{ r.what }}</b> <span style="color: #6B6558">{{ r.when }}</span><br>{{ r.note }}</span><b>{{ r.amt }}</b></div></sc-for>
+<sc-if value="{{ none }}" hint-placeholder-val="{{ false }}"><div style="padding: 16px; color: #6B6558">Nothing recorded yet.</div></sc-if>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { q: '', start: null }; }
+  renderVals() {
+    const s = this.state; const BD = window.BD;
+    const $ = (c) => (c < 0 ? '\u2212' : '') + '$' + (Math.abs(c) / 100).toFixed(2);
+    const stamp = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+    const E = BD.get('eod', []).slice().reverse();
+    const KIND = { in: 'Cash in', out: 'Cash out', drop: 'Safe drop' };
+    const words = s.q.toLowerCase().split(/\s+/).filter(Boolean);
+    const L = BD.get('cashlog', []).slice().reverse().filter((m) => { const h = [KIND[m.kind], m.reason, m.who, (m.amt / 100).toFixed(2)].join(' ').toLowerCase(); return words.every((w) => h.indexOf(w) >= 0); });
+    return {
+      startText: s.start != null ? s.start : ((BD.get('drawerStart', 0) / 100).toFixed(2)), onStart: (e) => { const v = String(e.target.value); const n = parseFloat(v.replace(/[^0-9.]/g, '')); BD.set('drawerStart', isNaN(n) ? 0 : Math.round(n * 100)); this.setState({ start: v }); },
+      q: s.q, onQ: (e) => this.setState({ q: String(e.target.value) }), noEod: E.length === 0, none: L.length === 0,
+      eods: E.map((d) => { const t = d.totals || {}; return { when: stamp(d.at) + (d.who ? ' by ' + d.who : '') + (d.live === false ? ' (test mode)' : ''), diff: d.diff === 0 ? 'Exact' : (d.diff > 0 ? 'Over ' : 'Short ') + $(Math.abs(d.diff)), diffStyle: 'color: ' + (d.diff === 0 ? '#1F7A3F' : '#B3261E'),
+        l1: (t.cnt || 0) + ' sales. Cash ' + $(t.cash || 0) + ', credit ' + $(t.credit || 0) + ', gift cards ' + $(t.gift || 0) + ', tax ' + $(t.tax || 0),
+        l2: 'Should hold ' + $(d.expected) + ', counted ' + $(d.counted),
+        l3: 'Started with ' + $(d.float) + '. In ' + $(t.inn || 0) + ', out ' + $(t.out || 0) + ', drops ' + $(t.drop || 0) + ', cash refunds ' + $(-(t.refCash || 0)) }; }),
+      rows: L.slice(0, 300).map((m) => ({ what: KIND[m.kind] || m.kind, when: stamp(m.at) + (m.who ? ' by ' + m.who : ''), note: m.reason || '', amt: (m.kind === 'in' ? '+' : '\u2212') + $(m.amt) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

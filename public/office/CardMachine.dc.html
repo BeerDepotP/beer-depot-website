@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="manifest" href="/office/manifest.webmanifest"><link rel="icon" type="image/png" href="/office/icon-192.png"><link rel="apple-touch-icon" href="/office/apple-touch-icon.png"><meta name="theme-color" content="#12264E"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Beer Depot POS"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Back office: Card machine</title>
+<script src="./web-boot.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;background:#F5F3EE}
+x-dc{display:block;min-height:100vh}
+a:hover{background:#3A2E22}
+button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
+.tbl > div{padding:0 5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tbl > div:not(:first-child){text-align:right}
+.tbl2 > div:not(:first-child){text-align:right}
+.tbl3 > div{padding:0 5px;min-width:0}
+@media print{.noprint{display:none !important} body{background:#fff} main{padding:0 !important}}
+
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #1D1B16">
+<nav class="noprint" aria-label="Back office" style="flex: 1 1 220px; max-width: 240px; background: #2A2118; color: #E9DFCC; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow-y: auto; box-sizing: border-box">
+<div class="bdlogo" role="img" aria-label="The Beer Depot POS" style="width: 150px; height: 87px; margin: 0 10px 14px"></div>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Stock</div>
+<a href="Order.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Ordering</a>
+<a href="Receive.dc.html#receive" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receive stock</a>
+<a href="Receive.dc.html#invoices" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Invoices</a>
+<a href="Receive.dc.html#products" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Products</a>
+<a href="Receive.dc.html#warehouse" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Warehouse</a>
+<a href="Receive.dc.html#adjust" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Stock adjustments</a>
+<a href="Receive.dc.html#tags" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Price tags</a>
+<a href="Receive.dc.html#lists" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Product lists</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Business</div>
+<a href="Analytics.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Analytics</a>
+<a href="Reports.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Reports</a>
+<a href="TaxReport.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Tax report</a>
+<a href="Receipts.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipts</a>
+<a href="Transactions.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Transactions</a>
+<a href="Customers.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Customers</a>
+<a href="GiftCards.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Gift cards</a>
+<a href="Managers.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Managers &amp; price log</a>
+<a href="CashDrawer.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Cash drawer</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Setup</div>
+<a href="Settings.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Settings search</a>
+<a href="CardMachine.dc.html" style="color: #FFFFFF; background: #8A5A14; font-weight: 600; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Card machine</a>
+<a href="ReceiptDesigner.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipt designer</a>
+<a href="Buttons.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Button editor</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Taxes and distributors</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Devices and website</a>
+</nav>
+<main style="flex: 999 1 600px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-size: 26px">Card machine</h1>
+<span style="font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #FFF0D6; color: #7A4A00; font-weight: 600">Simulated in the mockup. No real terminal is contacted.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<section style="flex: 1 1 min(420px, 100%); min-width: 0; max-width: 560px; display: flex; flex-direction: column; gap: 12px">
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 17px; font-weight: 800">Link a card machine</div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="proc" style="font-size: 13px; font-weight: 600; color: #4A453A">1. Card processor (who you pay fees to)</label>
+<select id="proc" value="{{ proc }}" onChange="{{ onProc }}" style="font: inherit; font-size: 16px; padding: 8px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 48px; background: #FFFFFF"><option value="">Choose your processor</option><option value="Square">Square</option><option value="Stripe">Stripe</option><option value="Clover">Clover (Fiserv)</option><option value="Dejavoo">Dejavoo (SPIn)</option><option value="PAX">PAX (through your processor)</option><option value="Valor">Valor PayTech</option><option value="Other">Other or I am not sure</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="conn" style="font-size: 13px; font-weight: 600; color: #4A453A">2. How the machine connects</label>
+<select id="conn" value="{{ conn }}" onChange="{{ onConn }}" style="font: inherit; font-size: 16px; padding: 8px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 48px; background: #FFFFFF"><option value="lan">Same network as the register (Wi-Fi or cable)</option><option value="cloud">Over the internet (cloud pairing)</option><option value="usb">USB cable to the register computer</option><option value="bt">Bluetooth</option></select></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="code" style="font-size: 13px; font-weight: 600; color: #4A453A">{{ codeLabel }}</label>
+<input id="code" type="text" autocomplete="off" value="{{ code }}" onInput="{{ onCode }}" style="font: inherit; font-size: 18px; padding: 8px 12px; border: 2px solid #2A2118; border-radius: 10px; min-height: 52px; box-sizing: border-box; width: 100%"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="tname" style="font-size: 13px; font-weight: 600; color: #4A453A">Name it (for example Counter)</label>
+<input id="tname" type="text" autocomplete="off" value="{{ tname }}" onInput="{{ onName }}" style="font: inherit; font-size: 16px; padding: 8px 12px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 48px; box-sizing: border-box; width: 100%"></div>
+<sc-if value="{{ err }}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding: 8px 10px; border-radius: 8px; background: #FDE3E1; color: #8A1C14; font-size: 13px; font-weight: 600">{{ err }}</div></sc-if>
+<button onClick="{{ link }}" style="min-height: 56px; font-size: 17px; font-weight: 800; border: 0; border-radius: 12px; background: #1F7A3F; color: #FFFFFF">{{ linkText }}</button>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 17px; font-weight: 800">Linked machines</div>
+<sc-if value="{{ noTerms }}" hint-placeholder-val="{{ true }}"><div style="color: #4A453A; font-size: 14px">None linked yet.</div></sc-if>
+<sc-for list="{{ terms }}" as="t" hint-placeholder-count="2">
+<div style="border: 1px solid #DED8C8; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px"><div><div style="font-size: 17px; font-weight: 800">{{ t.name }}</div><div style="font-size: 13px; color: #4A453A">{{ t.detail }}</div></div><span style="{{ t.badge }}">{{ t.status }}</span></div>
+<div style="font-size: 13px; color: #4A453A">{{ t.result }}</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ t.test }}" style="min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; border: 0; border-radius: 8px; background: #2A2118; color: #FFFFFF">Send a $0.01 test</button><button onClick="{{ t.unlink }}" style="min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; border: 1px solid #B3261E; border-radius: 8px; background: #FFFFFF; color: #B3261E">Unlink</button></div>
+</div>
+</sc-for>
+</div>
+</section>
+<section style="flex: 1 1 360px; max-width: 460px; display: flex; flex-direction: column; gap: 12px">
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 17px; font-weight: 800">When Credit is pressed</div>
+<sc-for list="{{ opts }}" as="o" hint-placeholder-count="5"><button onClick="{{ o.flip }}" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; padding: 0 12px; text-align: left; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF; font: inherit; font-size: 15px; color: #1D1B16"><span>{{ o.label }}</span><b style="{{ o.style }}">{{ o.value }}</b></button></sc-for>
+<div style="display: flex; align-items: center; gap: 8px; padding-top: 4px"><label for="bt" style="font-size: 15px">Close the card batch each day at</label><input id="bt" type="text" autocomplete="off" value="{{ batch }}" onInput="{{ onBatch }}" style="font: inherit; font-size: 16px; padding: 6px 8px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100px; text-align: center"></div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; font-size: 14px; color: #4A453A; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 16px; font-weight: 800; color: #1D1B16">Before this is real</div>
+<div>Which machines can be linked depends on your card processor. Tell me who processes your cards and the machine model, and the pairing steps here will match it.</div>
+<div>Your two-price setup (cash price and a 3% higher credit price) has card-brand rules, including signs at the door and counter and how it is shown on the receipt. Confirm the exact wording with your processor.</div>
+<div>The register never sees card numbers. The machine takes the card and sends back only approved or declined, the card type and the last 4 digits.</div>
+</div>
+</section>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { proc: '', conn: 'lan', code: '', tname: 'Counter', err: '', terms: [], busy: false, auto: true, termReceipt: false, ask: false, adj: true, batch: '11:30 PM' };
+  }
+  renderVals() {
+    const s = this.state;
+    const CL = { lan: 'IP address shown on the machine (like 192.168.1.50)', cloud: 'Pairing code shown on the machine screen', usb: 'Machine serial number (on the back)', bt: 'Machine name shown in Bluetooth (like PAX-A920-1234)' };
+    const onOff = (on) => ({ value: on ? 'On' : 'Off', style: 'min-width: 52px; text-align: center; padding: 4px 10px; border-radius: 99px; background: ' + (on ? '#DFF3E5' : '#EFEBE0') + '; color: ' + (on ? '#14572D' : '#6B6558') });
+    const upd = (id, patch) => this.setState({ terms: this.state.terms.map((t) => (t.id === id ? Object.assign({}, t, patch) : t)) });
+    const terms = s.terms.map((t) => ({ name: t.name, detail: t.proc + ' · ' + { lan: 'network', cloud: 'internet', usb: 'USB', bt: 'Bluetooth' }[t.conn] + ' · ' + t.code, status: t.status, result: t.result,
+      badge: 'font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 99px; height: fit-content; background: ' + (t.status === 'Connected' ? '#DFF3E5' : '#FFF0D6') + '; color: ' + (t.status === 'Connected' ? '#14572D' : '#7A4A00'),
+      test: () => { if (t.status !== 'Connected') return; upd(t.id, { result: 'Test sent to the machine...' }); setTimeout(() => upd(t.id, { result: 'Test approved (simulated). The machine answered in 1.4 seconds.' }), 1200); },
+      unlink: () => this.setState({ terms: this.state.terms.filter((x) => x.id !== t.id) }) }));
+    return { proc: s.proc, onProc: (e) => this.setState({ proc: String(e.target.value), err: '' }), conn: s.conn, onConn: (e) => this.setState({ conn: String(e.target.value) }), code: s.code, onCode: (e) => this.setState({ code: String(e.target.value), err: '' }), tname: s.tname, onName: (e) => this.setState({ tname: String(e.target.value) }),
+      codeLabel: '3. ' + CL[s.conn], err: s.err, linkText: s.busy ? 'Linking...' : 'Link this machine', terms, noTerms: s.terms.length === 0,
+      link: () => {
+        if (s.busy) return;
+        if (!s.proc) { this.setState({ err: 'Choose your card processor first.' }); return; }
+        if (!s.code.trim()) { this.setState({ err: 'Enter the ' + CL[s.conn].split(' (')[0].split(' shown')[0].toLowerCase() + ' so the register can find the machine.' }); return; }
+        if (s.terms.some((t) => t.code === s.code.trim())) { this.setState({ err: 'A machine with that code is already linked.' }); return; }
+        const id = 't' + Date.now(); this.setState({ busy: true, err: '', terms: s.terms.concat({ id, name: s.tname.trim() || 'Card machine', proc: s.proc, conn: s.conn, code: s.code.trim(), status: 'Pairing...', result: 'Looking for the machine...' }) });
+        setTimeout(() => { this.setState({ busy: false, code: '', terms: this.state.terms.map((t) => (t.id === id ? Object.assign({}, t, { status: 'Connected', result: 'Linked (simulated). Send a $0.01 test to check it.' }) : t)) }); }, 1600);
+      },
+      opts: [Object.assign({ label: 'Send the amount to the machine automatically', flip: () => this.setState({ auto: !s.auto }) }, onOff(s.auto)), Object.assign({ label: 'Charge the credit price (cash price plus 3%)', flip: () => this.setState({ adj: !s.adj }) }, onOff(s.adj)),
+        Object.assign({ label: 'Print the machine\'s own receipt too', flip: () => this.setState({ termReceipt: !s.termReceipt }) }, onOff(s.termReceipt)), Object.assign({ label: 'Ask for a tip on the machine', flip: () => this.setState({ ask: !s.ask }) }, onOff(s.ask))],
+      batch: s.batch, onBatch: (e) => this.setState({ batch: String(e.target.value) }) };
+  }
+}
+
+</script>
+</body>
+</html>

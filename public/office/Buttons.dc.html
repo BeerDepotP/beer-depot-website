@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><link rel="manifest" href="/office/manifest.webmanifest"><link rel="icon" type="image/png" href="/office/icon-192.png"><link rel="apple-touch-icon" href="/office/apple-touch-icon.png"><meta name="theme-color" content="#12264E"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Beer Depot POS"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Back office: Button editor</title>
+<script src="./web-boot.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;min-height:100vh;background:#F5F3EE}
+x-dc{display:block;min-height:100vh}
+a:hover{background:#3A2E22}
+button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
+.tbl > div{padding:0 5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tbl > div:not(:first-child){text-align:right}
+.tbl2 > div:not(:first-child){text-align:right}
+.tbl3 > div{padding:0 5px;min-width:0}
+@media print{.noprint{display:none !important} body{background:#fff} main{padding:0 !important}}
+
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #1D1B16">
+<nav class="noprint" aria-label="Back office" style="flex: 1 1 220px; max-width: 240px; background: #2A2118; color: #E9DFCC; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow-y: auto; box-sizing: border-box">
+<div class="bdlogo" role="img" aria-label="The Beer Depot POS" style="width: 150px; height: 87px; margin: 0 10px 14px"></div>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Stock</div>
+<a href="Order.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Ordering</a>
+<a href="Receive.dc.html#receive" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receive stock</a>
+<a href="Receive.dc.html#invoices" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Invoices</a>
+<a href="Receive.dc.html#products" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Products</a>
+<a href="Receive.dc.html#warehouse" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Warehouse</a>
+<a href="Receive.dc.html#adjust" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Stock adjustments</a>
+<a href="Receive.dc.html#tags" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Price tags</a>
+<a href="Receive.dc.html#lists" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Product lists</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Business</div>
+<a href="Analytics.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Analytics</a>
+<a href="Reports.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Reports</a>
+<a href="TaxReport.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Tax report</a>
+<a href="Receipts.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipts</a>
+<a href="Transactions.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Transactions</a>
+<a href="Customers.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Customers</a>
+<a href="GiftCards.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Gift cards</a>
+<a href="Managers.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Managers &amp; price log</a>
+<a href="CashDrawer.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Cash drawer</a>
+<div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Setup</div>
+<a href="Settings.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Settings search</a>
+<a href="CardMachine.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Card machine</a>
+<a href="ReceiptDesigner.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receipt designer</a>
+<a href="Buttons.dc.html" style="color: #FFFFFF; background: #8A5A14; font-weight: 600; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Button editor</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Taxes and distributors</a>
+<a href="Receive.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Devices and website</a>
+</nav>
+<main style="flex: 999 1 600px; min-width: 0; padding: 22px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<h1 style="margin: 0; font-size: 26px">Button editor</h1>
+<span style="font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #FFF0D6; color: #7A4A00; font-weight: 600">Home screen and menus</span>
+<div style="flex: 1 1 auto"></div>
+<span role="status" style="font-size: 14px; font-weight: 600; color: #14572D">{{ msg }}</span>
+<button onClick="{{ resetAll }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF">Undo all changes</button>
+<button onClick="{{ saveAll }}" style="min-height: 44px; padding: 0 20px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #1F7A3F; color: #FFFFFF">Save to register</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+
+<section style="flex: 1 1 240px; max-width: 280px; display: flex; flex-direction: column; gap: 10px">
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 16px; font-weight: 800">Screens</div>
+<div style="font-size: 13px; color: #4A453A">Home is the first screen. Other screens open from a button.</div>
+<sc-for list="{{ screens }}" as="sc" hint-placeholder-count="6"><button onClick="{{ sc.pick }}" style="{{ sc.style }}"><span>{{ sc.name }}</span><span style="font-size: 12px; opacity: .8">{{ sc.count }}</span></button></sc-for>
+<div style="display: flex; gap: 6px; padding-top: 6px"><input id="newscreen" type="text" autocomplete="off" aria-label="New screen name" placeholder="New screen name" value="{{ newName }}" onInput="{{ onNewName }}" style="flex: 1 1 auto; min-width: 0; font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box"><button onClick="{{ addScreen }}" style="min-height: 44px; padding: 0 12px; font-size: 14px; font-weight: 700; border: 0; border-radius: 8px; background: #1F7A3F; color: #FFFFFF">Add</button></div>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 16px; font-weight: 800">This screen</div>
+<label for="scname" style="font-size: 12px; color: #6B6558">Screen name</label>
+<input id="scname" type="text" autocomplete="off" value="{{ scTitle }}" onInput="{{ onScTitle }}" style="font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%">
+<sc-if value="{{ canDelScreen }}" hint-placeholder-val="{{ true }}"><button onClick="{{ delScreen }}" style="{{ delScreenStyle }}">{{ delScreenText }}</button></sc-if>
+</div>
+</section>
+
+<section style="flex: 1 1 400px; max-width: 520px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; color: #4A453A">{{ gridHelp }}</div>
+<div style="background: #2B2B2B; border-radius: 14px; padding: 10px">
+<div style="{{ gridStyle }}">
+<sc-for list="{{ cells }}" as="t" hint-placeholder-count="12"><button onClick="{{ t.pick }}" aria-label="{{ t.aria }}" style="{{ t.style }}">{{ t.name }}</button></sc-for>
+</div>
+</div>
+<div style="display: flex; gap: 8px"><button onClick="{{ addRow }}" style="min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF">Add 2 rows at the bottom</button><button onClick="{{ trimRows }}" style="min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF">Remove empty rows</button></div>
+</section>
+
+<section style="flex: 1 1 340px; max-width: 440px; display: flex; flex-direction: column; gap: 10px">
+<sc-if value="{{ noSel }}" hint-placeholder-val="{{ false }}"><div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 20px; color: #4A453A">Click a button to change it, or click a + space to add a new button there.</div></sc-if>
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ true }}">
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 17px; font-weight: 800">Edit button</div>
+<sc-if value="{{ warn }}" hint-placeholder-val="{{ false }}"><div role="alert" style="padding: 8px 10px; border-radius: 8px; background: #FDE3E1; color: #8A1C14; font-size: 13px; font-weight: 600">{{ warn }}</div></sc-if>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="blabel" style="font-size: 13px; font-weight: 600; color: #4A453A">Words on the button (Enter starts a new line)</label><textarea id="blabel" rows="2" value="{{ e.label }}" onInput="{{ e.onLabel }}" style="font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; box-sizing: border-box; width: 100%"></textarea></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 600; color: #4A453A">Color</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ colors }}" as="c" hint-placeholder-count="7"><button onClick="{{ c.go }}" aria-label="{{ c.name }}" style="{{ c.style }}">{{ c.mark }}</button></sc-for></div></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 600; color: #4A453A">What it does</span><div style="display: flex; gap: 6px"><sc-for list="{{ kinds }}" as="k" hint-placeholder-count="3"><button onClick="{{ k.go }}" style="{{ k.style }}">{{ k.label }}</button></sc-for></div></div>
+<sc-if value="{{ isProduct }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="bprodq" style="font-size: 13px; font-weight: 600; color: #4A453A">Product</label>
+<sc-if value="{{ e.hasLinked }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; font-weight: 700; color: #14572D; background: #EAF6EE; border-radius: 8px; padding: 6px 10px">Linked: {{ e.linkedName }}</div></sc-if>
+<input id="bprodq" type="text" autocomplete="off" placeholder="Search by name or UPC, like svedka" value="{{ pq }}" onInput="{{ onPq }}" style="font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%">
+<sc-if value="{{ hasPqResults }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; border: 1px solid #DED8C8; border-radius: 8px">
+<sc-for list="{{ pqResults }}" as="r" hint-placeholder-count="4"><button onClick="{{ r.pick }}" style="display: flex; justify-content: space-between; gap: 8px; text-align: left; min-height: 40px; padding: 6px 10px; border: 0; border-top: 1px solid #EFE7D6; background: #FFFFFF; font: inherit; font-size: 14px"><span>{{ r.name }}</span><b>{{ r.price }}</b></button></sc-for>
+</div></sc-if>
+<sc-if value="{{ pqNone }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #6B6558">No product matches.</div></sc-if>
+<sc-if value="{{ e.hasLinked }}" hint-placeholder-val="{{ false }}"><button onClick="{{ e.unlink }}" style="min-height: 40px; font-size: 13px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF">Unlink product</button></sc-if>
+</div>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px"><div style="display: flex; flex-direction: column; gap: 4px"><label for="bprice" style="font-size: 13px; font-weight: 600; color: #4A453A">Cash price</label><input id="bprice" type="text" inputmode="decimal" autocomplete="off" value="{{ e.price }}" onInput="{{ e.onPrice }}" style="font: inherit; font-size: 15px; padding: 8px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%; text-align: right"></div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 600; color: #4A453A">Sold by</span><button onClick="{{ e.flipWeighed }}" style="{{ e.weighedStyle }}">{{ e.weighedText }}</button></div></div>
+</sc-if>
+<sc-if value="{{ isFunction }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 4px"><label for="bfn" style="font-size: 13px; font-weight: 600; color: #4A453A">Function</label><select id="bfn" value="{{ e.fn }}" onChange="{{ e.onFn }}" style="font: inherit; font-size: 15px; padding: 8px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; background: #FFFFFF"><option value="misc">Misc item (type a price)</option><option value="misc-nt">Misc item, no tax</option><option value="gift">Gift card</option><option value="lotto-buy">Lottery ticket sale</option><option value="lotto-win">Lottery payout</option><option value="price">Price check</option><option value="discount">Discount</option><option value="park">Park receipt</option><option value="archive">Archive receipt</option><option value="nosale">No sale (open drawer)</option><option value="void">Void receipt</option><option value="customer">Attach customer</option><option value="reprint">Reprint last receipt</option></select></div></sc-if>
+<sc-if value="{{ isScreen }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 600; color: #4A453A">Opens this screen</span><div style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ targets }}" as="g" hint-placeholder-count="5"><button onClick="{{ g.go }}" style="{{ g.style }}">{{ g.label }}</button></sc-for></div></div></sc-if>
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px">
+<sc-for list="{{ steppers }}" as="p" hint-placeholder-count="4"><div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 600; color: #4A453A">{{ p.label }}</span><div style="display: flex; align-items: center; gap: 6px"><button onClick="{{ p.minus }}" aria-label="Less" style="min-height: 44px; min-width: 44px; font-size: 20px; font-weight: 700; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF">&minus;</button><b style="min-width: 28px; text-align: center; font-size: 18px">{{ p.value }}</b><button onClick="{{ p.plus }}" aria-label="More" style="min-height: 44px; min-width: 44px; font-size: 20px; font-weight: 700; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF">+</button></div></div></sc-for>
+</div>
+<div style="display: flex; gap: 8px"><button onClick="{{ e.dup }}" style="flex: 1 1 0; min-height: 48px; font-size: 15px; font-weight: 700; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF">Copy button</button><button onClick="{{ e.remove }}" style="flex: 1 1 0; min-height: 48px; font-size: 15px; font-weight: 700; border: 1px solid #B3261E; border-radius: 10px; background: #FFFFFF; color: #B3261E">Remove button</button></div>
+</div>
+</sc-if>
+</section>
+</div>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this._fresh();
+  }
+  _fresh() {
+    const T = (n, k, c, r, h, o) => Object.assign({ id: 't' + (T.n = (T.n || 0) + 1), name: n, k, c, r, h, w: 1 }, o || {});
+    return { pq: '', screen: 'home', sel: null, warn: '', msg: '', newName: '', rows: {}, screens: {
+      home: { title: 'Home', tiles: [T('CHEESE', 'blue', 1, 1, 1, { price: 899 }), T('BACON', 'blue', 1, 2, 1, { price: 999 }), T('5 YEAR\nCHEDDAR', 'blue', 2, 1, 1, { price: 1099 }), T('LEMON /\nLIME', 'blue', 3, 1, 1, { price: 129 }), T('CRULLER', 'blue', 3, 2, 1, { price: 249 }),
+        T('KOOZIE', 'teal', 2, 3, 1, { price: 399 }), T('T SHIRT', 'teal', 2, 4, 1, { price: 1999 }), T('WINE BAG', 'teal', 2, 5, 1, { price: 299 }), T('NORTHERN TRAILS\nBEEF STICK', 'blue', 1, 4, 2, { price: 249 }), T('PERNATS\nBEEF STICK', 'blue', 3, 4, 2, { price: 199 }),
+        T('LOTTERY\nTICKET', 'green', 1, 6, 2, { fn: 'lotto-buy' }), T('LOTTERY\nWIN', 'green', 3, 6, 2, { fn: 'lotto-win' }), T('BARREL MENU', 'yellow', 2, 6, 1, { go: 'barrel' }), T('7 LB\nICE', 'red', 2, 7, 2, { price: 349 }),
+        T('Misc Item', 'purple', 1, 8, 1, { fn: 'misc' }), T('Misc Item\nNo Tax', 'purple', 3, 8, 1, { fn: 'misc-nt' }), T('WATER\n24 PACK', 'teal', 1, 9, 2, { price: 599 }), T('Gift Card', 'teal', 3, 9, 2, { fn: 'gift' }),
+        T('Food', 'orange', 1, 11, 2, { go: 'food' }), T('20 LB\nICE', 'red', 2, 11, 2, { price: 799 }), T('OUTSIDE\nITEMS', 'orange', 3, 11, 2, { go: 'outside' })] },
+      food: { title: 'Beer Depot Food', tiles: [T('RIBEYE', 'red', 1, 1, 2, { price: 1799, weighed: true }), T('BRATS', 'red', 2, 1, 1, { price: 449, weighed: true }), T('PULLED PORK', 'red', 3, 1, 1, { price: 1299 }), T('RIBS', 'red', 3, 2, 1, { price: 1499, weighed: true }),
+        T('GYRO MENU', 'purple', 1, 3, 2, { go: 'gyro' }), T('HAM MENU', 'purple', 2, 3, 2, { go: 'ham' }), T('MAC & CHEESE', 'blue', 2, 5, 1, { price: 599 }), T('Back to\nHome', 'orange', 3, 10, 3, { go: 'home' })] },
+      barrel: { title: 'Barrel Menu', tiles: [] },
+      gyro: { title: 'Gyro Menu', tiles: [T('PITA', 'orange', 1, 1, 2, { price: 150 }), T('GYRO LB', 'red', 1, 3, 2, { price: 1599, weighed: true }), T('TZATZIKI LARGE', 'blue', 2, 1, 2, { price: 799 })] },
+      ham: { title: 'Ham', tiles: [T('HAM LB', 'blue', 1, 1, 2, { price: 1299, weighed: true }), T('BUNS', 'orange', 1, 3, 2, { price: 399 })] },
+      outside: { title: 'Outside Items', tiles: [T('PROPANE REFILL', 'purple', 1, 1, 2, { price: 2199 }), T('FIREWOOD', 'green', 1, 3, 2, { price: 799 })] }
+    }, next: 1000 };
+  }
+  renderVals() {
+    const s = this.state;
+    const PAL = { red: ['#E53935', '#FFFFFF'], purple: ['#8E3CC4', '#FFFFFF'], blue: ['#1E7BD6', '#FFFFFF'], green: ['#2E8B3A', '#FFFFFF'], teal: ['#238F78', '#FFFFFF'], orange: ['#D97706', '#FFFFFF'], yellow: ['#F5C518', '#3B2F00'], gray: ['#7D7D7D', '#FFFFFF'] };
+    const FN = { 'misc': 'Misc item (type a price)', 'misc-nt': 'Misc item, no tax', 'gift': 'Gift card', 'lotto-buy': 'Lottery ticket sale', 'lotto-win': 'Lottery payout', 'price': 'Price check', 'discount': 'Discount', 'park': 'Park receipt', 'archive': 'Archive receipt', 'nosale': 'No sale (open drawer)', 'void': 'Void receipt', 'customer': 'Attach customer', 'reprint': 'Reprint last receipt' };
+    const PROD = [{"id": "b1", "name": "Good Boy 8-pack Lager", "price": 1399}, {"id": "b2", "name": "Good Boy 8-pack Hazy IPA", "price": 1399}, {"id": "b4", "name": "Lager 6-pack", "price": 999}, {"id": "b5", "name": "John Daly 19.2 oz", "price": 399}, {"id": "b6", "name": "Import 12-pack", "price": 1699}, {"id": "s1", "name": "Seltzer 12-pack", "price": 1799}, {"id": "c1", "name": "Hard cider 6-pack", "price": 1099}, {"id": "v1", "name": "Vodka 750ml", "price": 1799}, {"id": "v2", "name": "Vodka 1.75L", "price": 2899}, {"id": "w1", "name": "Whiskey 750ml", "price": 2399}, {"id": "bo", "name": "Bourbon 750ml", "price": 2799}, {"id": "t1", "name": "Tequila 750ml", "price": 2499}, {"id": "g1", "name": "Gin 750ml", "price": 2099}, {"id": "r1", "name": "Rum 750ml", "price": 1899}, {"id": "sh", "name": "Shot bottle 50ml", "price": 199}, {"id": "k1", "name": "Cabernet 750ml", "price": 1399}, {"id": "k2", "name": "Chardonnay 750ml", "price": 1299}, {"id": "k3", "name": "Franzia 5L BOX", "price": 1899}, {"id": "e1", "name": "Red Bull 8.4 oz", "price": 329}, {"id": "m1", "name": "Tonic water 1L", "price": 249}, {"id": "n1", "name": "Zero-proof 6-pack", "price": 999}, {"id": "sn", "name": "Chips, large", "price": 499}, {"id": "f1", "name": "Ribs, half rack", "price": 1499}, {"id": "f2", "name": "Ribs, full rack", "price": 2599}, {"id": "f3", "name": "Pulled pork sandwich", "price": 999}, {"id": "f4", "name": "Smoked mac and cheese", "price": 599}, {"id": "f5", "name": "Hot ham, Sunday", "price": 1099}, {"id": "i1", "name": "Bag of ice", "price": 349}, {"id": "gc", "name": "Gift card", "price": 2500}];
+    const sc = s.screens[s.screen], tiles = sc.tiles, rowsMin = tiles.reduce((m, t) => Math.max(m, t.r + t.h - 1), 0), rows = Math.max(s.rows[s.screen] || 0, rowsMin + 2, 8);
+    const sel = tiles.find((t) => t.id === s.sel) || null;
+    const d2 = (c) => (c / 100).toFixed(2), toC = (t) => { const n = parseFloat(String(t).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : Math.round(n * 100); };
+    const setScreen = (tl) => this.setState({ screens: Object.assign({}, s.screens, { [s.screen]: Object.assign({}, sc, { tiles: tl }) }) });
+    const upd = (id, patch) => setScreen(tiles.map((t) => (t.id === id ? Object.assign({}, t, patch) : t)));
+    const fits = (id, c, r, w, h) => { if (c < 1 || r < 1 || w < 1 || h < 1 || c + w - 1 > 3) return false; return !tiles.some((t) => t.id !== id && c < t.c + t.w && c + w > t.c && r < t.r + t.h && r + h > t.r); };
+    const tryMove = (patch) => { const n = Object.assign({}, sel, patch); if (fits(sel.id, n.c, n.r, n.w, n.h)) { this.setState({ warn: '' }); upd(sel.id, patch); } else this.setState({ warn: 'That does not fit. Another button is there, or it would go past the edge.' }); };
+    const nm = (t) => (t.name || '').replace(/\n/g, ' ');
+    const kindOf = (t) => (t.go ? 'screen' : t.fn ? 'function' : 'product');
+    const cells = [];
+    const covered = {}; tiles.forEach((t) => { for (let a = 0; a < t.w; a++) for (let b = 0; b < t.h; b++) covered[(t.c + a) + ',' + (t.r + b)] = 1; });
+    for (let r = 1; r <= rows; r++) for (let c = 1; c <= 3; c++) if (!covered[c + ',' + r]) cells.push({ name: '+', aria: 'Add a button at column ' + c + ', row ' + r, style: 'grid-column: ' + c + ' / span 1; grid-row: ' + r + ' / span 1; min-height: 0; border: 2px dashed #5A5A5A; border-radius: 6px; background: transparent; color: #8A8A8A; font-size: 18px',
+      pick: () => { const id = 'n' + s.next; setScreen(tiles.concat({ id, name: 'NEW BUTTON', k: 'blue', c, r, h: 1, w: 1, price: 0 })); this.setState({ sel: id, next: s.next + 1, warn: '' }); } });
+    tiles.forEach((t) => { const p = PAL[t.k] || PAL.blue; cells.push({ name: t.name, aria: 'Button ' + nm(t), pick: () => this.setState({ sel: t.id, warn: '' }),
+      style: 'grid-column: ' + t.c + ' / span ' + t.w + '; grid-row: ' + t.r + ' / span ' + t.h + '; min-height: 0; padding: 4px 8px; border-radius: 6px; display: flex; align-items: center; justify-content: center; text-align: center; white-space: pre-line; overflow-wrap: anywhere; font-weight: 700; font-size: ' + ((t.name || '').length > 22 ? 12 : t.h === 1 ? 13 : 15) + 'px; background: ' + p[0] + '; color: ' + p[1] + '; border: ' + (sel && sel.id === t.id ? '3px solid #FFFFFF' : '0') + '; outline: ' + (sel && sel.id === t.id ? '3px solid #1F7A3F' : '0') }); });
+    const screenList = Object.keys(s.screens).map((k) => ({ name: s.screens[k].title || '(no name)', count: s.screens[k].tiles.length + ' buttons', pick: () => this.setState({ screen: k, sel: null, warn: '' }),
+      style: 'display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 700; border: 2px solid ' + (k === s.screen ? '#8A5A14' : '#EDE7D8') + '; background: ' + (k === s.screen ? '#F6EBD2' : '#FFFFFF') + '; color: #1D1B16' }));
+    const seg = (on) => 'flex: 1 1 0; min-height: 44px; font-size: 14px; font-weight: 700; border-radius: 8px; border: 2px solid ' + (on ? '#1F7A3F' : '#DED8C8') + '; background: ' + (on ? '#DFF3E5' : '#FFFFFF') + '; color: #1D1B16';
+    const usedBy = (k) => Object.keys(s.screens).reduce((n, sk) => n + s.screens[sk].tiles.filter((t) => t.go === k).length, 0);
+    const RP = window.BD && window.BD.get ? window.BD.get('products', null) : null;
+    const SRC = RP && Object.keys(RP).length ? Object.keys(RP).filter((id) => RP[id] && RP[id].active !== false).map((id) => ({ id, name: String(RP[id].name || ''), price: RP[id].retail || 0, hay: (String(RP[id].name || '') + ' ' + (RP[id].upcs || []).map((u) => u.code).join(' ') + ' ' + (RP[id].upc || '')).toLowerCase() })) : PROD.map((x) => Object.assign({ hay: x.name.toLowerCase() }, x));
+    const pqWords = String(s.pq || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const pqRes = pqWords.length ? SRC.filter((x) => window.BD.hit(x.hay, pqWords)).slice(0, 40) : [];
+    const pqResults = pqRes.map((x) => ({ name: x.name, price: '$' + d2(x.price), pick: () => { upd(sel.id, { prod: x.id, name: x.name.toUpperCase(), price: x.price }); this.setState({ pq: '' }); } }));
+    const e = sel ? { label: sel.name, onLabel: (ev) => upd(sel.id, { name: String(ev.target.value) }), prod: sel.prod || '', price: d2(sel.price || 0), fn: sel.fn || 'misc',
+      hasLinked: !!sel.prod, linkedName: ((SRC.find((x) => x.id === sel.prod) || {}).name) || sel.prod, unlink: () => upd(sel.id, { prod: '' }),
+      onPrice: (ev) => upd(sel.id, { price: toC(ev.target.value) }), onFn: (ev) => { const f = String(ev.target.value); upd(sel.id, { fn: f, name: !sel.name || sel.name === 'NEW BUTTON' || FN[sel.fn] && sel.name === FN[sel.fn].toUpperCase() ? FN[f].toUpperCase() : sel.name }); },
+      flipWeighed: () => upd(sel.id, { weighed: !sel.weighed }), weighedText: sel.weighed ? 'By weight (asks for weight)' : 'Each', weighedStyle: seg(!!sel.weighed),
+      dup: () => { for (let r = 1; r <= rows + 2; r++) for (let c = 1; c <= 3; c++) if (fits(null, c, r, sel.w, sel.h)) { const id = 'n' + s.next; setScreen(tiles.concat(Object.assign({}, sel, { id, c, r }))); this.setState({ sel: id, next: s.next + 1 }); return; } },
+      remove: () => { setScreen(tiles.filter((t) => t.id !== sel.id)); this.setState({ sel: null, warn: '' }); } } : {};
+    const setKind = (k) => { if (!sel) return; if (k === 'product') upd(sel.id, { go: undefined, fn: undefined, price: sel.price || 0 }); else if (k === 'function') upd(sel.id, { go: undefined, fn: 'misc', price: undefined, weighed: false }); else upd(sel.id, { fn: undefined, price: undefined, weighed: false, go: Object.keys(s.screens).find((x) => x !== s.screen) || 'home' }); };
+    const st = (label, val, key, min, max) => ({ label, value: val, minus: () => sel && tryMove({ [key]: Math.max(min, val - 1) }), plus: () => sel && tryMove({ [key]: Math.min(max, val + 1) }) });
+    const delOk = s.screen !== 'home';
+    return { msg: s.msg, screens: screenList, newName: s.newName, onNewName: (ev) => this.setState({ newName: String(ev.target.value) }),
+      addScreen: () => { const t = s.newName.trim(); if (!t) return; const k = 's' + s.next; this.setState({ screens: Object.assign({}, s.screens, { [k]: { title: t, tiles: [] } }), screen: k, sel: null, newName: '', next: s.next + 1 }); },
+      scTitle: sc.title, onScTitle: (ev) => this.setState({ screens: Object.assign({}, s.screens, { [s.screen]: Object.assign({}, sc, { title: String(ev.target.value) }) }) }),
+      canDelScreen: delOk, delScreenText: usedBy(s.screen) ? 'Remove screen (' + usedBy(s.screen) + ' button opens it)' : 'Remove screen', delScreenStyle: 'min-height: 44px; font-size: 14px; font-weight: 700; border: 1px solid #B3261E; border-radius: 8px; background: #FFFFFF; color: #B3261E',
+      delScreen: () => { const ns = Object.assign({}, s.screens); delete ns[s.screen]; Object.keys(ns).forEach((k) => { ns[k] = Object.assign({}, ns[k], { tiles: ns[k].tiles.filter((t) => t.go !== s.screen) }); }); this.setState({ screens: ns, screen: 'home', sel: null }); },
+      gridHelp: sc.title + ': ' + tiles.length + ' buttons. Click a button to change it. Click a + space to add one.', cells, gridStyle: 'display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(' + rows + ', 44px); gap: 6px',
+      addRow: () => this.setState({ rows: Object.assign({}, s.rows, { [s.screen]: rows + 2 }) }), trimRows: () => this.setState({ rows: Object.assign({}, s.rows, { [s.screen]: 0 }) }),
+      pq: s.pq || '', onPq: (ev) => this.setState({ pq: String(ev.target.value) }), pqResults, hasPqResults: pqResults.length > 0, pqNone: pqWords.length > 0 && pqResults.length === 0,
+      noSel: !sel, hasSel: !!sel, warn: s.warn, e, isProduct: !!sel && kindOf(sel) === 'product', isFunction: !!sel && kindOf(sel) === 'function', isScreen: !!sel && kindOf(sel) === 'screen',
+      colors: Object.keys(PAL).map((k) => ({ name: k, mark: sel && sel.k === k ? '✓' : '', go: () => sel && upd(sel.id, { k }), style: 'width: 44px; height: 44px; border-radius: 8px; font-size: 18px; font-weight: 800; border: 2px solid ' + (sel && sel.k === k ? '#1D1B16' : 'transparent') + '; background: ' + PAL[k][0] + '; color: ' + PAL[k][1] })),
+      kinds: [['product', 'Product'], ['function', 'Function'], ['screen', 'Opens a screen']].map((k) => ({ label: k[1], go: () => setKind(k[0]), style: seg(!!sel && kindOf(sel) === k[0]) })),
+      targets: Object.keys(s.screens).filter((k) => k !== s.screen).map((k) => ({ label: s.screens[k].title, go: () => sel && upd(sel.id, { go: k }), style: seg(!!sel && sel.go === k) })),
+      steppers: sel ? [st('Column (1 to 3)', sel.c, 'c', 1, 3), st('Row', sel.r, 'r', 1, 40), st('Width in columns', sel.w, 'w', 1, 3), st('Height in rows', sel.h, 'h', 1, 8)] : [],
+      saveAll: () => this.setState({ msg: 'Saved. The register shows these buttons from the next sale.' }), resetAll: () => this.setState(this._fresh()) };
+  }
+}
+
+</script>
+</body>
+</html>
