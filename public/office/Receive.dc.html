@@ -1733,6 +1733,8 @@ class Component extends DCLogic {
       const total = itemsTotal + ext;
       const id = s.draftId || ('i' + (s.invoices.length + 1) + '-' + s.inv.trim() + '-' + Date.now());
       const rec = { id, no: s.inv.trim(), dist: s.dist, date: s.dt, ext, comment: s.comment, status: book ? 'booked' : 'saved', lines: lineRecs, tagItems: book ? tagItems : [], pics: (s.phPics || []).slice(), invTotal: s.phWant || 0, review: (s.phReview || []).slice(0, 12), seen: (s.phSeen || []).slice() };
+      // Keep the "sent to KORONA" mark when a receipt that was already sent is saved again or booked.
+      const prevRec = s.invoices.find((v) => v.id === id); if (prevRec && prevRec.korSent) rec.korSent = prevRec.korSent;
       if (book && typeof window !== 'undefined' && window.BD && window.BD.pushOutbox) window.BD.pushOutbox('stockReceipt', rec);
       if (book && typeof window !== 'undefined' && window.BD && window.BD.noteDelivery) window.BD.noteDelivery(s.dist.trim(), s.dt);
       const invoices = s.invoices.some((v) => v.id === id) ? s.invoices.map((v) => (v.id === id ? rec : v)) : [rec].concat(s.invoices);
