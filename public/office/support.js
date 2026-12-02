@@ -143,7 +143,9 @@
   function resetReal() { MONTHS = {}; MORDER = []; ONV = null; }
   function monthKeyOf(iso) { return 'sales:' + iso.slice(0, 7); }
   function shiftMonth(k, d) { var y = +k.slice(6, 10), m = +k.slice(11, 13) - 1 + d; var dt = new Date(Date.UTC(y, m, 1)); return 'sales:' + dt.getUTCFullYear() + '-' + (dt.getUTCMonth() + 1 < 10 ? '0' : '') + (dt.getUTCMonth() + 1); }
-  function usable(e) { return !!(e && e.at && (e.kor || !!e.live === BD.isLive())); }
+  var SRC = 'both'; // which sales to count: 'both', 'kor' (KORONA only) or 'pos' (this register only)
+  function usableBase(e) { return !!(e && e.at && (e.kor || !!e.live === BD.isLive())); }
+  function usable(e) { if (!usableBase(e)) return false; if (SRC === 'kor') return !!e.kor; if (SRC === 'pos') return !e.kor; return true; }
   function loadMonth(k) {
     if (MONTHS[k]) return MONTHS[k];
     var days = {}, cat = {}, PP = BD.get('products', {}) || {};
@@ -183,7 +185,7 @@
   function anyReal() {
     if (ONV != null) return ONV;
     var keys = raw.keys().filter(function (k) { return k.indexOf('sales:') === 0; }).sort().reverse();
-    for (var i = 0; i < keys.length; i++) { var L = BD.get(keys[i], []) || []; for (var q = 0; q < L.length; q++) if (usable(L[q])) return (ONV = true); }
+    for (var i = 0; i < keys.length; i++) { var L = BD.get(keys[i], []) || []; for (var q = 0; q < L.length; q++) if (usableBase(L[q])) return (ONV = true); }
     return (ONV = false);
   }
   // Names for every product, plus sold items that are no longer in the product list (remembered in 'catx').
@@ -198,6 +200,8 @@
   var SOLD = {};
   BD.real = {
     soldCat: function (id) { return SOLD[id] || null; },
+    setSrc: function (m) { m = (m === 'kor' || m === 'pos') ? m : 'both'; if (m !== SRC) { SRC = m; Object.keys(MONTHS).forEach(function (k) { delete MONTHS[k]; }); MORDER.length = 0; } },
+    src: function () { return SRC; },
     on: function () { try { return BD.isLive() || anyReal(); } catch (e) { return false; } },
     today: function () { return localISO(new Date()); },
     nowH: function () { return new Date().getHours() + 1; },

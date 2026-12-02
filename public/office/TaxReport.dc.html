@@ -63,9 +63,10 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <button onClick="{{ doPrint }}" style="min-height: 44px; padding: 0 18px; font-size: 15px; font-weight: 600; border: 0; border-radius: 10px; background: #EFE7D6; color: #1D1B16">Print</button>
 <button onClick="{{ doCsv }}" style="min-height: 44px; padding: 0 18px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #8A5A14; color: #FFFFFF">Download CSV for accountant</button>
 </div>
+<div class="noprint" style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ goKor }}" style="{{ tabKor }}">KORONA</button><button onClick="{{ goPos }}" style="{{ tabPos }}">Beer Depot POS</button><button onClick="{{ goBoth }}" style="{{ tabBoth }}">Both Combined</button></div>
 <div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px 20px; display: flex; flex-direction: column; gap: 2px">
 <div style="font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #6B6558">The Beer Depot &middot; N27 W26 N26980 Prospect Ave, Pewaukee, WI 53072</div>
-<div style="font-size: 24px; font-weight: 800">Sales and tax report for {{ monthLabel }}</div>
+<div style="font-size: 24px; font-weight: 800">Sales and tax report for {{ monthLabel }}</div><div style="font-size: 15px; font-weight: 700; color: #8A5A14">{{ srcName }}</div>
 <div style="font-size: 13px; color: #4A453A">{{ subtitle }}</div>
 </div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px">
@@ -255,12 +256,16 @@ const INFO = {
   f4: 'MAC AND CHEESE: Microwave 2 min, stir, 1 min more. Keep refrigerated, eat within 4 days.',
   f5: 'HOT HAM: Keep hot or reheat in oven at 275F for 15 min.'
 };
-const EXPORTS = { REAL, isoOf, idxOf, dowOf, MON, DOWN, fmtDay, fmtDayY, TODAY_N, NOW_H, CAT, CATBY, GROUPS, HOURS, hourLabel, hourLabelLong, genDay, calcR, aggDay, aggRange, drawer, $, $0, pct, weekStart, CUSTOMERS, INFO, r5, addAgg, emptyAgg, mulberry };
+const clearCache = () => { Object.keys(aggCache).forEach((k) => delete aggCache[k]); Object.keys(dayCache).forEach((k) => delete dayCache[k]); };
+const EXPORTS = { clearCache, REAL, isoOf, idxOf, dowOf, MON, DOWN, fmtDay, fmtDayY, TODAY_N, NOW_H, CAT, CATBY, GROUPS, HOURS, hourLabel, hourLabelLong, genDay, calcR, aggDay, aggRange, drawer, $, $0, pct, weekStart, CUSTOMERS, INFO, r5, addAgg, emptyAgg, mulberry };
 
 return EXPORTS;
-})(); this.state = { m: this.G.REAL ? new Date().getMonth() : 9 }; }
+})(); this.state = { m: this.G.REAL ? new Date().getMonth() : 9, src: 'both' }; }
   renderVals() {
     const s = this.state, G = this.G, $ = G.$, T = G.TODAY_N, m = s.m;
+    if (G.REAL && window.BD.real.src() !== s.src) { window.BD.real.setSrc(s.src); G.clearCache(); }
+    const SRCN = { both: 'Combined (KORONA + Beer Depot POS)', kor: 'KORONA only', pos: 'Beer Depot POS only' }[s.src] || '';
+    const tabSt = (k) => 'min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; border-radius: 10px; cursor: pointer; border: 1px solid ' + (s.src === k ? '#8A5A14' : '#DED8C8') + '; background: ' + (s.src === k ? '#8A5A14' : '#FFFFFF') + '; color: ' + (s.src === k ? '#FFFFFF' : '#1D1B16');
     const pad = (n) => (n < 10 ? '0' : '') + n;
     const a = G.idxOf('2026-' + pad(m + 1) + '-01'), b = Math.min(T, m < 11 ? G.idxOf('2026-' + pad(m + 2) + '-01') - 1 : G.idxOf('2026-12-31'));
     const A = G.aggRange(a, b);
@@ -287,7 +292,7 @@ return EXPORTS;
     const cards = [{ label: 'Net sales', value: $(A.net), sub: 'After discounts, before tax' }, { label: 'Taxable sales', value: $(A.taxable), sub: 'Rate 5%' }, { label: 'Sales tax collected', value: $(A.tax), sub: 'Amount to report and pay' }, { label: 'Non-taxable sales', value: $(A.nontax), sub: 'Gift cards' }, { label: 'Gross profit', value: $(profit), sub: G.pct(profit, A.retail) + ' margin' }, { label: 'Cost of products sold', value: $(A.cost), sub: 'At received cost' }];
     const csv = () => {
       const q = (x) => '"' + String(x).replace(/"/g, '""') + '"', L = [];
-      L.push([ 'The Beer Depot sales and tax report', monthLabel].map(q).join(',')); L.push('');
+      L.push([ 'The Beer Depot sales and tax report', SRCN, monthLabel].map(q).join(',')); L.push('');
       sumRows.forEach((r) => L.push([r.label, r.value].map(q).join(',')));
       L.push(''); L.push(['Group', 'Tax', 'Items sold', 'Retail', 'Cost', 'Tax collected'].map(q).join(',')); groups.forEach((g) => L.push([g.c1, g.c2, g.c3, g.c4, g.c5, g.c6].map(q).join(',')));
       L.push(''); L.push(['Tender', 'Sales', 'Net sales', 'Tax', 'Total'].map(q).join(',')); tenders.forEach((g) => L.push([g.c1, g.c2, g.c3, g.c4, g.c5].map(q).join(',')));
@@ -295,11 +300,11 @@ return EXPORTS;
       L.push(''); L.push(['Day', 'Receipts', 'Gross', 'Cash discount', 'Promotions', 'Net sales', 'Non-taxable', 'Tax', 'Total'].map(q).join(',')); days.forEach((g) => L.push([g.c1, g.c2, g.c3, g.c4, g.c5, g.c6, g.c7, g.c8, g.c9].map(q).join(',')));
       return L.join('\r\n');
     };
-    return { monthLabel, subtitle: G.fmtDay(a) + ' to ' + G.fmtDay(b) + (b === T ? ' (month so far)' : ''), cards, sumRows, groupTitle: 'Sales by commodity group', gh: hdr(['Group', 'Tax', 'Items sold', 'Retail', 'Cost', 'Tax collected']), groups,
+    return { monthLabel, srcName: SRCN, tabKor: tabSt('kor'), tabPos: tabSt('pos'), tabBoth: tabSt('both'), goKor: () => this.setState({ src: 'kor' }), goPos: () => this.setState({ src: 'pos' }), goBoth: () => this.setState({ src: 'both' }), subtitle: SRCN + '. ' + G.fmtDay(a) + ' to ' + G.fmtDay(b) + (b === T ? ' (month so far)' : ''), cards, sumRows, groupTitle: 'Sales by commodity group', gh: hdr(['Group', 'Tax', 'Items sold', 'Retail', 'Cost', 'Tax collected']), groups,
       tenderTitle: 'By how customers paid', th: hdr(['Paid by', 'Sales', 'Net sales', 'Tax', 'Total collected']), tenders, buyTitle: 'Purchases from distributors', bh: hdr(['Distributor', 'Invoices', 'Purchases']), buys,
       dayTitle: 'Day by day', dh: hdr(['Day', 'Receipts', 'Gross', 'Cash discount', 'Promotions', 'Net sales', 'Non-taxable', 'Tax', 'Total']), days,
       prev: () => { if (m > 0) this.setState({ m: m - 1 }); }, next: () => { if (m < 10) this.setState({ m: m + 1 }); }, doPrint: () => { try { window.print(); } catch (x) {} },
-      doCsv: () => { try { const blob = new Blob([csv()], { type: 'text/csv' }), u = URL.createObjectURL(blob), el = document.createElement('a'); el.href = u; el.download = 'beer-depot-tax-report-' + monthLabel.replace(' ', '-') + '.csv'; document.body.appendChild(el); el.click(); document.body.removeChild(el); } catch (x) {} } };
+      doCsv: () => { try { const blob = new Blob([csv()], { type: 'text/csv' }), u = URL.createObjectURL(blob), el = document.createElement('a'); el.href = u; el.download = 'beer-depot-tax-report-' + ({ kor: 'korona-', pos: 'beer-depot-pos-', both: 'combined-' }[s.src] || '') + monthLabel.replace(' ', '-') + '.csv'; document.body.appendChild(el); el.click(); document.body.removeChild(el); } catch (x) {} } };
   }
 }
 
