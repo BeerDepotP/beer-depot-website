@@ -465,6 +465,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <button onClick="{{ aApply }}" style="min-height: 56px; font-size: 17px; font-weight: 800; border: 0; border-radius: 12px; background: #1F7A3F; color: #FFFFFF">Book this stock change</button>
 </sc-if>
 <div role="status" style="font-size: 14px; font-weight: 700; color: {{ aMsgColor }}">{{ aMsg }}</div>
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px"><div style="font-size: 16px; font-weight: 800">Test: send a stock adjustment to KORONA</div><div style="font-size: 13px; color: #6B6558">Sends the product and amount above to KORONA as a SAVED stock adjustment. It is never booked. Open it in KORONA, look at it, then delete it there. Copy what shows below and send it to Claude.</div><div style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ onKaLook }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #EFE7D6; color: #1D1B16">Look at KORONA's Latest Adjustment</button><button onClick="{{ onKaTest }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #8A5A14; color: #FFFFFF">Send Test Adjustment to KORONA</button></div><textarea readonly style="font: 12px monospace; min-height: 120px; border: 1px solid #DED8C8; border-radius: 10px; padding: 8px; width: 100%; box-sizing: border-box">{{ kaMsg }}</textarea></div>
 </div>
 </div>
 <div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 6px"><label for="alq" style="font-size: 13px; color: #6B6558">Search the adjustment history</label><input id="alq" type="text" autocomplete="off" value="{{ alQ }}" onInput="{{ onALq }}" style="font: inherit; font-size: 16px; padding: 10px 12px; border: 1px solid #DED8C8; border-radius: 10px; min-height: 48px; box-sizing: border-box; width: 100%"></div>
@@ -730,7 +731,7 @@ class Component extends DCLogic {
       view: 'receive', minMargin: 20, ext: '', inv: '', dist: 'Beechwood', dt: 'Nov 10, 2026', comment: '',
       bulk: '', addMsg: '', addOk: true, saved: null, retailOrig: {}, tagMenu: null, draftId: null, counts: [], countId: null, txt: {}, invQ: '', invSel: null, prodQ: '', prodFilter: 'active',
       prodSel: null, dupMsg: null, dTab: 'details',
-      aQ: '', aPid: null, aDir: 'add', aQty: '', aReason: 'Count correction', aNote: '', aMsg: '', aOk: true, alQ: '',
+      kaMsg: '', aQ: '', aPid: null, aDir: 'add', aQty: '', aReason: 'Count correction', aNote: '', aMsg: '', aOk: true, alQ: '',
       adjLog: [
         { t: 'Nov 14, 4:12 PM', name: 'Lager 6-pack', delta: -2, before: 16, after: 14, reason: 'Damaged or broken', note: 'Dropped case in the cooler' },
         { t: 'Nov 13, 9:40 AM', name: 'Bag of ice', delta: 12, before: 0, after: 12, reason: 'Count correction', note: 'Freezer recount' },
@@ -899,6 +900,34 @@ class Component extends DCLogic {
       sent++;
     }
     this.setState({ sendAllBusy: false, sendAllMsg: 'Done. ' + sent + ' invoice' + (sent === 1 ? '' : 's') + ' sent to KORONA as saved receipts. None booked.' });
+  }
+  korAdjLook() {
+    const B = window.BDKorona; if (!B || !B.editReq) { this.setState({ kaMsg: 'This copy cannot reach KORONA.' }); return; }
+    this.setState({ kaMsg: 'Asking KORONA...' });
+    B.editReq({ method: 'GET', path: '/stockAdjustments', params: { page: 1, size: 1 } }).then((r) => {
+      const b = r.body, first = b && b.results && b.results[0]; const out = ['stockAdjustments: ' + r.status, JSON.stringify(b).slice(0, 900)];
+      if (!first || !first.id) { this.setState({ kaMsg: out.join('\n') }); return; }
+      return B.editReq({ method: 'GET', path: '/stockAdjustments/' + first.id + '/items', params: { page: 1, size: 2 } }).then((ri) => { out.push('items: ' + ri.status, JSON.stringify(ri.body).slice(0, 900)); this.setState({ kaMsg: out.join('\n') }); });
+    }).catch((e) => this.setState({ kaMsg: 'Error: ' + String(e.message || e) }));
+  }
+  korAdjTest(pid, delta) {
+    const B = window.BDKorona, p = pid && this.state.products[pid]; if (!B || !B.editReq) { this.setState({ kaMsg: 'This copy cannot reach KORONA.' }); return; }
+    if (!p || !p.kid) { this.setState({ kaMsg: 'Pick a product above (it must come from KORONA) and type an amount first.' }); return; }
+    if (delta == null || delta === 0) { this.setState({ kaMsg: 'Type an amount above first. Use Subtract stock for a sale.' }); return; }
+    this.setState({ kaMsg: 'Finding your store in KORONA...' }); const out = [];
+    B.editReq({ method: 'GET', path: '/organizationalUnits', params: { page: 1, size: 50 } }).then((ou) => {
+      const units = (ou.body && ou.body.results) || [], unit = units.find((x) => /beer depot/i.test(x.name || '')) || units[0]; if (!unit) throw new Error('Could not find your store in KORONA.');
+      const head = { warehouse: { id: unit.id }, reason: 'Beer Depot POS sales test', description: 'POS test' };
+      return B.editReq({ method: 'POST', path: '/stockAdjustments', body: [head] }).then((r) => {
+        out.push('create: ' + r.status + ' ' + JSON.stringify(r.body).slice(0, 500));
+        const x = Array.isArray(r.body) ? r.body[0] : (r.body && r.body.results ? r.body.results[0] : r.body); const id = x && (x.id || (x.object && x.object.id) || (x.data && x.data.id));
+        if (!r.ok || !id) throw new Error(out.join('\n'));
+        return B.editReq({ method: 'POST', path: '/stockAdjustments/' + id + '/items', body: [{ product: { id: p.kid }, amount: { adjusted: delta } }] }).then((ri) => {
+          out.push('items: ' + ri.status + ' ' + JSON.stringify(ri.body).slice(0, 500));
+          return B.editReq({ method: 'GET', path: '/stockAdjustments/' + id }).then((chk) => { out.push('read back: ' + JSON.stringify(chk.body).slice(0, 700)); this.setState({ kaMsg: out.join('\n') }); });
+        });
+      });
+    }).catch((e) => this.setState({ kaMsg: out.length && /^create/.test(String(e.message)) ? String(e.message) : (out.join('\n') + '\nError: ' + String(e.message || e)) }));
   }
   korSend(inv) {
     const B = window.BDKorona, kp = this.state.korPrev; if (!kp || kp.st !== 'ready') return;
@@ -1624,7 +1653,7 @@ class Component extends DCLogic {
         const entry = { t: NOWTXT, name: ap.name, delta: aDelta, before: ap.stock, after: aAfter, reason: s.aReason, note: s.aNote.trim() };
         this.setState({ products: setProd(aSel, { stock: aAfter }), adjLog: [entry].concat(s.adjLog), aQty: '', aNote: '', txt: {}, aMsg: 'Saved. ' + ap.name + ' now has ' + r1(aAfter) + '.', aOk: true });
       },
-      aMsg: s.aMsg, aMsgColor: s.aOk ? '#14572D' : '#B3261E', alQ: s.alQ, onALq: (e) => this.setState({ alQ: String(e.target.value) }), alTitle: 'Adjustment history (' + alRows.length + ')',
+      aMsg: s.aMsg, aMsgColor: s.aOk ? '#14572D' : '#B3261E', kaMsg: s.kaMsg || '', onKaLook: () => this.korAdjLook(), onKaTest: () => this.korAdjTest(aSel, aDelta), alQ: s.alQ, onALq: (e) => this.setState({ alQ: String(e.target.value) }), alTitle: 'Adjustment history (' + alRows.length + ')',
       alh: { h1: 'When', h2: 'Product', h3: 'Change', h4: 'Stock', h5: 'Reason', h6: 'Note' }, alRows,
       sModes: [['add', 'Add to stock'], ['set', 'Set stock to the count']].map((a) => ({ label: a[1], style: segStyle(s.sMode === a[0]), go: () => this.setState({ sMode: a[0] }) })),
       sQ: s.sQ, onSQ: (e) => this.setState({ sQ: String(e.target.value) }),

@@ -67,7 +67,7 @@ export function makeKorona(o) {
       const method = String(req && req.method || 'GET').toUpperCase(), p = String(req && req.path || '');
       if (['GET', 'POST', 'PUT', 'PATCH'].indexOf(method) < 0) throw new Error('That kind of request is not allowed.');
       if (p.charAt(0) !== '/' || /\.\./.test(p) || /book/i.test(p)) throw new Error('That address is not allowed.');
-      if (method !== 'GET' && !/^\/(stockReceipts|products)(\/|\?|$)/.test(p)) throw new Error('The POS may only change stock receipts and products.');
+      if (method !== 'GET' && !/^\/(stockReceipts|products|stockAdjustments)(\/|\?|$)/.test(p)) throw new Error('The POS may only change stock receipts, stock adjustments and products.');
       const A = await acct(s); const u = new URL(baseOf(s.host) + A + p); Object.keys((req && req.params) || {}).forEach((x) => u.searchParams.set(x, req.params[x]));
       const h = Object.assign({}, hdr(e), method === 'GET' ? {} : { 'Content-Type': 'application/json' });
       const r = await doFetch(u.toString(), { method, headers: h, body: method === 'GET' || !req.body ? undefined : JSON.stringify(req.body) });
