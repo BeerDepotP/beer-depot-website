@@ -909,15 +909,18 @@ class Component extends DCLogic {
     const noK = rows.filter((x) => !x.kid); if (noK.length) { this.setState({ kaMsg: 'These are not KORONA products, so nothing was sent: ' + noK.map((x) => x.name).join(', ') }); return; }
     const out = []; const say = (m) => this.setState({ kaMsg: m, kaBusy: true }); const done = (m) => this.setState({ kaMsg: m, kaBusy: false });
     const idOf = (b) => { const x = Array.isArray(b) ? b[0] : (b && b.results ? b.results[0] : b); return x && (x.id || (x.object && x.object.id) || (x.data && x.data.id)) || ''; };
-    const shapes = (d, kid) => [{ product: { id: kid }, amount: { adjusted: d } }, { product: { id: kid }, amount: { actual: d } }, { product: { id: kid }, amount: { difference: d } }, { product: { id: kid }, amount: { adjustment: d } }, { product: { id: kid }, quantity: d }];
+    const baseShapes = (d, kid) => [{ product: { id: kid }, amount: { adjusted: d } }, { product: { id: kid }, amount: { actual: d } }, { product: { id: kid }, amount: { difference: d } }, { product: { id: kid }, amount: { adjustment: d } }, { product: { id: kid }, quantity: d }];
+    let shapes = baseShapes;
+    const learn = (sample) => { if (!sample) return; const am = sample.amount && typeof sample.amount === 'object' ? Object.keys(sample.amount) : []; const mk = (d, kid) => { const o = JSON.parse(JSON.stringify(sample)); ['id', 'version', 'number', 'idx', 'commodityGroup', 'stockAdjustment', 'adjustment'].forEach((k) => { delete o[k]; }); o.product = { id: kid }; if (o.amount && typeof o.amount === 'object') { Object.keys(o.amount).forEach((k) => { if (typeof o.amount[k] === 'number') o.amount[k] = 0; }); const key = ['adjusted', 'difference', 'adjustment', 'actual', 'received', 'amount'].find((k) => k in o.amount) || am.find((k) => typeof sample.amount[k] === 'number'); if (key) o.amount[key] = d; } return o; }; shapes = (d, kid) => [mk(d, kid)].concat(baseShapes(d, kid)); };
     say('Sending to KORONA...');
     B.editReq({ method: 'GET', path: '/organizationalUnits', params: { page: 1, size: 50 } }).then((ou) => {
       const units = (ou.body && ou.body.results) || [], unit = units.find((x) => /beer depot/i.test(x.name || '')) || units[0]; if (!unit) throw new Error('Could not find your store in KORONA.');
       const day = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-      return B.editReq({ method: 'POST', path: '/stockAdjustments', body: [{ warehouse: { id: unit.id }, reason: 'Beer Depot POS sales', description: 'POS sales ' + day }] }).then((r) => {
+      const findSample = () => B.editReq({ method: 'GET', path: '/stockAdjustments', params: { page: 1, size: 30 } }).then((l) => { const L = (l.body && l.body.results) || []; const walk = (i) => i >= L.length ? null : B.editReq({ method: 'GET', path: '/stockAdjustments/' + L[i].id + '/items', params: { page: 1, size: 1 } }).then((r) => { const it = r.body && r.body.results && r.body.results[0]; return it ? it : walk(i + 1); }); return walk(0); }).catch(() => null);
+      return findSample().then((smp) => { if (smp) { out.push('KORONA example line: ' + JSON.stringify(smp).slice(0, 400)); } return smp; }).then((smp) => { learn(smp); return B.editReq({ method: 'POST', path: '/stockAdjustments', body: [{ warehouse: { id: unit.id }, reason: 'Beer Depot POS sales', description: 'POS sales ' + day }] }).then((r) => {
         const id = idOf(r.body); if (!r.ok || !id) throw new Error('KORONA refused the adjustment (' + r.status + '): ' + JSON.stringify(r.body).slice(0, 300));
         const tryShape = (n) => {
-          const all = shapes(0, 'x'); if (n >= all.length) throw new Error('KORONA did not take the products. An empty adjustment was made in KORONA (' + id + '): delete it there. Details: ' + out.join(' | ').slice(0, 600));
+          const all = shapes(0, 'x'); if (n >= all.length) throw new Error('KORONA did not take the products. An empty adjustment was made in KORONA (' + id + '): delete it there. Details: ' + out.join(' | ').slice(0, 1200));
           const items = rows.map((x) => shapes(x.d, x.kid)[n]);
           return B.editReq({ method: 'POST', path: '/stockAdjustments/' + id + '/items', body: items }).then((ri) => {
             out.push('shape ' + (n + 1) + ': ' + ri.status + ' ' + JSON.stringify(ri.body).slice(0, 160));
@@ -932,7 +935,7 @@ class Component extends DCLogic {
           });
         };
         return tryShape(0);
-      });
+      }); });
     }).catch((e) => done('Not sent. ' + String(e.message || e)));
     const BDx2 = () => window.BD;
   }
