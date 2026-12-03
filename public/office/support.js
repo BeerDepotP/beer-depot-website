@@ -37,7 +37,7 @@
       return ok; },
     keys: function () { return raw.keys(); },
     resetAll: function () { raw.keys().forEach(function (k) { raw.del(k); }); },
-    pushSale: function (rows) { var q = BD.get('sold', []); BD.set('sold', q.concat(rows)); },
+    pushSale: function (rows) { var q = BD.get('sold', []); BD.set('sold', q.concat(rows)); var a = BD.get('adjQ', []) || []; BD.set('adjQ', a.concat(rows.map(function (r) { return { pid: r.pid, qty: r.qty, at: r.at, test: !BD.isLive() }; }))); },
     // every finished sale is kept for good, one file per month
     // Remember which days a product had no stock, so Ordering can correct the sales of those days. Called when stock is read.
     noteOos: function () { var P = BD.get('products', null); if (!P) return; var O = BD.get('oos', {}) || {}, today = localISO(new Date()), cut = localISO(new Date(Date.now() - 120 * 864e5)), ch = false, cutSold = localISO(new Date(Date.now() - 60 * 864e5));
@@ -77,7 +77,7 @@
         Object.keys(P).forEach(function (pid) { if (P[pid] && P[pid].lastSold) P[pid].lastSold = ''; });
         BD.set('products', P);
       }
-      BD.set('sold', []);
+      BD.set('sold', []); BD.set('adjQ', (BD.get('adjQ', []) || []).filter(function (r) { return r && !r.test; }));
       ['cashlog', 'eod', 'pricelog', 'orders'].forEach(function (k) { var L = BD.get(k, null); if (L && L.length) { var keepL = L.filter(function (x) { return x && x.live; }); if (keepL.length !== L.length) BD.set(k, keepL); } });
       try { BD.gc.undoTest(); } catch (e) { /* ignore */ }
       raw.del('state:Main:' + VERSION);
