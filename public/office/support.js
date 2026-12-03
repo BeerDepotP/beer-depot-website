@@ -172,7 +172,7 @@
         if (cash) { lotCash = lotIn; lotCard = 0; cashTot = total; credTot = 0; }
         else if (split) { lotCash = Math.min(lotIn, cp); lotCard = lotIn - lotCash; cashTot = cp - lotCash; credTot = total - cashTot; }
         else { lotCash = 0; lotCard = lotIn; cashTot = 0; credTot = total; }
-        var rc = { h: d.getHours(), m: d.getMinutes(), tender: cash ? 'Cash' : 'Credit', split: split, items: items, disc: disc, cust: '', no: e.no, day: di, edited: '', at: e.at,
+        var rc = { h: d.getHours(), m: d.getMinutes(), tender: cash ? 'Cash' : 'Credit', split: split, items: items, disc: disc, cust: '', no: e.no, day: di, edited: '', at: e.at, lot: (lotIn || lotOut || lotTix || lotWins) ? { inn: lotIn, out: lotOut } : null,
           real: { sub: sub, cashDisc: cash ? sub - base : 0, disc: disc, net: net, taxable: taxBase, nontax: net - taxBase, tax: tax, rnd: total - (net + tax), total: total, cost: cost, units: units, retail: retail,
             cashTot: cashTot, credTot: credTot, lotSold: lotIn, lotCash: lotCash, lotCard: lotCard, lotPaid: lotOut, lotTix: lotTix, lotWins: lotWins } };
         (days[di] || (days[di] = [])).push(rc);

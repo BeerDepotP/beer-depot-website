@@ -312,14 +312,14 @@ return EXPORTS;
     const whenOf = (e) => (range[0] === range[1] ? '' : G.fmtDay(e.day).slice(5) + ', ') + tm(e.h, e.m);
     const sel = s.sel != null ? list.find((e) => e.no === s.sel) || null : null;
     const rows = shown.map((e) => ({ no: e.no, when: whenOf(e), tender: e.tender, total: $(G.calcR(e).total), cust: custName(e.cust), pick: () => this.setState({ sel: e.no, buf: null }),
-      summary: (e.edited ? '(edited) ' : '') + e.items.map((it) => (it[1] > 1 ? it[1] + ' x ' : '') + G.CATBY[it[0]].name).join(', '),
+      summary: (e.edited ? '(edited) ' : '') + e.items.map((it) => (it[1] > 1 ? it[1] + ' x ' : '') + G.CATBY[it[0]].name).concat(e.lot ? [(e.lot.inn ? 'LOTTERY SOLD ' + $(e.lot.inn) : '') + (e.lot.inn && e.lot.out ? ', ' : '') + (e.lot.out ? 'LOTTERY PAID OUT ' + $(e.lot.out) : '')].filter(Boolean) : []).join(', '),
       style: 'display: grid; grid-template-columns: 80px 120px minmax(0, 1fr) 130px 70px 90px; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 9px 6px; border: 0; border-bottom: 1px solid #EDE7D8; font: inherit; font-size: 14px; color: #1D1B16; background: ' + (sel && sel.no === e.no ? '#F6EBD2' : 'transparent') }));
     const mkPv = (e) => {
       const c = G.calcR(e), cash = e.tender === 'Cash', infos = [], seenI = {};
       e.items.forEach((it) => { const t = G.INFO[it[0]]; if (t && !seenI[it[0]]) { seenI[it[0]] = 1; infos.push({ t }); } });
       if (e.note) infos.push({ t: 'Note: ' + e.note });
       return { no: e.no, when: G.fmtDay(e.day).slice(5) + ', ' + tm(e.h, e.m), hasCust: !!e.cust, cust: custName(e.cust),
-        lines: e.items.map((it) => { const p = it[2] != null ? it[2] : G.CATBY[it[0]].price, pc = it[0] === 'gc' ? p : Math.round(p * 1.03); return { qty: it[1], name: G.CATBY[it[0]].name, amount: $(pc * it[1]) }; }),
+        lines: e.items.map((it) => { const p = it[2] != null ? it[2] : G.CATBY[it[0]].price, pc = it[0] === 'gc' ? p : Math.round(p * 1.03); return { qty: it[1], name: G.CATBY[it[0]].name, amount: $(pc * it[1]) }; }).concat(e.lot && e.lot.inn ? [{ qty: 1, name: 'Lottery', amount: $(e.lot.inn) }] : []).concat(e.lot && e.lot.out ? [{ qty: 1, name: 'Lottery Payout', amount: '-' + $(e.lot.out) }] : []),
         sub: $(c.sub), hasCash: cash && c.cashDisc > 0, cashDisc: '-' + $(c.cashDisc), hasDisc: c.disc > 0, disc: '-' + $(c.disc), tax: $(c.tax), hasRnd: c.rnd !== 0, rnd: (c.rnd > 0 ? '+' : '') + $(c.rnd), total: $(c.total), tender: cash ? 'Cash' : 'Credit',
         hasInfo: infos.length > 0, infos, isEdited: !!e.edited, editNote: e.edited ? e.edited + '. Original total ' + $(e.was) + '.' : '' };
     };
