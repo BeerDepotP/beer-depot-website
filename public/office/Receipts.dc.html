@@ -105,7 +105,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <div style="text-align: center; padding: 8px 16px 12px; font-size: 12px; color: #6B6558">Thank you for shopping at The Beer Depot</div>
 <sc-if value="{{ pv.isEdited }}" hint-placeholder-val="{{ false }}"><div style="padding: 8px 16px; background: #FFF0D6; color: #7A4A00; font-size: 12px; font-weight: 600">{{ pv.editNote }}</div></sc-if>
 </div>
-<div style="display: flex; gap: 8px"><button onClick="{{ startEdit }}" style="flex: 1 1 0; min-height: 52px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #8A5A14; color: #FFFFFF">Edit receipt</button><button onClick="{{ doPrint }}" style="flex: 1 1 0; min-height: 52px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #2A2118; color: #FFFFFF">Reprint</button></div>
+<div style="display: flex; gap: 8px"><button onClick="{{ startEdit }}" style="flex: 1 1 0; min-height: 52px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #8A5A14; color: #FFFFFF">Edit receipt</button><button onClick="{{ doVoid }}" style="{{ voidStyle }}">{{ voidText }}</button><button onClick="{{ doPrint }}" style="flex: 1 1 0; min-height: 52px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #2A2118; color: #FFFFFF">Reprint</button></div>
 </sc-if>
 
 <sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}">
@@ -290,7 +290,7 @@ const EXPORTS = { REAL, isoOf, idxOf, dowOf, MON, DOWN, fmtDay, fmtDayY, TODAY_N
 
 return EXPORTS;
 })();
-    this.state = { scope: 'day', dayN: this.G.TODAY_N, q: '', sel: null, buf: null, edits: {}, addId: 'b1' };
+    this.state = { scope: 'day', dayN: this.G.TODAY_N, q: '', sel: null, buf: null, edits: {}, addId: 'b1', voidAsk: null };
   }
   renderVals() {
     const s = this.state, G = this.G, $ = G.$, T = G.TODAY_N;
@@ -352,6 +352,9 @@ return EXPORTS;
       scopes: [scopeBtn('Selected day', 'day'), scopeBtn('Last 7 days', '7'), scopeBtn('This month', 'month'), scopeBtn('All of 2026', 'all')],
       countText: list.length + (list.length === 1 ? ' receipt' : ' receipts') + (list.length > 120 ? ' (showing the newest 120)' : ''), rows,
       noSel: !sel && !b, viewing: !!sel && !b, editing: !!b, pv: sel ? mkPv(sel) : { lines: [], infos: [] }, ed: ed || { lines: [] },
+      voidText: sel && s.voidAsk === sel.no ? 'Tap Again to Void' : 'Void Receipt',
+      voidStyle: 'flex: 1 1 0; min-height: 52px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; color: #FFFFFF; background: ' + (sel && s.voidAsk === sel.no ? '#B3261E' : '#7A3B2E'),
+      doVoid: () => { if (!sel) return; if (s.voidAsk !== sel.no) { this.setState({ voidAsk: sel.no }); return; } try { if (window.BD && window.BD.real && window.BD.real.voidReceipt) window.BD.real.voidReceipt(sel.no, sel.at); } catch (e) { /* ignore */ } this.setState({ voidAsk: null, sel: null, buf: null }); },
       startEdit: () => { if (!sel) return; this.setState({ buf: { no: sel.no, date: G.isoOf(sel.day), time: pad(sel.h) + ':' + pad(sel.m), tender: sel.tender, disc: d2(sel.disc), cust: sel.cust, note: sel.note || '', was: sel.was != null ? sel.was : G.calcR(sel).total,
         lines: sel.items.map((it) => ({ id: it[0], q: String(it[1]), price: d2(it[2] != null ? it[2] : G.CATBY[it[0]].price) })) } }); },
       doPrint: () => { try { window.print(); } catch (x) {} } };

@@ -144,7 +144,7 @@
   function monthKeyOf(iso) { return 'sales:' + iso.slice(0, 7); }
   function shiftMonth(k, d) { var y = +k.slice(6, 10), m = +k.slice(11, 13) - 1 + d; var dt = new Date(Date.UTC(y, m, 1)); return 'sales:' + dt.getUTCFullYear() + '-' + (dt.getUTCMonth() + 1 < 10 ? '0' : '') + (dt.getUTCMonth() + 1); }
   var SRC = 'both'; // which sales to count: 'both', 'kor' (KORONA only) or 'pos' (this register only)
-  function usableBase(e) { return !!(e && e.at && (e.kor || !!e.live === BD.isLive())); }
+  function usableBase(e) { return !!(e && e.at && !e.voided && (e.kor || !!e.live === BD.isLive())); }
   function usable(e) { if (!usableBase(e)) return false; if (SRC === 'kor') return !!e.kor; if (SRC === 'pos') return !e.kor; return true; }
   function loadMonth(k) {
     if (MONTHS[k]) return MONTHS[k];
@@ -200,6 +200,18 @@
   var SOLD = {};
   BD.real = {
     soldCat: function (id) { return SOLD[id] || null; },
+    voidReceipt: function (no, at) {
+      var done = null, base = String(at || '').slice(0, 7); if (!base) return false;
+      [shiftMonth('sales:' + base, -1), 'sales:' + base, shiftMonth('sales:' + base, 1)].forEach(function (k) {
+        if (done) return; var L = BD.get(k, []) || [], i = L.findIndex(function (e) { return e && String(e.no) === String(no) && !e.kor && (!at || e.at === at); });
+        if (i < 0) return; var e = L[i]; if (e.voided) { done = e; return; }
+        L = L.slice(); L[i] = Object.assign({}, e, { voided: true, voidedAt: new Date().toISOString() }); BD.set(k, L); done = e;
+        var rows = (e.lines || []).filter(function (l) { return l.pid && !l.lotto; }).map(function (l) { return { pid: l.pid, qty: -((l.qty || 0) * (l.units || 1)), at: new Date().toISOString().slice(0, 10), test: !e.live }; });
+        if (rows.length) BD.pushSale(rows);
+        var ob = BD.get('outbox', []) || []; if (ob.length) BD.set('outbox', ob.filter(function (o) { return !(o && o.type === 'sale' && o.payload && String(o.payload.no) === String(no) && o.payload.at === e.at); }));
+      });
+      Object.keys(MONTHS).forEach(function (k) { delete MONTHS[k]; }); MORDER.length = 0; return !!done;
+    },
     setSrc: function (m) { m = (m === 'kor' || m === 'pos') ? m : 'both'; if (m !== SRC) { SRC = m; Object.keys(MONTHS).forEach(function (k) { delete MONTHS[k]; }); MORDER.length = 0; } },
     src: function () { return SRC; },
     on: function () { try { return BD.isLive() || anyReal(); } catch (e) { return false; } },
