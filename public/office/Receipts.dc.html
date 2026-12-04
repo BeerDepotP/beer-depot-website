@@ -57,6 +57,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <h1 style="margin: 0; font-size: 26px">Receipts</h1>
 <span style="font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #FFF0D6; color: #7A4A00; font-weight: 600">Sample data for the mockup</span>
 </div>
+<div class="noprint" style="display: flex; flex-wrap: wrap; gap: 8px"><button onClick="{{ goKor }}" style="{{ tabKor }}">KORONA</button><button onClick="{{ goPos }}" style="{{ tabPos }}">Beer Depot POS</button><button onClick="{{ goBoth }}" style="{{ tabBoth }}">Both Combined</button></div>
 <div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px">
 <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px">
 <label for="q" style="font-size: 13px; color: #6B6558">Search by receipt number, item, customer, note or Cash / Credit</label>
@@ -286,14 +287,17 @@ const INFO = {
   f4: 'MAC AND CHEESE: Microwave 2 min, stir, 1 min more. Keep refrigerated, eat within 4 days.',
   f5: 'HOT HAM: Keep hot or reheat in oven at 275F for 15 min.'
 };
-const EXPORTS = { REAL, isoOf, idxOf, dowOf, MON, DOWN, fmtDay, fmtDayY, TODAY_N, NOW_H, CAT, CATBY, GROUPS, HOURS, hourLabel, hourLabelLong, genDay, calcR, aggDay, aggRange, drawer, $, $0, pct, weekStart, CUSTOMERS, INFO, r5, addAgg, emptyAgg, mulberry };
+const clearCache = () => { Object.keys(aggCache).forEach((k) => delete aggCache[k]); Object.keys(dayCache).forEach((k) => delete dayCache[k]); };
+const EXPORTS = { clearCache, REAL, isoOf, idxOf, dowOf, MON, DOWN, fmtDay, fmtDayY, TODAY_N, NOW_H, CAT, CATBY, GROUPS, HOURS, hourLabel, hourLabelLong, genDay, calcR, aggDay, aggRange, drawer, $, $0, pct, weekStart, CUSTOMERS, INFO, r5, addAgg, emptyAgg, mulberry };
 
 return EXPORTS;
 })();
-    this.state = { scope: 'day', dayN: this.G.TODAY_N, q: '', sel: null, buf: null, edits: {}, addId: 'b1', voidAsk: null };
+    this.state = { scope: 'day', dayN: this.G.TODAY_N, q: '', sel: null, buf: null, edits: {}, addId: 'b1', voidAsk: null, src: 'both' };
   }
   renderVals() {
     const s = this.state, G = this.G, $ = G.$, T = G.TODAY_N;
+    if (G.REAL && window.BD.real.src() !== s.src) { window.BD.real.setSrc(s.src); G.clearCache(); }
+    const tabSt = (k) => 'min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; border-radius: 10px; cursor: pointer; border: 1px solid ' + (s.src === k ? '#8A5A14' : '#DED8C8') + '; background: ' + (s.src === k ? '#8A5A14' : '#FFFFFF') + '; color: ' + (s.src === k ? '#FFFFFF' : '#1D1B16');
     const pad = (n) => (n < 10 ? '0' : '') + n;
     const d2 = (c) => (c / 100).toFixed(2);
     const toC = (t) => { const n = parseFloat(String(t).replace(/[^0-9.]/g, '')); return isNaN(n) ? 0 : Math.round(n * 100); };
@@ -346,7 +350,7 @@ return EXPORTS;
         cancel: () => this.setState({ buf: null }) };
     }
     const scopeBtn = (label, v) => ({ label, go: () => this.setState({ scope: v, sel: null, buf: null }), style: 'min-height: 48px; padding: 0 14px; font-size: 14px; font-weight: 700; border-radius: 10px; border: 1px solid ' + (s.scope === v ? '#8A5A14' : '#DED8C8') + '; background: ' + (s.scope === v ? '#8A5A14' : '#FFFFFF') + '; color: ' + (s.scope === v ? '#FFFFFF' : '#1D1B16') });
-    return { pickVal: G.isoOf(s.scope === 'day' ? s.dayN : T), pickMax: G.isoOf(T), onPick: (e) => { const v = String(e.target.value); if (!v) return; this.setState({ scope: 'day', dayN: Math.max(0, Math.min(T, G.idxOf(v))), sel: null, buf: null }); },
+    return { tabKor: tabSt('kor'), tabPos: tabSt('pos'), tabBoth: tabSt('both'), goKor: () => this.setState({ src: 'kor', sel: null, buf: null }), goPos: () => this.setState({ src: 'pos', sel: null, buf: null }), goBoth: () => this.setState({ src: 'both', sel: null, buf: null }), pickVal: G.isoOf(s.scope === 'day' ? s.dayN : T), pickMax: G.isoOf(T), onPick: (e) => { const v = String(e.target.value); if (!v) return; this.setState({ scope: 'day', dayN: Math.max(0, Math.min(T, G.idxOf(v))), sel: null, buf: null }); },
       q: s.q, onQ: (e) => this.setState({ q: String(e.target.value) }), dayLabel: s.scope === 'day' ? G.fmtDay(s.dayN) : 'Range below',
       prevDay: () => this.setState({ scope: 'day', dayN: s.scope === 'day' ? s.dayN - 1 : T, sel: null, buf: null }), nextDay: () => { if (s.scope === 'day' && s.dayN < T) this.setState({ dayN: s.dayN + 1, sel: null, buf: null }); },
       scopes: [scopeBtn('Selected day', 'day'), scopeBtn('Last 7 days', '7'), scopeBtn('This month', 'month'), scopeBtn('All of 2026', 'all')],
