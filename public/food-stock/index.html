@@ -753,6 +753,15 @@
       <p class="sp-status" id="cw-status" role="status"></p>
       <iframe id="cw-frame" title="Email preview" hidden style="width:100%;height:520px;border:1px solid #CFC6BE;border-radius:12px;background:#fff"></iframe>
     </div>
+    <div class="card sp-card" id="club-one">
+      <h3 class="grp" style="margin:0">Send a One-Time Email</h3>
+      <p class="help">Same look as the weekly email, but only the bottles you pick. The weekly email is not changed.</p>
+      <div id="co-list" class="help">Loading...</div>
+      <div style="display:flex;gap:8px;margin:8px 0"><input type="text" id="co-add" placeholder="Add Another Bottle (Type the Name)" maxlength="120" aria-label="Add another bottle" style="flex:1"><button class="btn ghost" type="button" id="co-addbtn" style="width:auto;margin:0">Add</button></div>
+      <button class="btn" type="button" id="co-send">Send to All Members</button>
+      <button class="btn ghost" type="button" id="co-test">Send Only to My Test Email Below</button>
+      <p class="sp-status" id="co-msg" role="status"></p>
+    </div>
     <form class="card sp-card" id="club-test">
       <h3 class="grp" style="margin:0">Send Yourself a Test</h3>
       <input type="email" id="club-to" placeholder="Your Email" autocomplete="email" aria-label="Email for the test">
@@ -1711,6 +1720,29 @@ document.addEventListener("click", async e=>{
   }
 });
 
+
+/* ---------- Bourbon Club one-time email ---------- */
+let coBottles = [];
+function coRender(){
+  $("#co-list").innerHTML = coBottles.length ? coBottles.map((b,i)=>`<label style="display:flex;gap:10px;align-items:center;padding:8px 0;font-size:17px;color:var(--ink)"><input type="checkbox" data-co="${i}" ${b.on?"checked":""} style="width:24px;height:24px"> ${esc(b.name)}</label>`).join("") : "No Allocated Bourbon is in stock right now. Type a bottle name below to add one.";
+}
+$("#co-list").addEventListener("change", e=>{ const i = e.target.dataset && e.target.dataset.co; if(i!=null) coBottles[+i].on = e.target.checked; });
+$("#co-addbtn").onclick = ()=>{ const v = $("#co-add").value.trim(); if(!v) return; if(!coBottles.some(b=>b.name.toLowerCase()===v.toLowerCase())) coBottles.push({name:v,on:true,manual:true}); $("#co-add").value = ""; coRender(); };
+async function coLoad(){
+  try{ const j = await api("/api/bourbon-club",{action:"extraList"}); const keep = coBottles.filter(b=>b.manual); coBottles = j.bottles.map(n=>({name:n,on:false})).concat(keep); coRender(); }catch(err){ $("#co-list").textContent = err.message; }
+}
+const coPicked = ()=>coBottles.filter(b=>b.on).map(b=>b.name);
+async function coGo(test){
+  const bottles = coPicked(), msg = $("#co-msg"); msg.textContent = "";
+  if(!bottles.length){ msg.textContent = "Tap the bottles you want in this email first."; return; }
+  const to = test ? $("#club-to").value.trim() : "";
+  if(test && !to){ msg.textContent = "Type your email in the Test box below first."; return; }
+  if(!test && !(await askYes(`Send an email with ${bottles.length} bottle${bottles.length===1?"":"s"} to every Bourbon Club member right now? It cannot be taken back.`))) return;
+  msg.textContent = "Sending...";
+  try{ const j = await api("/api/bourbon-club",{action:"extraSend", bottles, to}); msg.textContent = test ? "Test sent." : `Sent to ${j.sent} members.`; if(!test) toast("One-Time Email Sent"); }catch(err){ msg.textContent = err.message; }
+}
+$("#co-send").onclick = ()=>coGo(false);
+$("#co-test").onclick = ()=>coGo(true);
 /* ---------- Bourbon Club ---------- */
 let club = null;
 const clubWhen = () => club ? DAYN[club.day] + "s at " + hrT(club.time) : "once a week";
@@ -1729,6 +1761,7 @@ $("#cw-preview").onclick = async ()=>{
 };
 const fmtDate = s => { try{ return new Date(s.length===10 ? s+"T12:00:00" : s).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}); }catch(e){ return s; } };
 async function loadClub(){
+  coLoad();
   try{ club = await api("/api/bourbon-club",{action:"list"}); }catch(err){ $("#club-sum").textContent = err.message; return; }
   $("#club-sum").innerHTML = `<p class="club-n"><strong>${club.count}</strong> ${club.count===1?"Member":"Members"}</p>`
     + `<p class="help">${club.members.filter(m=>m.source==="sign").length} joined from the QR sign in the store.</p>`

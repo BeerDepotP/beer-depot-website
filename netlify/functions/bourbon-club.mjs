@@ -8,7 +8,7 @@ import { randomBytes } from "node:crypto";
 import { tooMany } from "../lib/throttle.mjs";
 import { checkPin } from "../lib/pin.mjs";
 import { storeInfo } from "../lib/info.mjs";
-import { sendTest, clubEmail, cleanContent, DEFAULTS, LIMITS } from "../lib/club-email.mjs";
+import { sendTest, sendClub, clubEmail, cleanContent, DEFAULTS, LIMITS } from "../lib/club-email.mjs";
 
 const KEY = "bourbon-club";
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
@@ -73,6 +73,30 @@ async function storeTools(b) {
   if (b.action === "previewEmail") {   // what the email would look like with these words
     const bottles = ["(Sample) Blanton's Single Barrel 750ml", "(Sample) Weller Special Reserve 750ml", "(Sample) Eagle Rare 10 Year 750ml"];
     return json({ html: clubEmail(bottles, "preview", b.content, await storeInfo(store)).html, subject: cleanContent(b.content).subject });
+  }
+  if (b.action === "extraList") {      // bottles in stock right now that can go in a one-time email
+    const stock = await store.get("stock-latest", { type: "json" });
+    const bottles = [...new Set((stock?.items || []).filter(it => it.allocated && it.inStock).map(it => it.name))].sort((x, y) => x.localeCompare(y));
+    const log = (await store.get("bourbon-club-extra-sent", { type: "json" })) || [];
+    return json({ bottles, count: Object.keys(list).length, log: log.slice(0, 5) });
+  }
+  if (b.action === "extraSend") {      // one-time email with only the bottles picked (same look as the weekly one)
+    const bottles = [...new Set((Array.isArray(b.bottles) ? b.bottles : []).map(x => String(x).replace(/[<>]/g, "").trim().slice(0, 120)).filter(Boolean))].slice(0, 40);
+    if (!bottles.length) return json({ error: "Pick at least one bottle." }, 400);
+    if (b.to) {                        // send only to one address as a test
+      const to = String(b.to).trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return json({ error: "Enter the email to send the test to." }, 400);
+      try { await sendTest(to, bottles, await store.get("bourbon-club-email", { type: "json" }), await storeInfo(store)); } catch (e) { return json({ error: e.message }, 502); }
+      return json({ ok: true, test: true });
+    }
+    const members = Object.entries(list);
+    if (!members.length) return json({ error: "No members yet." }, 400);
+    let sent = 0;
+    try { sent = await sendClub(members, bottles, await store.get("bourbon-club-email", { type: "json" }), await storeInfo(store)); } catch (e) { return json({ error: e.message }, 502); }
+    const log = (await store.get("bourbon-club-extra-sent", { type: "json" })) || [];
+    log.unshift({ at: new Date().toISOString(), sent, bottles });
+    await store.setJSON("bourbon-club-extra-sent", log.slice(0, 20));
+    return json({ ok: true, sent, bottles: bottles.length });
   }
   if (b.action === "test") {
     const to = String(b.to || "").trim();
