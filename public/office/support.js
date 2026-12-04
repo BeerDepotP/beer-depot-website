@@ -200,6 +200,10 @@
   var SOLD = {};
   BD.real = {
     soldCat: function (id) { return SOLD[id] || null; },
+    voidedCount: function (fromIso, toIso) {
+      var n = 0, seen = {}; [monthKeyOf(fromIso), monthKeyOf(toIso)].forEach(function (k0) { [shiftMonth(k0, -1), k0, shiftMonth(k0, 1)].forEach(function (k) { if (seen[k]) return; seen[k] = 1;
+        (BD.get(k, []) || []).forEach(function (e) { if (!e || !e.voided || !e.at) return; if (!(e.kor || !!e.live === BD.isLive())) return; if (SRC === 'kor' && !e.kor) return; if (SRC === 'pos' && e.kor) return; var iso = localISO(new Date(e.at)); if (iso >= fromIso && iso <= toIso) n++; }); }); }); return n;
+    },
     voidReceipt: function (no, at) {
       var done = null, base = String(at || '').slice(0, 7); if (!base) return false;
       [shiftMonth('sales:' + base, -1), 'sales:' + base, shiftMonth('sales:' + base, 1)].forEach(function (k) {

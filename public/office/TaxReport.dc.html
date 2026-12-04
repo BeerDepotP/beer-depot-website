@@ -75,6 +75,10 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 </sc-for>
 </div>
 <div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 8px 20px 16px; break-inside: avoid">
+<div style="padding: 12px 0 6px; font-size: 16px; font-weight: 800">Same Numbers as the KORONA Tax Report</div>
+<sc-for list="{{ kRows }}" as="s" hint-placeholder-count="15"><div style="{{ s.style }}"><span>{{ s.label }}</span><span>{{ s.value }}</span></div></sc-for>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 8px 20px 16px; break-inside: avoid">
 <div style="padding: 12px 0 6px; font-size: 16px; font-weight: 800">Sales tax worksheet</div>
 <sc-for list="{{ sumRows }}" as="s" hint-placeholder-count="16"><div style="{{ s.style }}"><span>{{ s.label }}</span><span>{{ s.value }}</span></div></sc-for>
 </div>
@@ -273,6 +277,14 @@ return EXPORTS;
     for (let n = a; n <= b; n++) G.genDay(n).forEach((rc) => { const c = G.calcR(rc); if (rc.tender === 'Cash') { taxCash += c.tax; cashSales += c.net; } else { taxCredit += c.tax; creditSales += c.net; } rc.items.forEach((it) => { if (it[0] === 'gc') gcSold += it[1] * 2500; }); });
     let over = 0, drops = 0, paid = 0; for (let n = a; n <= b; n++) { const d = n === T ? { over: 0, dropAmt: 0, paidOut: 0 } : G.drawer(n); over += d.over; drops += d.dropAmt; paid += d.paidOut; }
     const profit = A.retail - A.cost, monthLabel = G.MON[m] + ' 2026';
+    let maxR = 0, firstR = null, lastR = null; for (let n = a; n <= b; n++) G.genDay(n).forEach((rc) => { const c = G.calcR(rc); if (c.total > maxR) maxR = c.total; const k = n * 1440 + rc.h * 60 + rc.m; if (!firstR || k < firstR.k) firstR = { k, n, h: rc.h, m: rc.m }; if (!lastR || k > lastR.k) lastR = { k, n, h: rc.h, m: rc.m }; });
+    const voidedN = (G.REAL && window.BD.real.voidedCount) ? window.BD.real.voidedCount(G.isoOf(a), G.isoOf(b)) : 0;
+    const tmS = (h, mi) => (h % 12 === 0 ? 12 : h % 12) + ':' + pad(mi) + ' ' + (h < 12 ? 'AM' : 'PM'), whenS = (x) => x ? G.fmtDay(x.n).slice(5) + ', ' + tmS(x.h, x.m) : '';
+    const grossRev = A.net + A.tax;
+    const kLine = (label, value, o) => ({ label, value, style: 'display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #EDE7D8; font-size: 15px; font-weight: ' + (o && o.bold ? 800 : 500) });
+    const kRows = [kLine('Gross Revenue', $(grossRev)), kLine('Net Revenue', $(A.net)), kLine('Tax', $(A.tax)), kLine('Discount', $(A.cashDisc + A.disc)), kLine('Total Receipts', String(A.cust + voidedN)), kLine('Valid Receipts', String(A.cust)), kLine('Voided Receipts', String(voidedN)),
+      kLine('Max Receipt Amount', $(maxR)), kLine('Average Receipt Amount', $(A.cust ? Math.round(A.net / A.cust) : 0)), kLine('Average Item Amount', $(A.units ? Math.round(grossRev / A.units) : 0)), kLine('First Receipt', whenS(firstR)), kLine('Last Receipt', whenS(lastR)),
+      kLine('General Sales Tax: Net / Gross / Tax', $(A.taxable) + ' / ' + $(A.taxable + A.tax) + ' / ' + $(A.tax)), kLine('Tax Free: Net / Gross / Tax', $(A.nontax) + ' / ' + $(A.nontax) + ' / ' + $(0)), kLine('Total: Net / Gross / Tax', $(A.net) + ' / ' + $(grossRev) + ' / ' + $(A.tax), { bold: 1 })];
     const line = (label, value, o) => ({ label, value, style: 'display: flex; justify-content: space-between; gap: 12px; padding: ' + (o && o.big ? '10px 0 4px' : '6px 0') + '; border-bottom: 1px solid #EDE7D8; font-size: ' + (o && o.big ? 17 : 15) + 'px; font-weight: ' + (o && (o.big || o.bold) ? 700 : 400) + (o && o.sub ? '; color: #6B6558; padding-left: 14px' : '') });
     const sumRows = [line('Gross sales (subtotals)', $(A.gross)), line('Cash discounts given', '-' + $(A.cashDisc), { sub: 1 }), line('Promotions and discounts', '-' + $(A.disc), { sub: 1 }), line('Net sales', $(A.net), { big: 1 }),
       line('Taxable sales', $(A.taxable), { sub: 1 }), line('Non-taxable sales (gift cards)', $(A.nontax), { sub: 1 }), line('Sales tax rate', '5.0%', { sub: 1 }), line('Sales tax collected', $(A.tax), { big: 1 }),
@@ -293,6 +305,7 @@ return EXPORTS;
     const csv = () => {
       const q = (x) => '"' + String(x).replace(/"/g, '""') + '"', L = [];
       L.push([ 'The Beer Depot sales and tax report', SRCN, monthLabel].map(q).join(',')); L.push('');
+      kRows.forEach((r) => L.push([r.label, r.value].map(q).join(','))); L.push('');
       sumRows.forEach((r) => L.push([r.label, r.value].map(q).join(',')));
       L.push(''); L.push(['Group', 'Tax', 'Items sold', 'Retail', 'Cost', 'Tax collected'].map(q).join(',')); groups.forEach((g) => L.push([g.c1, g.c2, g.c3, g.c4, g.c5, g.c6].map(q).join(',')));
       L.push(''); L.push(['Tender', 'Sales', 'Net sales', 'Tax', 'Total'].map(q).join(',')); tenders.forEach((g) => L.push([g.c1, g.c2, g.c3, g.c4, g.c5].map(q).join(',')));
@@ -300,7 +313,7 @@ return EXPORTS;
       L.push(''); L.push(['Day', 'Receipts', 'Gross', 'Cash discount', 'Promotions', 'Net sales', 'Non-taxable', 'Tax', 'Total'].map(q).join(',')); days.forEach((g) => L.push([g.c1, g.c2, g.c3, g.c4, g.c5, g.c6, g.c7, g.c8, g.c9].map(q).join(',')));
       return L.join('\r\n');
     };
-    return { monthLabel, srcName: SRCN, tabKor: tabSt('kor'), tabPos: tabSt('pos'), tabBoth: tabSt('both'), goKor: () => this.setState({ src: 'kor' }), goPos: () => this.setState({ src: 'pos' }), goBoth: () => this.setState({ src: 'both' }), subtitle: SRCN + '. ' + G.fmtDay(a) + ' to ' + G.fmtDay(b) + (b === T ? ' (month so far)' : ''), cards, sumRows, groupTitle: 'Sales by commodity group', gh: hdr(['Group', 'Tax', 'Items sold', 'Retail', 'Cost', 'Tax collected']), groups,
+    return { kRows, monthLabel, srcName: SRCN, tabKor: tabSt('kor'), tabPos: tabSt('pos'), tabBoth: tabSt('both'), goKor: () => this.setState({ src: 'kor' }), goPos: () => this.setState({ src: 'pos' }), goBoth: () => this.setState({ src: 'both' }), subtitle: SRCN + '. ' + G.fmtDay(a) + ' to ' + G.fmtDay(b) + (b === T ? ' (month so far)' : ''), cards, sumRows, groupTitle: 'Sales by commodity group', gh: hdr(['Group', 'Tax', 'Items sold', 'Retail', 'Cost', 'Tax collected']), groups,
       tenderTitle: 'By how customers paid', th: hdr(['Paid by', 'Sales', 'Net sales', 'Tax', 'Total collected']), tenders, buyTitle: 'Purchases from distributors', bh: hdr(['Distributor', 'Invoices', 'Purchases']), buys,
       dayTitle: 'Day by day', dh: hdr(['Day', 'Receipts', 'Gross', 'Cash discount', 'Promotions', 'Net sales', 'Non-taxable', 'Tax', 'Total']), days,
       prev: () => { if (m > 0) this.setState({ m: m - 1 }); }, next: () => { if (m < 10) this.setState({ m: m + 1 }); }, doPrint: () => { try { window.print(); } catch (x) {} },
