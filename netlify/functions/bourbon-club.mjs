@@ -78,7 +78,7 @@ async function storeTools(b) {
     const stock = await store.get("stock-latest", { type: "json" });
     const bottles = [...new Set((stock?.items || []).filter(it => it.allocated && it.inStock).map(it => it.name))].sort((x, y) => x.localeCompare(y));
     const log = (await store.get("bourbon-club-extra-sent", { type: "json" })) || [];
-    return json({ bottles, count: Object.keys(list).length, log: log.slice(0, 5) });
+    return json({ bottles, count: Object.keys(list).length, log: log.slice(0, 5), email: cleanContent(await store.get("bourbon-club-email", { type: "json" })) });
   }
   if (b.action === "extraFind") {      // search every in-stock bottle on the site by name
     const stock = await store.get("stock-latest", { type: "json" });
@@ -93,13 +93,16 @@ async function storeTools(b) {
     if (b.to) {                        // send only to one address as a test
       const to = String(b.to).trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return json({ error: "Enter the email to send the test to." }, 400);
-      try { await sendTest(to, bottles, await store.get("bourbon-club-email", { type: "json" }), await storeInfo(store)); } catch (e) { return json({ error: e.message }, 502); }
+      const saved = (await store.get("bourbon-club-email", { type: "json" })) || {}, ov = b.content && typeof b.content === "object" ? b.content : {};
+      try { await sendTest(to, bottles, { ...saved, subject: ov.subject, heading: ov.heading, tagline: ov.tagline, top: ov.top }, await storeInfo(store)); } catch (e) { return json({ error: e.message }, 502); }
       return json({ ok: true, test: true });
     }
     const members = Object.entries(list);
     if (!members.length) return json({ error: "No members yet." }, 400);
     let sent = 0;
-    try { sent = await sendClub(members, bottles, await store.get("bourbon-club-email", { type: "json" }), await storeInfo(store)); } catch (e) { return json({ error: e.message }, 502); }
+    const saved = (await store.get("bourbon-club-email", { type: "json" })) || {}, ov = b.content && typeof b.content === "object" ? b.content : {};
+    const content = { ...saved, subject: ov.subject, heading: ov.heading, tagline: ov.tagline, top: ov.top };
+    try { sent = await sendClub(members, bottles, content, await storeInfo(store)); } catch (e) { return json({ error: e.message }, 502); }
     const log = (await store.get("bourbon-club-extra-sent", { type: "json" })) || [];
     log.unshift({ at: new Date().toISOString(), sent, bottles });
     await store.setJSON("bourbon-club-extra-sent", log.slice(0, 20));

@@ -121,7 +121,7 @@ function menuPhoto(f, key){
       if(b.action==="previewEmail"){ const x = Object.assign({},DEF,b.content), q = t=>String(t).replace(/</g,"&lt;").replace(/\n/g,"<br>");
         return ok({subject:x.subject,html:`<body style="margin:0;background:#F3EBE2;font-family:Arial"><div style="max-width:560px;margin:0 auto;padding:20px"><div style="background:#2B1B12;border-radius:14px;padding:22px;color:#E8D9CC"><h1 style="margin:0 0 6px;color:#F26B1D;font-size:28px">${q(x.heading)}</h1><p style="color:#fff;font-weight:bold">${q(x.tagline)}</p><p style="color:#fff">${q(x.top)}</p><ul style="color:#fff"><li>(Sample) Blanton's Single Barrel 750ml</li><li>(Sample) Weller Special Reserve 750ml</li></ul><p>${q(x.info)}</p><p style="color:#fff">${q(x.bottom)}</p></div></div></body>`}); }
       if(b.action==="test") return ok({ok:true,bottles:4});
-      if(b.action==="extraList") return ok({bottles:["Blanton's Single Barrel 750ml","Eagle Rare 10 Year 750ml","Weller Special Reserve 750ml"],count:c.members.length,log:[]});
+      if(b.action==="extraList") return ok({bottles:["Blanton's Single Barrel 750ml","Eagle Rare 10 Year 750ml","Weller Special Reserve 750ml"],count:c.members.length,log:[],email:Object.assign({},DEF,c.email)});
       if(b.action==="extraFind") return ok({names:["Pappy Van Winkle 15 Year 750ml","Pappy Van Winkle 12 Year 750ml"]});
       if(b.action==="extraSend") return ok(b.to?{ok:true,test:true}:{ok:true,sent:c.members.length,bottles:(b.bottles||[]).length});
       return ok({day:c.day==null?4:c.day,time:c.time||"17:00",email:Object.assign({},DEF,c.email),defaults:DEF,sending:c.sending,count:c.members.length,members:c.members,last:{date:"2026-11-05",sent:2,bottles:4},ready:true}); }

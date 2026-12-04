@@ -756,6 +756,11 @@
     <div class="card sp-card" id="club-one">
       <h3 class="grp" style="margin:0">Send a One-Time Email</h3>
       <p class="help">Same look as the weekly email, but only the bottles you pick. The weekly email is not changed.</p>
+      <label class="help" for="co-subject">Email Subject</label><input type="text" id="co-subject" maxlength="120">
+      <label class="help" for="co-heading">Big Heading</label><input type="text" id="co-heading" maxlength="80">
+      <label class="help" for="co-tagline">Line Under the Heading</label><input type="text" id="co-tagline" maxlength="160">
+      <label class="help" for="co-top">Note (Shows Above the Bottles)</label><textarea id="co-top" rows="3" maxlength="1000" style="width:100%;font:inherit;font-size:17px;padding:10px;border:2px solid #CFC6BE;border-radius:12px;box-sizing:border-box"></textarea>
+      <h3 class="grp" style="margin:12px 0 0">Bottles</h3>
       <div id="co-list" class="help">Loading...</div>
       <div style="display:flex;gap:8px;margin:8px 0"><input type="text" id="co-add" placeholder="Search Any Bottle in Stock" maxlength="120" aria-label="Search any bottle in stock" style="flex:1"><button class="btn ghost" type="button" id="co-addbtn" style="width:auto;margin:0">Search</button></div>
       <div id="co-found"></div>
@@ -1739,7 +1744,7 @@ $("#co-found").addEventListener("click", e=>{ const b = e.target.closest("button
   if(!coBottles.some(x=>x.name.toLowerCase()===name.toLowerCase())) coBottles.push({name,on:true,manual:true});
   box.innerHTML = ""; $("#co-add").value = ""; coRender(); });
 async function coLoad(){
-  try{ const j = await api("/api/bourbon-club",{action:"extraList"}); const keep = coBottles.filter(b=>b.manual); coBottles = j.bottles.map(n=>({name:n,on:false})).concat(keep); coRender(); }catch(err){ $("#co-list").textContent = err.message; }
+  try{ const j = await api("/api/bourbon-club",{action:"extraList"}); const keep = coBottles.filter(b=>b.manual); if(!$("#co-subject").dataset.set){ $("#co-subject").dataset.set = "1"; $("#co-subject").value = j.email.subject; $("#co-heading").value = j.email.heading; $("#co-tagline").value = j.email.tagline; $("#co-top").value = j.email.top; } coBottles = j.bottles.map(n=>({name:n,on:false})).concat(keep); coRender(); }catch(err){ $("#co-list").textContent = err.message; }
 }
 const coPicked = ()=>coBottles.filter(b=>b.on).map(b=>b.name);
 async function coGo(test){
@@ -1749,7 +1754,7 @@ async function coGo(test){
   if(test && !to){ msg.textContent = "Type your email in the Test box below first."; return; }
   if(!test && !(await askYes(`Send an email with ${bottles.length} bottle${bottles.length===1?"":"s"} to every Bourbon Club member right now? It cannot be taken back.`))) return;
   msg.textContent = "Sending...";
-  try{ const j = await api("/api/bourbon-club",{action:"extraSend", bottles, to}); msg.textContent = test ? "Test sent." : `Sent to ${j.sent} members.`; if(!test) toast("One-Time Email Sent"); }catch(err){ msg.textContent = err.message; }
+  try{ const j = await api("/api/bourbon-club",{action:"extraSend", bottles, to, content:{subject:$("#co-subject").value, heading:$("#co-heading").value, tagline:$("#co-tagline").value, top:$("#co-top").value}}); msg.textContent = test ? "Test sent." : `Sent to ${j.sent} members.`; if(!test) toast("One-Time Email Sent"); }catch(err){ msg.textContent = err.message; }
 }
 $("#co-send").onclick = ()=>coGo(false);
 $("#co-test").onclick = ()=>coGo(true);
