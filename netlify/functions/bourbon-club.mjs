@@ -80,6 +80,13 @@ async function storeTools(b) {
     const log = (await store.get("bourbon-club-extra-sent", { type: "json" })) || [];
     return json({ bottles, count: Object.keys(list).length, log: log.slice(0, 5) });
   }
+  if (b.action === "extraFind") {      // search every in-stock bottle on the site by name
+    const stock = await store.get("stock-latest", { type: "json" });
+    const words = String(b.q || "").toLowerCase().split(/\s+/).filter(Boolean);
+    if (!words.length) return json({ names: [] });
+    const names = [...new Set((stock?.items || []).filter(it => it.inStock && words.every(w => String(it.name || "").toLowerCase().includes(w))).map(it => it.name))].sort((x, y) => x.localeCompare(y)).slice(0, 12);
+    return json({ names });
+  }
   if (b.action === "extraSend") {      // one-time email with only the bottles picked (same look as the weekly one)
     const bottles = [...new Set((Array.isArray(b.bottles) ? b.bottles : []).map(x => String(x).replace(/[<>]/g, "").trim().slice(0, 120)).filter(Boolean))].slice(0, 40);
     if (!bottles.length) return json({ error: "Pick at least one bottle." }, 400);
