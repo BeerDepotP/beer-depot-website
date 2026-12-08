@@ -1085,6 +1085,7 @@ class Component extends DCLogic {
       if (!whole) warn.push(P[pid].name + ': ' + a.units + ' units does not divide into cases of ' + per + '. Check the quantity.');
       const cs = whole ? Math.round(cases) : (cases < 0 ? Math.min(-1, Math.round(cases)) : Math.max(1, Math.round(cases))); return { pid, cases: cs, caseCost: cs !== 0 ? Math.round(a.total * 100 / cs) : 0, free: a.free }; });
     lines.forEach((l) => { const pr = P[l.pid], old = s.products[l.pid] || pr, was = Math.round((old.cost || 0) * (old.per || 1)); if (l.cases > 0 && !pr.pending && was > 0 && Math.abs(was - l.caseCost) >= 1) { const pct = Math.round((l.caseCost - was) * 100 / was), was$ = '$' + (was / 100).toFixed(2), now$ = '$' + (l.caseCost / 100).toFixed(2), big = Math.abs(pct) >= 15, txt = pr.name + ': cost ' + was$ + ' \u2192 ' + now$ + ' (' + (pct > 0 ? '+' : '') + pct + '%)'; this._noteP = this._noteP || {}; this._noteP[txt] = l.pid; if (big) warn.push(txt); else out.push(txt); } if (!frito && l.cases > 0 && !pr.pending && (pr.retail || 0) > 0) { const unitC = l.caseCost / (pr.per || 1), mg = (pr.retail - unitC) / pr.retail; if (mg < 0.2) { const txt = pr.name + ': margin only ' + Math.round(mg * 100) + '%'; this._noteP = this._noteP || {}; this._noteP[txt] = l.pid; warn.push(txt); } } });
+    const costNotes = []; if (!frito) lines.forEach((l) => { const pr = P[l.pid], old = s.products[l.pid] || pr, was = Math.round((old.cost || 0) * (old.per || 1)); if (l.cases > 0 && !pr.pending && was > 0 && Math.abs(was - l.caseCost) >= 1) { const tag = 'PRICE CHANGE ' + pr.name + ':'; if (!(more && String(s.comment || '').indexOf(tag) >= 0)) costNotes.push(tag + ' $' + (was / 100).toFixed(2) + ' -> $' + (l.caseCost / 100).toFixed(2) + ' a case'); } });
     const rets = retLeft, retTot = rets.reduce((t, x) => t + Number(x.amount), 0), retNote = rets.length ? 'RETURNS: ' + rets.map((x) => (x.units ? x.units + ' ' : '') + String(x.description || x.itemCode || 'item').trim() + ' -$' + Number(x.amount).toFixed(2)).join('; ') : '';
     if (retDone.length) out.push('RETURNED, taken out of stock as negative lines: ' + retDone.join('; '));
     if (retNote) warn.push(retNote + '. These could not be matched to a product, so the credit is shown as a negative External cost. Take the returned units out of stock yourself.');
@@ -1093,7 +1094,7 @@ class Component extends DCLogic {
     const msg = want && Math.abs(shown - want) > Math.max(50, want * 0.01) ? 'The lines plus delivery add up to $' + (shown / 100).toFixed(2) + ' but the invoice total is $' + (want / 100).toFixed(2) + '. Compare against the paper before booking.' : (want ? 'Totals match the invoice: $' + (want / 100).toFixed(2) + '.' : 'This page does not show an invoice total, so totals were not checked. Add the other pages, then check the total.');
     if (d.notes) warn.push('Note from the reader: ' + d.notes);
     const dt = d.invoiceDate ? new Date(d.invoiceDate + 'T12:00:00') : null;
-    this.setState({ products: P, lines, inv: d.invoiceNumber ? String(d.invoiceNumber) : s.inv, dist, ext: fee ? fee.toFixed(2) : (more ? s.ext : ''), comment: [more ? s.comment : '', retNote].filter(Boolean).join(' | '), dt: !more && dt && !isNaN(dt) ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : s.dt, view: 'receive',
+    this.setState({ products: P, lines, inv: d.invoiceNumber ? String(d.invoiceNumber) : s.inv, dist, ext: fee ? fee.toFixed(2) : (more ? s.ext : ''), comment: [more ? s.comment : '', retNote].concat(costNotes).filter(Boolean).join(' | '), dt: !more && dt && !isNaN(dt) ? dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : s.dt, view: 'receive',
       phSeen: newSeen, phWant: want || (more ? s.phWant : 0) || 0, phReview: (more ? (s.phReview || []) : []).concat(warn.map((t) => String(t).slice(0, 200)), want && Math.abs(shown - want) > Math.max(50, want * 0.01) ? [msg] : []).slice(0, 12), phBusy: false, phMsg: (dupes ? dupes + ' lines were already on this receipt from an earlier read and were skipped. ' : '') + lines.length + '/' + Math.max(lines.length, (d.lines || []).length) + ' items added \u00B7 ' + lines.reduce((t, l) => t + Math.max(0, l.cases), 0) + ' cases. ' + msg, phWarn: !!(warn.length || (want && Math.abs(shown - want) > Math.max(50, want * 0.01)) || (more && (s.phReview || []).length > 0)), phLines: (more && s.phLines && this._batchOn ? s.phLines : []).concat(out, warn.map((t) => ({ text: t }))).slice(0, 40).map((t) => (typeof t === 'string' ? { text: t } : t)) });
     return true;
   }
@@ -1161,7 +1162,9 @@ class Component extends DCLogic {
         const v = String(e.target.value); const patch = fn(v);
         if (!patch) { this.setState({ txt: raw(k, e) }); return; }
         const lines = s.lines.map((x, n) => (n === i ? Object.assign({}, x, patch) : x));
-        const txt = dropTxt('r' + i + ':'); txt['r' + i + ':' + k] = v; this.setState({ lines, txt });
+        const txt = dropTxt('r' + i + ':'); txt['r' + i + ':' + k] = v; const st = { lines, txt };
+        if (patch.caseCost != null && !pr.pending) st.comment = costNote(s.comment, pr.name, Math.round((pr.cost || 0) * (pr.per || 1)), patch.caseCost, /frito/i.test(s.dist || ''));
+        this.setState(st);
       };
       const setProdField = (k, fn) => (e) => {
         const v = String(e.target.value); const patch = fn(v);
@@ -1210,6 +1213,7 @@ class Component extends DCLogic {
 
     const mkPending = (upc) => ({ upc, upcs: [{ code: upc, label: 'Main', price: 0, units: 1 }], promos: [], info: '', name: upc ? 'NEW PRODUCT ' + upc : 'NEW PRODUCT', note: 'New product', per: 1, retail: 0, dist: s.dist, cost: 0, stock: 0, group: 'Other', supNo: '', taxable: true, active: true, autoOff: false, activatedOn: '', lastSold: '', last: 'New product from a stock receipt', perSaved: false, retailSaved: false, nameSaved: false, pending: true });
     const newOnReceipt = (upc) => { const nid = 'n' + Date.now() + '-' + allKeys.length; const products = Object.assign({}, s.products); products[nid] = mkPending(upc); return { nid, products, lines: s.lines.concat({ pid: nid, cases: 1, caseCost: 0, free: 0 }) }; };
+    const costNote = (comment, name, was, now, frito) => { const tag = 'PRICE CHANGE ' + name + ':'; const parts = String(comment || '').split(' | ').filter((x) => x && x.indexOf(tag) !== 0); if (!frito && was > 0 && now > 0 && Math.abs(was - now) >= 1) parts.push(tag + ' $' + (was / 100).toFixed(2) + ' -> $' + (now / 100).toFixed(2) + ' a case'); return parts.join(' | '); };
     const cleanOrphans = (prods, lines, invs) => { const keep = {}; lines.forEach((l) => { keep[l.pid] = 1; }); invs.forEach((v) => { if (v.status === 'saved') v.lines.forEach((l) => { keep[l.pid] = 1; }); }); const o2 = {}; Object.keys(prods).forEach((k) => { if (!prods[k].pending || keep[k]) o2[k] = prods[k]; }); return o2; };
     const addLine = (pid, cases, cost, free) => {
       const lines = s.lines.slice();
