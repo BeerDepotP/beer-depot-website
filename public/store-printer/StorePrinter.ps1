@@ -105,16 +105,16 @@ function Draw-Scan($g, $t, $w, $h) {
   $x = 8 * $K; $inner = $W - 16 * $K
   $name = [string]$t.name; if ($t.label) { $name = $name + '  ' + $t.label }
   $sf = New-Object System.Drawing.StringFormat
-  $size = 7 * $K; $nameH = 22 * $K
+  $size = 7 * $K; $nameH = 16 * $K
   $fn = New-Object System.Drawing.Font('Arial', $size, $bold, $pt)
   while ($size -gt 3.5 -and $g.MeasureString($name, $fn, [int]$inner, $sf).Height -gt $nameH) { $fn.Dispose(); $size = $size - 0.25; $fn = New-Object System.Drawing.Font('Arial', $size, $bold, $pt) }
-  $g.DrawString($name, $fn, $black, (New-Object System.Drawing.RectangleF($x, (3 * $K), $inner, $nameH)), $sf)
+  $g.DrawString($name, $fn, $black, (New-Object System.Drawing.RectangleF($x, (12 * $K), $inner, $nameH)), $sf)
   $fp = New-Object System.Drawing.Font('Arial', (8 * $K), $bold, $pt)
-  $g.DrawString([string]$t.cash, $fp, $black, $x, (26 * $K))
+  $g.DrawString([string]$t.cash, $fp, $black, $x, (30 * $K))
   $bits = ''; if ($t.code) { $bits = Bar-Bits ([string]$t.code) }
   $fs = New-Object System.Drawing.Font('Arial', (7 * $K), [System.Drawing.FontStyle]::Regular, $pt)
   if ($bits) {
-    $q = 10; $n = $bits.Length + 2 * $q; $mw = $inner / $n; $top = 40 * $K; $bh = 62 * $K; $i = 0
+    $q = 10; $n = $bits.Length + 2 * $q; $mw = $inner / $n; $top = 44 * $K; $bh = 58 * $K; $i = 0
     while ($i -lt $bits.Length) {
       if ($bits[$i] -eq '1') { $j = $i; while ($j -lt $bits.Length -and $bits[$j] -eq '1') { $j++ }
         $g.FillRectangle($black, [single]($x + ($q + $i) * $mw), [single]$top, [single](($j - $i) * $mw), [single]$bh); $i = $j } else { $i++ }
@@ -138,28 +138,28 @@ function Draw-Tag($g, $t, $w, $h) {
   $x = 8 * $K; $inner = $W - 16 * $K
   $name = [string]$t.name; if ($t.label) { $name = $name + '  ' + $t.label }
   $sf = New-Object System.Drawing.StringFormat
-  $nameW = $inner - 60 * $K; $nameH = 28 * $K; $size = 9.5 * $K
+  $nameW = $inner - 60 * $K; $nameH = 24 * $K; $size = 9.5 * $K
   $fn = New-Object System.Drawing.Font('Arial', $size, $bold, $pt)
   while ($size -gt 4 -and $g.MeasureString($name, $fn, [int]$nameW, $sf).Height -gt $nameH) { $fn.Dispose(); $size = $size - 0.25; $fn = New-Object System.Drawing.Font('Arial', $size, $bold, $pt) }
-  $g.DrawString($name, $fn, $black, (New-Object System.Drawing.RectangleF($x, (4 * $K), $nameW, $nameH)), $sf)
+  $g.DrawString($name, $fn, $black, (New-Object System.Drawing.RectangleF($x, (16 * $K), $nameW, $nameH)), $sf)
   $lg = Get-Logo
-  if ($lg) { $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic; $g.DrawImage($lg, [single]($W - 18 * $K - 46 * $K), [single](4 * $K), [single](46 * $K), [single](46 * $K * $lg.Height / $lg.Width)) }
-  $fc = New-Object System.Drawing.Font('Arial', (30 * $K), $bold, $pt)
-  $g.DrawString([string]$t.cash, $fc, $black, $x, (32 * $K))
+  if ($lg) { $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic; $g.DrawImage($lg, [single]($W - 18 * $K - 46 * $K), [single](16 * $K), [single](46 * $K), [single](46 * $K * $lg.Height / $lg.Width)) }
+  $fc = New-Object System.Drawing.Font('Arial', (26 * $K), $bold, $pt)
+  $g.DrawString([string]$t.cash, $fc, $black, $x, (40 * $K))
   $fr = New-Object System.Drawing.Font('Arial', (9 * $K), $bold, $pt)
-  if ($t.credit) { $g.DrawString(('Credit ' + [string]$t.credit), $fr, $black, $x, (78 * $K)) }
-  if ($t.dist) { $fd = New-Object System.Drawing.Font('Arial', (7 * $K), $bold, $pt); $g.DrawString([string]$t.dist, $fd, $black, ($W - 18 * $K - $g.MeasureString([string]$t.dist, $fd).Width), (82 * $K)); $fd.Dispose() }
+  if ($t.credit) { $g.DrawString(('Credit ' + [string]$t.credit), $fr, $black, $x, (81 * $K)) }
+  if ($t.dist) { $fd = New-Object System.Drawing.Font('Arial', (7 * $K), $bold, $pt); $g.DrawString([string]$t.dist, $fd, $black, ($W - 18 * $K - $g.MeasureString([string]$t.dist, $fd).Width), (85 * $K)); $fd.Dispose() }
   $bits = ''; if ($t.bar -and $t.code) { $bits = Bar-Bits ([string]$t.code) }
   $fs = New-Object System.Drawing.Font('Arial', (6.5 * $K), [System.Drawing.FontStyle]::Regular, $pt)
   if ($bits) {
-    $q = 10; $n = $bits.Length + 2 * $q; $mw = $inner / $n; $top = 92 * $K; $bh = 18 * $K; $i = 0
+    $q = 10; $n = $bits.Length + 2 * $q; $mw = $inner / $n; $top = 96 * $K; $bh = 13 * $K; $i = 0
     while ($i -lt $bits.Length) {
       if ($bits[$i] -eq '1') { $j = $i; while ($j -lt $bits.Length -and $bits[$j] -eq '1') { $j++ }
         $g.FillRectangle($black, [single]($x + ($q + $i) * $mw), [single]$top, [single](($j - $i) * $mw), [single]$bh); $i = $j } else { $i++ }
     }
-    $g.DrawString([string]$t.code, $fs, $black, $x, (111 * $K))
+    $g.DrawString([string]$t.code, $fs, $black, $x, (110 * $K))
   } elseif ($t.code) {
-    $g.DrawString([string]$t.code, $fs, $black, $x, (100 * $K))
+    $g.DrawString([string]$t.code, $fs, $black, $x, (104 * $K))
   }
   $fn.Dispose(); $fc.Dispose(); $fr.Dispose(); $fs.Dispose(); $sf.Dispose()
 }
