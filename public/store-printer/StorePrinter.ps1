@@ -146,9 +146,9 @@ function Draw-Tag($g, $t, $w, $h) {
   if ($lg) { $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic; $g.DrawImage($lg, [single]($W - 18 * $K - 46 * $K), [single](28 * $K), [single](46 * $K), [single](46 * $K * $lg.Height / $lg.Width)) }
   $fc = New-Object System.Drawing.Font('Arial', (22 * $K), $bold, $pt)
   $g.DrawString([string]$t.cash, $fc, $black, $x, (50 * $K))
-  $fr = New-Object System.Drawing.Font('Arial', (9 * $K), $bold, $pt)
-  if ($t.credit) { $g.DrawString(('Credit ' + [string]$t.credit), $fr, $black, $x, (84 * $K)) }
-  if ($t.dist) { $fd = New-Object System.Drawing.Font('Arial', (7 * $K), $bold, $pt); $g.DrawString([string]$t.dist, $fd, $black, ($W - 18 * $K - $g.MeasureString([string]$t.dist, $fd).Width), (82 * $K)); $fd.Dispose() }
+  $fr = New-Object System.Drawing.Font('Arial', (8 * $K), $bold, $pt)
+  if ($t.credit) { $g.DrawString(('Credit ' + [string]$t.credit), $fr, $black, $x, (77 * $K)) }
+  if ($t.dist) { $fd = New-Object System.Drawing.Font('Arial', (7 * $K), $bold, $pt); $g.DrawString([string]$t.dist, $fd, $black, ($W - 18 * $K - $g.MeasureString([string]$t.dist, $fd).Width), (79 * $K)); $fd.Dispose() }
   $bits = ''; if ($t.bar -and $t.code) { $bits = Bar-Bits ([string]$t.code) }
   $fs = New-Object System.Drawing.Font('Arial', (6.5 * $K), [System.Drawing.FontStyle]::Regular, $pt)
   if ($bits) {
