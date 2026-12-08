@@ -297,16 +297,17 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 </div>
 <sc-if value="{{ pgOn }}" hint-placeholder-val="{{ false }}">
 <div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
-<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><div style="font-size: 15px; font-weight: 800">{{ pgTitle }}</div><div style="font-size: 13px; color: #4A453A">Lowest margin first. Type a new retail price; it saves as you type.</div><button onClick="{{ pgResort }}" style="min-height: 40px; padding: 0 14px; font-size: 14px; font-weight: 700; border: 1px solid #DED8C8; border-radius: 8px; background: #EFE7D6; color: #1D1B16">Sort Again</button></div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><div style="font-size: 15px; font-weight: 800">{{ pgTitle }}</div><div style="font-size: 13px; color: #4A453A">Lowest margin first. Type a new retail price; it saves as you type.</div><button onClick="{{ pgTagChanged }}" style="min-height: 40px; padding: 0 14px; font-size: 14px; font-weight: 700; border: 0; border-radius: 8px; background: #1F7A3F; color: #FFFFFF">{{ pgTagChangedText }}</button><button onClick="{{ pgGoTags }}" style="min-height: 40px; padding: 0 14px; font-size: 14px; font-weight: 700; border: 0; border-radius: 8px; background: #2A2118; color: #FFFFFF">{{ pgGoTagsText }}</button><button onClick="{{ pgResort }}" style="min-height: 40px; padding: 0 14px; font-size: 14px; font-weight: 700; border: 1px solid #DED8C8; border-radius: 8px; background: #EFE7D6; color: #1D1B16">Sort Again</button></div>
 <div style="overflow-x: auto"><div style="min-width: 640px">
-<div style="display: grid; grid-template-columns: minmax(0,3fr) .9fr .9fr 1fr .9fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid #DED8C8; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6B6558; font-weight: 600"><div>Product</div><div style="text-align: right">Cost</div><div style="text-align: right">New Retail</div><div style="text-align: right">Margin</div><div style="text-align: right">Markup</div></div>
+<div style="display: grid; grid-template-columns: minmax(0,3fr) .9fr .9fr 1fr .9fr 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid #DED8C8; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6B6558; font-weight: 600"><div>Product</div><div style="text-align: right">Cost</div><div style="text-align: right">New Retail</div><div style="text-align: right">Margin</div><div style="text-align: right">Markup</div><div style="text-align: right">Price Tag</div></div>
 <sc-for list="{{ pgRows }}" as="r" hint-placeholder-count="6">
-<div style="display: grid; grid-template-columns: minmax(0,3fr) .9fr .9fr 1fr .9fr; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #EDE7D8">
+<div style="display: grid; grid-template-columns: minmax(0,3fr) .9fr .9fr 1fr .9fr 1fr; gap: 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid #EDE7D8">
 <button onClick="{{ r.open }}" style="text-align: left; border: 0; background: transparent; font: inherit; font-size: 15px; font-weight: 700; color: #1D1B16; padding: 0; overflow-wrap: anywhere; cursor: pointer">{{ r.name }}<div style="font-size: 12px; font-weight: 400; color: #6B6558">{{ r.sub }}</div></button>
 <div style="text-align: right; font-size: 15px">{{ r.cost }}</div>
 <input type="text" inputmode="decimal" autocomplete="off" value="{{ r.retailT }}" onInput="{{ r.onRetail }}" style="{{ r.inStyle }}">
 <div style="text-align: right; font-weight: 800; {{ r.marginStyle }}">{{ r.margin }}</div>
 <div style="text-align: right; font-size: 14px; color: #4A453A">{{ r.markup }}</div>
+<button onClick="{{ r.addTag }}" style="{{ r.tagStyle }}">{{ r.tagText }}</button>
 </div>
 </sc-for>
 </div></div>
@@ -1311,11 +1312,17 @@ class Component extends DCLogic {
     const pgOpts = Object.keys(pgCount).sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1).map((g) => ({ v: g, t: g + ' (' + pgCount[g] + ')' }));
     const pgSort = (g) => pids.filter((k) => s.products[k].active !== false && (s.products[k].group || 'Other') === g).sort((a, b) => marginOf(s.products[a]) - marginOf(s.products[b]));
     const pgOrder = pgSel ? ((s.pgOrder && s.pgOrder.g === pgSel) ? s.pgOrder.l.filter((k) => s.products[k]) : pgSort(pgSel)) : [];
+    const pgQ = {}; (s.tQueue || []).forEach((q) => { if (q && q.pid) pgQ[q.pid] = 1; });
+    const pgAdd = (list) => { const q = (s.tQueue || []).filter((x) => x.c || (s.products[x.pid] && s.products[x.pid].upcs[x.idx])); list.forEach((pid) => { if (q.some((x) => x.pid === pid && !x.c)) return; q.unshift({ pid, idx: 0, copies: '1' }); }); return q; };
+    const pgChanged = Object.keys(s.pgOrig || {}).filter((k) => s.products[k] && s.products[k].retail !== s.pgOrig[k] && (s.products[k].group || 'Other') === pgSel);
+    const pgNewTags = pgChanged.filter((k) => !pgQ[k]);
     const pgRows = pgOrder.slice(0, 600).map((pid) => {
       const pr = s.products[pid], m = marginOf(pr), mk = pr.cost > 0 ? (pr.retail - pr.cost) / pr.cost * 100 : 0, tk = 'pg:' + pid;
       return { name: pr.name, sub: (pr.dist || '') + ' \u00B7 ' + pr.stock + ' on hand', cost: $(pr.cost), retailT: s.txt[tk] != null ? s.txt[tk] : d2(pr.retail), margin: r1(m) + '%', markup: pr.cost > 0 ? r1(mk) + '%' : '', marginStyle: 'color: ' + (m >= min ? '#14572D' : '#B3261E'),
         inStyle: 'font: inherit; font-size: 15px; font-weight: 800; padding: 6px 8px; border: 2px solid ' + (m >= min ? '#14572D' : '#B3261E') + '; border-radius: 8px; min-height: 40px; box-sizing: border-box; width: 100%; text-align: right; background: #FFFFFF; color: #1D1B16',
-        onRetail: (e) => { const v = String(e.target.value), c = toC(v), txt = Object.assign({}, s.txt, { [tk]: v }); if (c == null) { this.setState({ txt }); return; } this.setState({ products: setProd(pid, { retail: c, retailSaved: true }), txt, pgOrder: { g: pgSel, l: pgOrder } }); },
+        onRetail: (e) => { const v = String(e.target.value), c = toC(v), txt = Object.assign({}, s.txt, { [tk]: v }); if (c == null) { this.setState({ txt }); return; } const po = Object.assign({}, s.pgOrig); if (po[pid] == null) po[pid] = pr.retail; this.setState({ products: setProd(pid, { retail: c, retailSaved: true }), txt, pgOrder: { g: pgSel, l: pgOrder }, pgOrig: po }); },
+        tagText: pgQ[pid] ? 'Tag added' : 'Add Tag', tagStyle: 'min-height: 40px; padding: 0 8px; font-size: 14px; font-weight: 700; border-radius: 8px; border: ' + (pgQ[pid] ? '2px solid #1F7A3F; background: #DFF3E5; color: #0F4524' : '1px solid #DED8C8; background: #FFFFFF; color: #1D1B16'),
+        addTag: () => this.setState({ tQueue: pgAdd([pid]) }),
         open: () => this.setState({ prodSel: pid, dTab: 'details', txt: {} }) };
     });
     const sel = s.prodSel && s.products[s.prodSel] ? s.prodSel : null;
@@ -1959,6 +1966,8 @@ class Component extends DCLogic {
       pgVal: pgSel, pgOpts, pgOn: !!pgSel && !s.prodQ.trim(), pgOff: !(pgSel && !s.prodQ.trim()), pgRows, pgTitle: pgSel ? pgSel + ' \u00B7 ' + pgOrder.length + ' products' : '',
       onPg: (e) => { const g = String(e.target.value); this.setState({ pgGroup: g, pgOrder: null, txt: {} }); },
       pgResort: () => this.setState({ pgOrder: null, txt: {} }),
+      pgTagChangedText: pgNewTags.length ? 'Add Tags for ' + pgNewTags.length + ' Changed Price' + (pgNewTags.length === 1 ? '' : 's') : 'No New Price Changes', pgTagChanged: () => { if (pgNewTags.length) this.setState({ tQueue: pgAdd(pgNewTags) }); },
+      pgGoTagsText: 'Go to Price Tags (' + (s.tQueue || []).length + ')', pgGoTags: () => this.setState({ view: 'tags', tQ: '', prodSel: null, txt: {} }),
       prodQ: s.prodQ, onProdQ: (e) => this.setState({ prodQ: String(e.target.value) }),
       prodCountText: (prodList.length > prodShown.length ? 'Showing ' + prodShown.length + ' of ' + prodList.length + (pq ? ' matches. Type more to narrow.' : ' products. Search to find the rest.') : prodList.length + (prodList.length === 1 ? ' product' : ' products') + (pq ? ' match' : '')), noProducts: prodList.length === 0, prodRows,
       listMode: !sel, detailMode: !!sel,
