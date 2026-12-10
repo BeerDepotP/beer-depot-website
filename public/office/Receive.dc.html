@@ -413,6 +413,15 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 </sc-if>
 
 <sc-if value="{{ inPromos }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 16px; font-weight: 800">Sales history</div>
+<div style="font-size: 13px; color: #4A453A">{{ saleNote }}</div>
+<div style="max-height: 360px; overflow-y: auto; display: flex; flex-direction: column">
+<sc-for list="{{ saleRows }}" as="x" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: 1.6fr .5fr 1fr 1fr; gap: 8px; padding: 7px 0; border-top: 1px solid #EEE9DA; font-size: 14px"><span>{{ x.when }}</span><span>{{ x.qty }}</span><span>{{ x.each }}</span><span style="font-weight: 700">{{ x.total }}</span></div></sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ inPromos }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 14px">
 <div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
 <div style="font-size: 16px; font-weight: 800">Promotions for this product</div>
@@ -1367,6 +1376,13 @@ class Component extends DCLogic {
     const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     const fmtD = (iso) => { const p2 = String(iso).split('-'); return p2.length === 3 ? MONTHS[+p2[1] - 1] + ' ' + (+p2[2]) + (+p2[0] !== +TODAY.slice(0, 4) ? ', ' + p2[0] : '') : iso; };
     const datesOf = (m) => (m.start || m.end ? (m.start ? fmtD(m.start) : 'Now') + ' to ' + (m.end ? fmtD(m.end) : 'no end date') : (m.note || 'No dates'));
+    const saleRows = []; let saleNote = '';
+    if (sel && typeof window !== 'undefined' && window.BD && window.BD.keys) {
+      const all = []; window.BD.keys().filter((k) => k.indexOf('sales:') === 0).forEach((k) => { (window.BD.get(k, []) || []).forEach((e) => { if (!e || !e.at || e.voided) return; (e.lines || []).forEach((l) => { if (l && l.pid === sel) all.push({ at: e.at, qty: l.qty || 1, cents: l.cents != null ? l.cents : (l.cashEx || 0) }); }); }); });
+      all.sort((a, b) => (a.at < b.at ? 1 : -1));
+      all.slice(0, 200).forEach((x) => { const d = new Date(x.at); const t = MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() + ' ' + ((d.getHours() % 12) || 12) + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes() + (d.getHours() < 12 ? ' AM' : ' PM'); saleRows.push({ when: t, qty: 'x' + x.qty, each: $(x.qty ? Math.round(x.cents / x.qty) : x.cents) + ' each', total: $(x.cents) }); });
+      saleNote = all.length ? (all.length + ' sold' + (all.length > 200 ? ' (showing the newest 200)' : '') + '. Newest first.') : 'No sales found for this product yet.';
+    }
     const promoRows = dp ? s.promotions.map((m) => {
       const on = dp.promos.indexOf(m.id) >= 0;
       return { name: m.name, terms: m.terms, dates: datesOf(m),
@@ -1994,7 +2010,7 @@ class Component extends DCLogic {
       tabDetails: () => this.setState({ dTab: 'details', txt: {} }), tabUpcs: () => this.setState({ dTab: 'upcs', txt: {} }), tabPromos: () => this.setState({ dTab: 'promos', txt: {} }),
       tabDetailsStyle: dTabStyle(tab === 'details'), tabUpcsStyle: dTabStyle(tab === 'upcs'), tabPromosStyle: dTabStyle(tab === 'promos'),
       inDetails: true, inUpcs: true, inPromos: true, /* one page: Details, UPCs and Promotions are all shown together */
-      upcCount: dp ? dp.upcs.length : 0, promoCount: dp ? dp.promos.length : 0, upcRows, promoRows,
+      upcCount: dp ? dp.upcs.length : 0, promoCount: dp ? dp.promos.length : 0, upcRows, promoRows, saleRows, saleNote,
       upcCountText: (dp ? dp.upcs.length : 0) + ' of ' + MAXU + ' UPCs used.',
       addUpcStyle: 'min-height: 44px; padding: 0 18px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; color: #FFFFFF; background: ' + (dp && dp.upcs.length >= MAXU ? '#9A958A' : '#1F7A3F'),
       addUpc: () => { if (!dp || dp.upcs.length >= MAXU) return; this.setState({ products: setUpcs(dp.upcs.concat({ code: '', label: '', price: 0, units: 1 })), txt: {} }); },
