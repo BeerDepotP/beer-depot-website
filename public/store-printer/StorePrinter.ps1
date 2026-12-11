@@ -93,6 +93,28 @@ function Start-Hidden {
   Start-Process wscript.exe -ArgumentList ('//B //Nologo "' + $vbs + '"') -WindowStyle Hidden
 }
 
+# ---------- draw bars on the printer's own dots (every bar a whole number of dots, so scanners can read it) ----------
+function Draw-Bars($g, $bits, $x, $inner, $top, $bh) {
+  $black = [System.Drawing.Brushes]::Black
+  $dpi = [double]$g.DpiX; if ($dpi -lt 100 -or $dpi -gt 1300) { $dpi = 203 }
+  $u = 100 / $dpi                                  # one printer dot, in drawing units
+  $q = 10; $n = $bits.Length + 2 * $q
+  $mdots = [Math]::Floor(($inner / $u) / $n); if ($mdots -lt 2) { $mdots = 2 }
+  $mw = $mdots * $u
+  $used = $bits.Length * $mw
+  $x0 = [Math]::Round((($x + ($inner - $used) / 2) / $u)) * $u
+  $topS = [Math]::Round($top / $u) * $u; $bhS = [Math]::Round($bh / $u) * $u
+  $old = $g.SmoothingMode; $oldP = $g.PixelOffsetMode
+  $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::None
+  $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
+  $i = 0
+  while ($i -lt $bits.Length) {
+    if ($bits[$i] -eq '1') { $j = $i; while ($j -lt $bits.Length -and $bits[$j] -eq '1') { $j++ }
+      $g.FillRectangle($black, [single]($x0 + $i * $mw), [single]$topS, [single](($j - $i) * $mw), [single]$bhS); $i = $j } else { $i++ }
+  }
+  $g.SmoothingMode = $old; $g.PixelOffsetMode = $oldP
+}
+
 # ---------- one tag ----------
 function Draw-Scan($g, $t, $w, $h) {
   $K = [Math]::Min($w / 2.25, $h / 1.25)
@@ -114,11 +136,7 @@ function Draw-Scan($g, $t, $w, $h) {
   $bits = ''; if ($t.code) { $bits = Bar-Bits ([string]$t.code) }
   $fs = New-Object System.Drawing.Font('Arial', (7 * $K), [System.Drawing.FontStyle]::Regular, $pt)
   if ($bits) {
-    $q = 10; $n = $bits.Length + 2 * $q; $mw = $inner / $n; $top = 44 * $K; $bh = 58 * $K; $i = 0
-    while ($i -lt $bits.Length) {
-      if ($bits[$i] -eq '1') { $j = $i; while ($j -lt $bits.Length -and $bits[$j] -eq '1') { $j++ }
-        $g.FillRectangle($black, [single]($x + ($q + $i) * $mw), [single]$top, [single](($j - $i) * $mw), [single]$bh); $i = $j } else { $i++ }
-    }
+    Draw-Bars $g $bits $x $inner (44 * $K) (58 * $K)
     $g.DrawString([string]$t.code, $fs, $black, $x, (105 * $K))
   } else {
     $g.DrawString('NO BARCODE', $fp, $black, $x, (60 * $K))
@@ -152,11 +170,7 @@ function Draw-Tag($g, $t, $w, $h) {
   $bits = ''; if ($t.bar -and $t.code) { $bits = Bar-Bits ([string]$t.code) }
   $fs = New-Object System.Drawing.Font('Arial', (6.5 * $K), [System.Drawing.FontStyle]::Regular, $pt)
   if ($bits) {
-    $q = 10; $n = $bits.Length + 2 * $q; $mw = $inner / $n; $top = 96 * $K; $bh = 13 * $K; $i = 0
-    while ($i -lt $bits.Length) {
-      if ($bits[$i] -eq '1') { $j = $i; while ($j -lt $bits.Length -and $bits[$j] -eq '1') { $j++ }
-        $g.FillRectangle($black, [single]($x + ($q + $i) * $mw), [single]$top, [single](($j - $i) * $mw), [single]$bh); $i = $j } else { $i++ }
-    }
+    Draw-Bars $g $bits $x $inner (96 * $K) (13 * $K)
     $g.DrawString([string]$t.code, $fs, $black, $x, (110 * $K))
   } elseif ($t.code) {
     $g.DrawString([string]$t.code, $fs, $black, $x, (104 * $K))
