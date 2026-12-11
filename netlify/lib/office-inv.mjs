@@ -5,7 +5,7 @@
 // in <user data>/anthropic-key.txt, and is never part of backups or sent anywhere except to Anthropic's API.
 
 const PROMPT = `You read photos of paper distributor invoices for a beer, wine and liquor store. Return ONLY one JSON object, no other text:
-{"supplier":"","invoiceNumber":"","invoiceDate":"YYYY-MM-DD","deliveryFee":0,"invoiceTotal":0,"lines":[{"itemCode":"","upc":"","description":"","cases":0,"unitsPerCase":0,"freeUnits":0,"lineTotal":0,"stdName":""}],"notes":""}
+{"supplier":"","invoiceNumber":"","invoiceDate":"YYYY-MM-DD","deliveryFee":0,"invoiceTotal":0,"rowsPrinted":0,"lines":[{"itemCode":"","upc":"","description":"","cases":0,"unitsPerCase":0,"freeUnits":0,"lineTotal":0,"stdName":""}],"notes":""}
 Rules:
 - One entry per product line, in the order printed. Copy numbers exactly; use 0 or "" when something is not printed. Never guess a UPC or item code.
 - cases = quantity received (the cases shipped column). unitsPerCase = sellable packs in one case (a case of 4 six-packs is 4; a case of 24 cans sold singly is 24). If it is not printed, estimate from the description and say so in notes.
@@ -20,6 +20,7 @@ Rules:
 - Barcodes printed with one digit on each side: the UPC is the left digit + the number printed below the bars + the right digit. Only fill upc when you can read all of it.
 - For items that are not beer, wine or liquor (snacks, candy, tobacco, nicotine, frozen food) stdName is just the printed name in ALL CAPS with the size, with no CAN or BOTTLE. Drop vintage years from wine names (BONTERRA CABERNET SAUVIGNON 750ML BOTTLE). PET means a plastic bottle: BOTTLE.
 - Some invoices have several pages and each photo is one page. Fill invoiceTotal only if this page prints the total; otherwise 0.
+- rowsPrinted = how many product rows are printed on this page (include rows with quantity 0). Read every row; never change a row to make totals match.
 - invoiceTotal = the grand total printed on the invoice. If any part of the photo is cut off or unreadable, say which part in notes.`;
 
 export function makeInvoice(o) {
@@ -46,9 +47,15 @@ export function makeInvoice(o) {
       if (!b64 || b64.length > 7 * 1024 * 1024) throw new Error('That photo is too large. Try a smaller photo.');
       let d, firstErr = null;
       try { d = await call(cheap, b64, mediaType || 'image/jpeg', extra); } catch (e) { if (e.status === 401 || e.status === 429) throw e; firstErr = e; }
-      if (d && ok(d)) { d.checked = true; d.escalated = false; return d; }
+      // Always read twice (cheap + strong model). If every row agrees, it is verified. If not, take the strong read and re-read once more; majority wins per row.
       let d2 = null; try { d2 = await call(strong, b64, mediaType || 'image/jpeg', extra); } catch (e) { if (!d) throw firstErr || e; }
-      const best = d2 && (!d || ok(d2) || !ok(d)) ? d2 : d; best.checked = ok(best); best.escalated = !!d2; return best;
+      const key2 = (l) => String(l.itemCode || l.upc || l.description || '').replace(/\s+/g, '').toLowerCase();
+      const same = (x, y) => { if (!x || !y) return false; const A = x.lines || [], B = y.lines || []; if (A.length !== B.length) return false; const m = new Map(B.map((l) => [key2(l), l])); return A.every((l) => { const o = m.get(key2(l)); return o && Number(o.cases) === Number(l.cases) && Math.abs(Number(o.lineTotal) - Number(l.lineTotal)) < 0.005; }); };
+      if (d && d2 && same(d, d2) && ok(d2)) { d2.checked = true; d2.escalated = true; d2.verified = true; return d2; }
+      let best = d2 || d;
+      if (d && d2) { let d3 = null; try { d3 = await call(strong, b64, mediaType || 'image/jpeg', extra); } catch (e) { /* keep d2 */ }
+        if (d3) { if (same(d3, d2) || !same(d3, d)) best = ok(d3) || !ok(d2) ? d3 : d2; else best = ok(d) && !ok(d2) ? d : d2; if (same(d3, d) && ok(d)) best = d; } }
+      best.checked = ok(best); best.escalated = true; best.verified = false; return best;
     }
   };
 }
