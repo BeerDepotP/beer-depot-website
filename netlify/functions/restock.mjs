@@ -7,7 +7,9 @@ import { checkPin, json } from "../lib/pin.mjs";
 import { officeStore, pinStore, readIdx, getChunk } from "../lib/office-store.mjs";
 import { scStore } from "../lib/stockcheck-sync.mjs";
 
-const DAYS = 10;
+// The list starts over every night at midnight store time (Central): only today's sales count.
+const startOfToday = (now) => { const f = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }); const o = {}; f.formatToParts(new Date(now)).forEach(x => { o[x.type] = x.value; });
+  const asUtc = Date.UTC(+o.year, +o.month - 1, +o.day, (+o.hour) % 24, +o.minute, +o.second); const offset = asUtc - Math.floor(now / 1000) * 1000; return Date.UTC(+o.year, +o.month - 1, +o.day) - offset; };
 // Groups that never show here (matched anywhere in the group name, any capitals).
 const SKIP = /beer|rtd|ready[- ]to[- ]drink|soda|tonic|mixer|energy/i;
 
@@ -28,7 +30,7 @@ export default async (req) => {
     const sc = scStore();
     let R = await sc.get("restock", { type: "json" }).catch(() => null); R = R || {}; R.done = R.done || {};
     const st = officeStore(), idx = await readIdx(st);
-    const now = Date.now(), cut = now - DAYS * 864e5;
+    const now = Date.now(); let R0 = Date.parse(R.clearedAt) || 0; const cut = Math.max(startOfToday(now), R0);
     const prods = (await readKey(st, idx, "products", {})) || {};
     const months = [monthKey(new Date(now)), monthKey(new Date(cut))].filter((m, i, a) => a.indexOf(m) === i);
     // pid -> sold times
@@ -48,7 +50,7 @@ export default async (req) => {
     }
     const idOf = x => String(x || "");
     const cleared = async (ids, now2) => { for (const i of ids) R.done[i] = new Date(now2).toISOString(); // keep the file small
-      for (const k of Object.keys(R.done)) if (Date.parse(R.done[k]) < cut) delete R.done[k]; await sc.setJSON("restock", R); };
+      for (const k of Object.keys(R.done)) if (Date.parse(R.done[k]) < startOfToday(now2)) delete R.done[k]; await sc.setJSON("restock", R); };
     const rows = [];
     for (const pid of Object.keys(sold)) {
       const p = prods[pid] || {}, grp = String(p.group || sold[pid][0].grp || "Other"), name = String(p.name || sold[pid][0].name || "");
@@ -57,10 +59,11 @@ export default async (req) => {
     }
     const byId = {}; rows.forEach(r => { byId[r.id] = r; });
     if (b.action === "done" && byId[idOf(b.id)]) { await cleared([idOf(b.id)], now); }
+    else if (b.action === "clearAll") { R.clearedAt = new Date(now).toISOString(); R.done = {}; await sc.setJSON("restock", R); R0 = now; }
     else if (b.action === "doneGroup") { await cleared(rows.filter(r => r.group === String(b.group)).map(r => r.id), now); }
     const out = [];
     for (const r of rows) {
-      const dn = Date.parse(R.done[r.id]) || 0; let n = 0, last = 0;
+      const dn = Math.max(Date.parse(R.done[r.id]) || 0, R0); let n = 0, last = 0;
       for (const s of sold[r.id]) if (s.t > dn) { n += s.u; if (s.t > last) last = s.t; }
       if (n > 0) { r.sold = n; r.last = last; out.push(r); }
     }
