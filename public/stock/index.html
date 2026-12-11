@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#F26B1D">
+<link rel="icon" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/icon-192.png">
+<title>Stock Check</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;background:#F4F1E8;color:#1D1B16;font-size:17px}
+header{background:#F26B1D;color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header h1{font-size:20px;margin:0;flex:1}header button{background:rgba(255,255,255,.25);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700}
+main{max-width:640px;margin:0 auto;padding:14px 14px 80px}
+input[type=text],input[type=password],input[type=tel],input[type=search]{width:100%;font:inherit;font-size:19px;padding:14px;border:2px solid #CFC8B4;border-radius:12px;background:#fff;color:#1D1B16}
+.btn{font:inherit;font-size:19px;font-weight:800;border:0;border-radius:12px;padding:15px 18px;background:#1D1B16;color:#fff;width:100%}.btn.orange{background:#F26B1D}.btn.gray{background:#E3DDCB;color:#1D1B16}
+.row{display:flex;gap:10px;margin-top:10px}.row>*{flex:1}
+.card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.name{font-size:21px;font-weight:800;line-height:1.2}
+.stock{border-radius:14px;padding:12px 14px;margin:12px 0;font-weight:800}
+.stock .n{font-size:40px;line-height:1}.stock .s{font-size:15px;font-weight:600;margin-top:4px}
+.ok{background:#E3F3E8;color:#14572D}.low{background:#FFF1D6;color:#7A4B00}.out{background:#FBE3E0;color:#8C1D14}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cell{background:#F4F1E8;border-radius:10px;padding:9px 11px}.cell .k{font-size:13px;color:#5A5546}.cell .v{font-size:21px;font-weight:800}
+.lines div{padding:5px 0;border-top:1px solid #EEE9DA;font-size:15px;display:flex;justify-content:space-between;gap:10px}.lines span:first-child{color:#5A5546}
+.pick{display:block;width:100%;text-align:left;background:#fff;border:0;border-radius:14px;padding:13px 15px;margin-top:8px;font:inherit;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pick b{display:block;font-size:17px}.pick span{font-size:14px;color:#5A5546}
+.msg{margin-top:12px;color:#8C1D14;font-weight:700}.note{color:#5A5546;font-size:13px;margin-top:14px;text-align:center}
+#cam{position:fixed;inset:0;background:#000;z-index:20;display:none;flex-direction:column}#cam video{flex:1;width:100%;object-fit:cover}
+#cam .bar{padding:14px;background:#000;display:flex;gap:10px}#cam .bar button{flex:1}
+#cam .aim{position:absolute;left:10%;right:10%;top:30%;height:26%;border:3px solid #F26B1D;border-radius:14px;pointer-events:none}
+#cam .hint{position:absolute;top:14px;left:0;right:0;text-align:center;color:#fff;font-weight:700;text-shadow:0 1px 3px #000}
+</style></head><body>
+<header><h1>Stock Check</h1><button id="out" style="display:none">Sign Out</button></header>
+<main>
+<div id="login"><div class="card"><div class="name">Enter Your PIN</div><div style="margin:10px 0"><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"></div><button class="btn orange" id="go">Open</button><div class="msg" id="lmsg"></div></div></div>
+<div id="app" style="display:none">
+<button class="btn orange" id="scan">Scan a Barcode</button>
+<div style="margin-top:10px"><input id="q" type="search" placeholder="Type a name or UPC" autocomplete="off" enterkeyhint="search"></div>
+<div id="res"></div><div class="note" id="asof"></div>
+</div></main>
+<div id="cam"><div class="hint">Point at the barcode</div><video id="vid" playsinline muted></video><div class="aim"></div><div class="bar"><button class="btn gray" id="camx">Close</button></div></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},PK='bdsc-pin',PT='bdsc-at',MAXD=14*864e5,pin='',stream=null,det=null,scanning=false,timer=null,lastQ='';
+function $$(c){return '$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function api(body){body.pin=pin;return fetch('/api/stockcheck',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Try again.');return j})})}
+function show(on){$('login').style.display=on?'none':'';$('app').style.display=on?'':'none';$('out').style.display=on?'':'none'}
+function signOut(){try{localStorage.removeItem(PK);localStorage.removeItem(PT)}catch(e){}pin='';show(false);$('pin').value='';$('res').innerHTML=''}
+function start(p,remember){pin=p;$('lmsg').textContent='';api({ping:1}).then(function(j){if(remember)try{localStorage.setItem(PK,p);localStorage.setItem(PT,Date.now())}catch(e){}show(true);asof(j.at);if(j.note)$('res').innerHTML='<div class="msg">'+esc(j.note)+'</div>'}).catch(function(e){$('lmsg').textContent=e.message;try{localStorage.removeItem(PK)}catch(x){}show(false)})}
+function asof(at){if(at){var d=new Date(at);$('asof').textContent='Product list last updated '+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' at '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'. Stock counts are only as new as that.'}}
+function card(p){
+ var st=p.stock,per=p.per||1,cls=st>3?'ok':(st>0?'low':'out'),txt=st>0?'In Stock':'Shows None In Stock';
+ var cases=per>1&&st>0?Math.floor(st/per)+' case'+(Math.floor(st/per)===1?'':'s')+(st%per?' + '+(st%per)+' loose':'')+' (case of '+per+')':'';
+ var unit=p.cost,caseCost=Math.round(p.cost*per),mg=p.retail>0?(p.retail-unit)/p.retail*100:0;
+ var h='<div class="card"><div class="name">'+esc(p.name)+'</div>';
+ h+='<div class="stock '+cls+'"><div class="n">'+st+'</div><div class="s">'+txt+(cases?' · '+cases:'')+(st<=0?' · Check the shelf and the back':'')+'</div></div>';
+ h+='<div class="grid"><div class="cell"><div class="k">Retail</div><div class="v">'+$$(p.retail)+'</div></div><div class="cell"><div class="k">Cost Each</div><div class="v">'+$$(unit)+'</div></div>';
+ h+='<div class="cell"><div class="k">Case Cost</div><div class="v">'+$$(caseCost)+'</div></div><div class="cell"><div class="k">Margin</div><div class="v">'+(p.retail>0?mg.toFixed(1)+'%':'-')+'</div></div></div>';
+ h+='<div class="lines" style="margin-top:10px">';
+ function L(k,v){if(v)h+='<div><span>'+k+'</span><span style="text-align:right">'+esc(v)+'</span></div>'}
+ L('Distributor',p.dist);L('Group',p.group);L('Case Size',per>1?per+' per case':'');L('Item Code',p.supNo);L('Status',p.active?'':'Not Active');
+ (p.upcs||[]).forEach(function(u,i){h+='<div><span>'+(u.label||(i?'UPC':'Main UPC'))+(u.units>1?' ('+u.units+' pack)':'')+'</span><span style="text-align:right">'+esc(u.code)+(u.price?' · '+$$(u.price):'')+'</span></div>'});
+ L('Last Received',p.last);L('Info',p.info);
+ return h+'</div></div>'}
+function render(items,more,what){
+ var r=$('res');if(!items.length){r.innerHTML='<div class="msg">Nothing found'+(what?' for '+esc(what):'')+'. Try fewer letters or scan again.</div>';return}
+ if(items.length===1){r.innerHTML=card(items[0]);return}
+ var h='';items.forEach(function(p,i){h+='<button class="pick" data-i="'+i+'"><b>'+esc(p.name)+'</b><span>'+p.stock+' in stock · '+$$(p.retail)+(p.active?'':' · Not Active')+'</span></button>'});
+ if(more)h+='<div class="note">More matches. Type a bit more to narrow it down.</div>';
+ r.innerHTML=h;r._items=items;
+}
+function search(){var q=$('q').value.trim();lastQ=q;if(!q){$('res').innerHTML='';return}
+ api({q:q}).then(function(j){if(q!==lastQ)return;asof(j.at);render(j.items,j.more,q)}).catch(function(e){$('res').innerHTML='<div class="msg">'+esc(e.message)+'</div>'})}
+function byUpc(code){$('q').value=code;lastQ=code;$('res').innerHTML='<div class="note">Looking up '+esc(code)+'...</div>';
+ api({upc:code}).then(function(j){asof(j.at);render(j.items,false,code)}).catch(function(e){$('res').innerHTML='<div class="msg">'+esc(e.message)+'</div>'})}
+function stopCam(){scanning=false;clearInterval(timer);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('cam').style.display='none'}
+function found(code){if(!scanning)return;stopCam();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}byUpc(code)}
+function loadZx(cb){if(window.ZXing)return cb();var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=cb;s.onerror=function(){stopCam();$('res').innerHTML='<div class="msg">The scanner could not load. Type the UPC number instead.</div>'};document.head.appendChild(s)}
+function openCam(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('res').innerHTML='<div class="msg">This browser cannot use the camera here. Type the UPC number instead.</div>';return}
+ navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false}).then(function(s){
+  stream=s;scanning=true;var v=$('vid');v.srcObject=s;$('cam').style.display='flex';v.play&&v.play();
+  if('BarcodeDetector' in window){try{det=new BarcodeDetector({formats:['ean_13','upc_a','upc_e','ean_8','code_128']})}catch(e){det=null}}
+  if(det){timer=setInterval(function(){if(!scanning||v.readyState<2)return;det.detect(v).then(function(r){if(r&&r.length)found(r[0].rawValue)}).catch(function(){})},250)}
+  else loadZx(function(){if(!scanning)return;var hints=new Map();hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13,ZXing.BarcodeFormat.UPC_A,ZXing.BarcodeFormat.UPC_E,ZXing.BarcodeFormat.EAN_8,ZXing.BarcodeFormat.CODE_128]);var rd=new ZXing.MultiFormatReader();rd.setHints(hints);var cv=document.createElement('canvas'),cx=cv.getContext('2d');
+   timer=setInterval(function(){if(!scanning||v.readyState<2||!v.videoWidth)return;cv.width=v.videoWidth;cv.height=v.videoHeight;cx.drawImage(v,0,0);try{var lum=new ZXing.HTMLCanvasElementLuminanceSource(cv),bm=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));found(rd.decode(bm).getText())}catch(e){}},300)});
+ }).catch(function(){$('res').innerHTML='<div class="msg">The camera is blocked. Allow the camera for this page in your phone settings, or type the UPC number.</div>'})}
+$('go').onclick=function(){var p=$('pin').value.trim();if(p)start(p,true)};$('pin').onkeydown=function(e){if(e.key==='Enter')$('go').click()};
+$('out').onclick=signOut;$('scan').onclick=openCam;$('camx').onclick=stopCam;
+var t;$('q').oninput=function(){clearTimeout(t);var v=$('q').value.trim();t=setTimeout(function(){/^\d{8,}$/.test(v)?byUpc(v):search()},350)};
+$('q').onkeydown=function(e){if(e.key==='Enter'){clearTimeout(t);var v=$('q').value.trim();/^\d{8,}$/.test(v)?byUpc(v):search();$('q').blur()}};
+$('res').onclick=function(e){var b=e.target.closest&&e.target.closest('.pick');if(!b)return;var it=$('res')._items[Number(b.getAttribute('data-i'))];$('res').innerHTML=card(it)+'<button class="btn gray" id="back" style="margin-top:12px">Back to the List</button>';$('back').onclick=search;window.scrollTo(0,0)};
+try{var sp=localStorage.getItem(PK),sa=Number(localStorage.getItem(PT))||0;if(sp&&Date.now()-sa<MAXD)start(sp,true);else show(false)}catch(e){show(false)}
+})();
+</script></body></html>
