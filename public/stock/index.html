@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex"><link rel="manifest" href="/stock/manifest.webmanifest">
 <meta name="theme-color" content="#F26B1D">
 <link rel="icon" href="/img/icon-192.png"><link rel="apple-touch-icon" href="/img/icon-192.png">
 <title>Stock Check</title>
@@ -72,10 +72,12 @@ function search(){var q=$('q').value.trim();lastQ=q;if(!q){$('res').innerHTML=''
  api({q:q}).then(function(j){if(q!==lastQ)return;asof(j.at);render(j.items,j.more,q)}).catch(function(e){$('res').innerHTML='<div class="msg">'+esc(e.message)+'</div>'})}
 function byUpc(code){$('q').value=code;lastQ=code;$('res').innerHTML='<div class="note">Looking up '+esc(code)+'...</div>';
  api({upc:code}).then(function(j){asof(j.at);render(j.items,false,code)}).catch(function(e){$('res').innerHTML='<div class="msg">'+esc(e.message)+'</div>'})}
-function stopCam(){scanning=false;clearInterval(timer);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('cam').style.display='none'}
+function stopCam(){unlockUp();scanning=false;clearInterval(timer);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('cam').style.display='none'}
 function found(code){if(!scanning)return;stopCam();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}byUpc(code)}
 function loadZx(cb){if(window.ZXing)return cb();var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=cb;s.onerror=function(){stopCam();$('res').innerHTML='<div class="msg">The scanner could not load. Type the UPC number instead.</div>'};document.head.appendChild(s)}
-function openCam(){
+function lockUp(){try{var e=document.documentElement;var go=function(){try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(function(){})}catch(x){}};if(e.requestFullscreen&&!document.fullscreenElement)e.requestFullscreen().then(go,go);else go()}catch(x){}}
+function unlockUp(){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();if(document.fullscreenElement)document.exitFullscreen()}catch(x){}}
+function openCam(){lockUp();
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('res').innerHTML='<div class="msg">This browser cannot use the camera here. Type the UPC number instead.</div>';return}
  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false}).then(function(s){
   stream=s;scanning=true;var v=$('vid');v.srcObject=s;$('cam').style.display='flex';v.play&&v.play();
