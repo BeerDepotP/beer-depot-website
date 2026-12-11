@@ -114,6 +114,11 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <sc-if value="{{ korSaved }}" hint-placeholder-val="{{ false }}"><div role="status" style="background: #E7F4EC; border: 2px solid #1F7A3F; color: #14572D; border-radius: 12px; padding: 14px 16px; font-size: 18px; font-weight: 800">Import finished and saved. Details are listed below.</div></sc-if>
 <div style="display: flex; flex-direction: column; gap: 4px"><sc-for list="{{ korLog }}" as="l" hint-placeholder-count="2"><div style="font-size: 14px; font-weight: 600; color: {{ l.color }}; white-space: pre-wrap">{{ l.text }}</div></sc-for></div>
 </div>
+<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 20px; font-weight: 800">Invoice Reading Cost</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><div style="flex: 1 1 120px; background: #F4F1E8; border-radius: 10px; padding: 10px 12px"><div style="font-size: 13px; color: #4A453A">Last 7 Days</div><div style="font-size: 22px; font-weight: 800">{{ rcWeek }}</div></div><div style="flex: 1 1 120px; background: #F4F1E8; border-radius: 10px; padding: 10px 12px"><div style="font-size: 13px; color: #4A453A">This Month</div><div style="font-size: 22px; font-weight: 800">{{ rcMonth }}</div></div><div style="flex: 1 1 120px; background: #F4F1E8; border-radius: 10px; padding: 10px 12px"><div style="font-size: 13px; color: #4A453A">All Time</div><div style="font-size: 22px; font-weight: 800">{{ rcAll }}</div></div></div>
+<div style="font-size: 14px; color: #4A453A; line-height: 1.45">{{ rcNote }}</div>
+</div>
 <sc-if value="{{ offCard }}" hint-placeholder-val="{{ true }}">
 <div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
 <div style="font-size: 20px; font-weight: 800">Link to the website Back Office</div>
@@ -210,6 +215,7 @@ class Component extends DCLogic {
   afterLoad() { this.klInfo(); this.aiInfo(); this.edInfo(); if (typeof window !== 'undefined' && window.BDUpdate) window.BDUpdate.info().then((i) => this.setState({ updInfo: i })).catch(() => {}); if (typeof window !== 'undefined' && window.BDBackup) window.BDBackup.info().then((i) => this.setState({ bk: i })).catch(() => {}); if (typeof window !== 'undefined' && window.BDOffice) window.BDOffice.info().then((i) => this.setState({ off: i })).catch(() => {}); }
   renderVals() {
     const s = this.state;
+    const rc = (() => { try { const L = (window.BD && window.BD.get('readCost', [])) || [], now = Date.now(), d0 = new Date(); const sum = (f) => L.filter(f).reduce((t, x) => t + (Number(x.c) || 0), 0), $ = (c) => (c < 100 ? (Math.round(c * 10) / 10).toFixed(1) + '\u00A2' : '$' + (c / 100).toFixed(2)); const ms = new Date(d0.getFullYear(), d0.getMonth(), 1).getTime(); return { week: $(sum((x) => now - x.at < 7 * 864e5)), month: $(sum((x) => x.at >= ms)), all: $(sum(() => true)), note: L.length ? L.length + ' photo reads counted so far (an estimate from the token counts; your Anthropic account page shows the real bill). Counting started when this update was installed.' : 'No reads counted yet. The count starts with the next invoice photo.' }; } catch (e) { return { week: '-', month: '-', all: '-', note: '' }; } })();
     // [name, category, page label, file, description, keywords, value key or fixed text, unit]
     const L = [
       ['Sales tax rate', 'Sales', 'Taxes', 'Receive.dc.html', 'Percent of tax added to taxable products at the register and in the tax report.', 'tax percent rate wisconsin county', 'tax', '%'],
@@ -275,6 +281,7 @@ class Component extends DCLogic {
       korPick: (e) => { const fl = Array.prototype.slice.call(e.target.files || []); if (!fl.length) return; this.setState({ korLog: [{ t: 'Reading files...' }], korNames: [], korDone: false });
         Promise.all(fl.map((f) => f.text().then((t) => ({ name: f.name, text: t })))).then((fs) => { this._kor = fs; let r; try { r = window.BD.kor.run(fs, { dry: true }); } catch (err) { r = { log: [{ t: 'Could not read these files: ' + err.message, bad: true }], ok: false }; } this.setState({ korLog: r.log, korNames: r.ok ? fs.map((f) => f.name) : [], korDone: false }); }); },
       korGo: () => { if (!this._kor) return; let r; try { r = window.BD.kor.run(this._kor, {}); } catch (err) { r = { log: [{ t: 'Import failed: ' + err.message, bad: true }] }; } this.setState({ korLog: r.log, korDone: true }); },
+      rcWeek: rc.week, rcMonth: rc.month, rcAll: rc.all, rcNote: rc.note,
       offCard: typeof window !== 'undefined' && !!(window.BDOffice || window.BDUpdate),
       offShow: typeof window !== 'undefined' && !!window.BDOffice, offMissing: typeof window !== 'undefined' && !window.BDOffice && !!window.BDUpdate,
       offIsLinked: !!(s.off && s.off.linked), offNotLinked: !(s.off && s.off.linked), offPin: s.offPin || '', offPinIn: (e) => this.setState({ offPin: String(e.target.value) }), offMsg: s.offMsg || '',

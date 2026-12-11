@@ -28,13 +28,14 @@ export function makeInvoice(o) {
   const api = o.api || 'https://api.anthropic.com';
   const cheap = o.cheapModel || 'claude-haiku-5-5', strong = o.strongModel || 'claude-sonnet-5-5';
   const key = () => ((typeof process !== 'undefined' && process.env && process.env.ANTHROPIC_API_KEY) || '').trim();
-  async function call(model, b64, mediaType, extra) {
+  const RATE = (m) => (/haiku/i.test(m) ? [1, 5] : [3, 15]); // dollars per million tokens (estimate)
+  async function call(model, b64, mediaType, extra, acc) {
     const r = await doFetch(api + '/v1/messages', { method: 'POST', headers: { 'x-api-key': key(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
       body: JSON.stringify({ model, max_tokens: 16000, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: mediaType, data: b64 } }, { type: 'text', text: PROMPT + (extra ? '\n' + String(extra).slice(0, 8000) : '') }] }] }) });
     if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (e) { /* none */ } const e = new Error(r.status === 401 ? 'Anthropic refused the key (401). Check ANTHROPIC_API_KEY in Netlify.' : r.status === 429 ? 'Anthropic says slow down or the spending limit was reached (429).' : 'Anthropic answered ' + r.status + (m ? ': ' + m : '')); e.status = r.status; throw e; }
     const j = await r.json(); const text = (j.content || []).map((c) => c.text || '').join('');
     const a = text.indexOf('{'), z = text.lastIndexOf('}'); if (a < 0 || z < a) throw new Error('The reply was not readable data. It said: ' + text.replace(/\s+/g, ' ').slice(0, 160) + (j.stop_reason === 'max_tokens' ? ' (the invoice was too long for one reply)' : ''));
-    const d = JSON.parse(text.slice(a, z + 1)); d.model = model; d.usage = j.usage || null; return d;
+    const d = JSON.parse(text.slice(a, z + 1)); d.model = model; d.usage = j.usage || null; if (acc && j.usage) { const ti = Number(j.usage.input_tokens) || 0, to = Number(j.usage.output_tokens) || 0, rt = RATE(model); acc.in += ti; acc.out += to; acc.cents += (ti * rt[0] + to * rt[1]) / 1e6 * 100; } return d;
   }
   const sum = (d) => (d.lines || []).reduce((t, l) => t + (Number(l.lineTotal) || 0), 0) + (Number(d.deliveryFee) || 0) - (Array.isArray(d.returns) ? d.returns : []).reduce((t, x) => t + (Number(x.amount) || 0), 0);
   const ok = (d) => { const t = Number(d.invoiceTotal) || 0; return !t || Math.abs(sum(d) - t) <= Math.max(0.5, t * 0.01); };
@@ -45,17 +46,17 @@ export function makeInvoice(o) {
     async read(b64, mediaType, extra) {
       if (!key()) throw new Error('The Anthropic key is not set up in Netlify yet (ANTHROPIC_API_KEY).');
       if (!b64 || b64.length > 7 * 1024 * 1024) throw new Error('That photo is too large. Try a smaller photo.');
-      let d, firstErr = null;
-      try { d = await call(cheap, b64, mediaType || 'image/jpeg', extra); } catch (e) { if (e.status === 401 || e.status === 429) throw e; firstErr = e; }
+      let d, firstErr = null; const acc = { in: 0, out: 0, cents: 0 };
+      try { d = await call(cheap, b64, mediaType || 'image/jpeg', extra, acc); } catch (e) { if (e.status === 401 || e.status === 429) throw e; firstErr = e; }
       // Always read twice (cheap + strong model). If every row agrees, it is verified. If not, take the strong read and re-read once more; majority wins per row.
-      let d2 = null; try { d2 = await call(strong, b64, mediaType || 'image/jpeg', extra); } catch (e) { if (!d) throw firstErr || e; }
+      let d2 = null; try { d2 = await call(strong, b64, mediaType || 'image/jpeg', extra, acc); } catch (e) { if (!d) throw firstErr || e; }
       const key2 = (l) => String(l.itemCode || l.upc || l.description || '').replace(/\s+/g, '').toLowerCase();
       const same = (x, y) => { if (!x || !y) return false; const A = x.lines || [], B = y.lines || []; if (A.length !== B.length) return false; const m = new Map(B.map((l) => [key2(l), l])); return A.every((l) => { const o = m.get(key2(l)); return o && Number(o.cases) === Number(l.cases) && Math.abs(Number(o.lineTotal) - Number(l.lineTotal)) < 0.005; }); };
-      if (d && d2 && same(d, d2) && ok(d2)) { d2.checked = true; d2.escalated = true; d2.verified = true; return d2; }
+      if (d && d2 && same(d, d2) && ok(d2)) { d2.checked = true; d2.escalated = true; d2.verified = true; d2.cost = acc; return d2; }
       let best = d2 || d;
-      if (d && d2) { let d3 = null; try { d3 = await call(strong, b64, mediaType || 'image/jpeg', extra); } catch (e) { /* keep d2 */ }
+      if (d && d2) { let d3 = null; try { d3 = await call(strong, b64, mediaType || 'image/jpeg', extra, acc); } catch (e) { /* keep d2 */ }
         if (d3) { if (same(d3, d2) || !same(d3, d)) best = ok(d3) || !ok(d2) ? d3 : d2; else best = ok(d) && !ok(d2) ? d : d2; if (same(d3, d) && ok(d)) best = d; } }
-      best.checked = ok(best); best.escalated = true; best.verified = false; return best;
+      best.checked = ok(best); best.escalated = true; best.verified = false; best.cost = acc; return best;
     }
   };
 }
