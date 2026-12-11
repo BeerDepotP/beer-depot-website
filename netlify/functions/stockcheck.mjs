@@ -1,18 +1,44 @@
 // Stock Check (beerdepotpewaukee.com/stock): scan a UPC or type a name, see stock, cost, retail and item info.
 // POST /api/stockcheck { pin, upc? , q? }. Any good PIN works (owner, manager or any staff login).
-// Reads the POS product list that the Mac saves to the website ("products" in the Back Office store). Read only.
+// Own product list: stockcheck-refresh pulls KORONA by itself every 10 minutes (no Mac needed). Until that first list exists it falls back to the Mac's copy. Read only.
 import { checkPin, json } from "../lib/pin.mjs";
 import { officeStore, pinStore, readIdx, getChunk } from "../lib/office-store.mjs";
+import { scStore } from "../lib/stockcheck-sync.mjs";
 
-let cache = { at: -1, list: [] };
+let cache = { at: -1, list: [], src: "" };
 const digits = s => String(s || "").replace(/\D/g, "");
 // A UPC-A (12) and the same code as EAN-13 (leading 0) are the same product; a check digit may or may not be typed.
 const forms = c => { c = digits(c).replace(/^0+/, ""); const o = new Set(); if (!c) return o; o.add(c); if (c.length >= 12) o.add(c.slice(0, -1)); if (c.length <= 11) { /* typed without check digit */ } return o; };
 
-async function load(st) {
+const slim = (id, p, codes, upcs, extra) => ({ id, name: String(p.name || ""), up: String(p.name || "").toUpperCase(), codes, keys: codes.map(c => [...forms(c)]).flat(), upcs,
+  retail: Number(p.retail) || 0, cost: Number(p.cost) || 0, per: Number(p.per) || 1, stock: Number(p.stock) || 0, dist: String(p.dist || ""), group: String(p.group || ""),
+  supNo: String(p.supNo || ""), info: String(extra.info || "").slice(0, 300), active: p.active !== false, last: String(extra.last || "").slice(0, 80) });
+
+async function load() {
+  const sc = scStore(), meta = await sc.get("meta", { type: "json" }).catch(() => null);
+  const now = Date.now();
+  if (!meta || !meta.at || now - meta.at > 25 * 60000) kick(meta, now);       // list missing or old: ask for a refresh (does not wait)
+  if (meta && meta.at) {
+    if (cache.src === "kor" && cache.at === meta.at) return cache.list;
+    const L = await sc.get("list", { type: "json" });
+    if (L && L.items) {
+      const list = Object.keys(L.items).map(id => { const p = L.items[id]; const codes = (p.codes || []).map(digits).filter(Boolean);
+        return slim(id, p, codes, codes.slice(0, 8).map((c, i) => ({ code: c, label: i ? "UPC" : "Main", price: i ? 0 : Number(p.retail) || 0, units: 1 })), {}); });
+      cache = { at: meta.at, list, src: "kor" }; return list;
+    }
+  }
+  return loadMac(officeStore());
+}
+function kick(meta, now) {
+  if (meta && meta.running && now - meta.running < 10 * 60000) return;
+  if (meta && meta.errorAt && now - meta.errorAt < 5 * 60000) return;
+  const base = process.env.URL || "https://beerdepotpewaukee.com";
+  fetch(base + "/.netlify/functions/stockcheck-refresh-background", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: process.env.FOOD_PIN }) }).catch(() => {});
+}
+async function loadMac(st) {
   const idx = await readIdx(st), e = idx.products;
   if (!e) return [];
-  if (cache.at === e.at) return cache.list;
+  if (cache.src === "mac" && cache.at === e.at) return cache.list;
   let text = ""; for (let i = 0; i < e.n; i++) text += await getChunk(st, "products", i);
   let P = {}; try { P = JSON.parse(text) || {}; } catch {}
   const list = [];
@@ -20,12 +46,9 @@ async function load(st) {
     const p = P[id]; if (!p || typeof p !== "object" || p.pending && !p.name) continue;
     const codes = []; const add = c => { c = digits(c); if (c && !codes.includes(c)) codes.push(c); };
     add(p.upc); (Array.isArray(p.upcs) ? p.upcs : []).forEach(u => add(u && u.code));
-    list.push({ id, name: String(p.name || ""), up: String(p.name || "").toUpperCase(), codes, keys: codes.map(c => [...forms(c)]).flat(),
-      upcs: (Array.isArray(p.upcs) ? p.upcs : []).map(u => ({ code: digits(u.code), label: String(u.label || ""), price: Number(u.price) || 0, units: Number(u.units) || 1 })).filter(u => u.code).slice(0, 8),
-      retail: Number(p.retail) || 0, cost: Number(p.cost) || 0, per: Number(p.per) || 1, stock: Number(p.stock) || 0, dist: String(p.dist || ""), group: String(p.group || ""),
-      supNo: String(p.supNo || ""), info: String(p.info || "").slice(0, 300), active: p.active !== false, last: String(p.last || "").slice(0, 80) });
+    list.push(slim(id, p, codes, (Array.isArray(p.upcs) ? p.upcs : []).map(u => ({ code: digits(u.code), label: String(u.label || ""), price: Number(u.price) || 0, units: Number(u.units) || 1 })).filter(u => u.code).slice(0, 8), p));
   }
-  cache = { at: e.at, list, upAt: e.at };
+  cache = { at: e.at, list, src: "mac" };
   return list;
 }
 const out = p => ({ id: p.id, name: p.name, stock: p.stock, per: p.per, retail: p.retail, cost: p.cost, dist: p.dist, group: p.group, supNo: p.supNo, info: p.info, active: p.active, last: p.last, upcs: p.upcs });
@@ -36,8 +59,8 @@ export default async (req) => {
   const bad = await checkPin(pinStore(), b.pin);
   if (bad) return json({ error: bad.error }, bad.status);
   try {
-    const list = await load(officeStore());
-    if (!list.length) return json({ ok: true, items: [], note: "The product list has not reached the website yet. Open the POS app on the Mac once so it can share it." });
+    const list = await load();
+    if (!list.length) return json({ ok: true, items: [], note: "The product list is being loaded from KORONA for the first time. Try again in a minute or two." });
     if (b.ping) return json({ ok: true, at: cache.at, items: [] });
     if (b.upc != null && digits(b.upc)) {
       const want = forms(b.upc); let hit = list.filter(p => p.keys.some(k => want.has(k)));
