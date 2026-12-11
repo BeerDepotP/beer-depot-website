@@ -27,14 +27,19 @@ input[type=text],input[type=password],input[type=tel],input[type=search]{width:1
 #cam .bar{padding:14px;background:#000;display:flex;gap:10px}#cam .bar button{flex:1}
 #cam .aim{position:absolute;left:10%;right:10%;top:30%;height:26%;border:3px solid #F26B1D;border-radius:14px;pointer-events:none}
 #cam .hint{position:absolute;top:14px;left:0;right:0;text-align:center;color:#fff;font-weight:700;text-shadow:0 1px 3px #000}
+.tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1;min-height:48px;border:2px solid #F26B1D;border-radius:12px;background:#fff;color:#1D1B16;font-size:17px;font-weight:700}.tabs button.on{background:#F26B1D;color:#fff}.sg{margin:14px 0 6px;font-weight:800;font-size:18px;display:flex;justify-content:space-between;align-items:center}.sg button{border:0;background:#E7E2D3;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700}.sr{background:#fff;border-radius:12px;padding:12px;margin-bottom:8px;display:flex;gap:10px;align-items:center}.sr .t{flex:1}.sr .t b{display:block;font-size:16px}.sr .t span{color:#6b6657;font-size:14px}.sr .n{font-size:26px;font-weight:800;color:#F26B1D;min-width:34px;text-align:center}.sr button{min-height:48px;border:0;border-radius:10px;background:#2E7D32;color:#fff;font-weight:700;font-size:16px;padding:0 14px}
 </style></head><body>
 <header><h1>Stock Check</h1><button id="out" style="display:none">Sign Out</button></header>
 <main>
 <div id="login"><div class="card"><div class="name">Enter Your PIN</div><div style="margin:10px 0"><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"></div><button class="btn orange" id="go">Open</button><div class="msg" id="lmsg"></div></div></div>
 <div id="app" style="display:none">
+<div class="tabs"><button id="tLook" class="on">Look Up</button><button id="tStock">To Stock <span id="tcnt"></span></button></div>
+<div id="vLook">
 <button class="btn orange" id="scan">Scan a Barcode</button>
 <div style="margin-top:10px"><input id="q" type="search" placeholder="Type a name or UPC" autocomplete="off" enterkeyhint="search"></div>
 <div id="res"></div><div class="note" id="asof"></div>
+</div>
+<div id="vStock" style="display:none"><div id="slist"></div><div class="note" id="sinfo"></div></div>
 </div></main>
 <div id="cam"><div class="hint">Point at the barcode</div><video id="vid" playsinline muted></video><div class="aim"></div><div class="bar"><button class="btn gray" id="camx">Close</button></div></div>
 <script>
@@ -91,6 +96,20 @@ $('out').onclick=signOut;$('scan').onclick=openCam;$('camx').onclick=stopCam;
 var t;$('q').oninput=function(){clearTimeout(t);var v=$('q').value.trim();t=setTimeout(function(){/^\d{8,}$/.test(v)?byUpc(v):search()},350)};
 $('q').onkeydown=function(e){if(e.key==='Enter'){clearTimeout(t);var v=$('q').value.trim();/^\d{8,}$/.test(v)?byUpc(v):search();$('q').blur()}};
 $('res').onclick=function(e){var b=e.target.closest&&e.target.closest('.pick');if(!b)return;var it=$('res')._items[Number(b.getAttribute('data-i'))];$('res').innerHTML=card(it)+'<button class="btn gray" id="back" style="margin-top:12px">Back to the List</button>';$('back').onclick=search;window.scrollTo(0,0)};
+
+var stockOn=false,stockTimer=null;
+function tab(st){stockOn=st;$('vLook').style.display=st?'none':'';$('vStock').style.display=st?'':'none';$('tLook').className=st?'':'on';$('tStock').className=st?'on':'';clearInterval(stockTimer);if(st){loadStock();stockTimer=setInterval(loadStock,60000)}}
+function rapi(body){body.pin=pin;return fetch('/api/restock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Try again.');return j})})}
+function loadStock(body){rapi(body||{action:'list'}).then(drawStock).catch(function(e){$('slist').innerHTML='<div class="msg">'+esc(e.message)+'</div>'})}
+function drawStock(j){var h='';$('tcnt').textContent=j.count?'('+j.count+')':'';
+ if(!j.groups.length)h='<div class="msg">Nothing to stock right now. Items show up here after they are sold.</div>';
+ j.groups.forEach(function(g){h+='<div class="sg"><span>'+esc(g.group)+'</span><button data-g="'+esc(g.group)+'">Stocked All</button></div>';
+  g.items.forEach(function(p){h+='<div class="sr"><div class="n">'+p.sold+'</div><div class="t"><b>'+esc(p.name)+'</b><span>Sold '+ago(p.last)+' · '+p.stock+' left in all</span></div><button data-i="'+esc(p.id)+'">Stocked</button></div>'})});
+ $('slist').innerHTML=h;
+ if(j.at){var d=new Date(j.at);$('sinfo').textContent='Sales last came in from the register at '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'. Updates every minute.'}}
+function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<2)return 'just now';if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<24)return h+' hr ago';return Math.round(h/24)+' days ago'}
+$('tLook').onclick=function(){tab(false)};$('tStock').onclick=function(){tab(true)};
+$('slist').onclick=function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.getAttribute('data-i'))loadStock({action:'done',id:b.getAttribute('data-i')});else if(b.getAttribute('data-g'))loadStock({action:'doneGroup',group:b.getAttribute('data-g')})};
 try{var sp=localStorage.getItem(PK),sa=Number(localStorage.getItem(PT))||0;if(sp&&Date.now()-sa<MAXD)start(sp,true);else show(false)}catch(e){show(false)}
 })();
 </script></body></html>
