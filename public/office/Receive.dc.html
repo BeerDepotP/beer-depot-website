@@ -859,7 +859,7 @@ class Component extends DCLogic {
       if (!unit) issues.push('Could not find your store in KORONA.');
       const lines = inv.lines.map((l) => { const p = s.products[l.pid] || {}; const fr = Math.max(0, Math.round(l.free || 0)), got = Math.max(0, (l.units != null ? l.units : l.cases * (l.per || p.per || 1) + fr) - fr); const total = (l.line != null ? l.line : l.cases * l.caseCost) / 100;
         return { pid: l.pid, name: l.name, kid: p.kid || '', upc: l.upc || p.upc || '', code: p.supNo || '', units: got, free: fr, price: got > 0 ? Math.round(total / got * 10000) / 10000 : 0, total }; });
-      { const tot = inv.lines.reduce((t, l) => t + (l.line != null ? l.line : l.cases * l.caseCost), 0) + (Number(inv.ext) || 0), want = Number(inv.invTotal) || 0; if (want > 0 && Math.abs(tot - want) > Math.max(50, want * 0.01)) issues.push('STOP: The lines plus delivery add up to $' + (tot / 100).toFixed(2) + ' but the invoice total is $' + (want / 100).toFixed(2) + '. Compare with the paper.'); }
+      { const tot = inv.lines.reduce((t, l) => t + (l.line != null ? l.line : Math.round(l.cases * l.caseCost)), 0) + (Number(inv.ext) || 0), want = Number(inv.invTotal) || 0; if (want > 0 && Math.abs(tot - want) > Math.max(50, want * 0.01)) issues.push('STOP: The lines plus delivery add up to $' + (tot / 100).toFixed(2) + ' but the invoice total is $' + (want / 100).toFixed(2) + '. Compare with the paper.'); }
       if (inv.review && inv.review.length) issues.push('STOP: This invoice still needs review: ' + inv.review[0] + (inv.review.length > 1 ? ' (and ' + (inv.review.length - 1) + ' more)' : '') + ' Check it, then tap I Checked It.');
       const dupe = (s.invoices || []).find((v) => v.id !== inv.id && v.status !== 'voided' && v.korSent && String(v.no).trim() === String(inv.no).trim() && String(v.dist) === String(inv.dist)); if (dupe) issues.push('STOP: Invoice ' + inv.no + ' was already sent to KORONA' + (dupe.korSent.number ? ' (receipt ' + dupe.korSent.number + ')' : '') + '. Sending again would make a duplicate receipt.');
       lines.filter((x) => x.units > 0 && !(x.price > 0)).forEach((x) => issues.push('STOP: ' + x.name + ' has a $0 cost on this receipt. Fix the line first.'));
@@ -1080,7 +1080,7 @@ class Component extends DCLogic {
       if (k && !(upc || code) ) findPid.by = 'name'; else if (k) { const hitU = upc && (P[k].upcs || []).some((u) => u.code === upc || u.code === upc.replace(/^0+/, '') || u.code === '0' + upc), hitC = code && P[k].supNo && norm(P[k].supNo) === code; if (!hitU && !hitC) findPid.by = 'name'; }
       return k || null; };
     const acc = {}, order = []; let fresh = 0;
-    s.lines.forEach((l) => { const pr = P[l.pid]; if (!pr) return; acc[l.pid] = { units: l.cases * (pr.per || 1) + (l.loose || 0), total: (l.cases * l.caseCost + Math.round((l.loose || 0) * l.caseCost / (pr.per || 1))) / 100, free: l.free || 0, per: pr.per || 1, seen: 1 }; order.push(l.pid); });
+    s.lines.forEach((l) => { const pr = P[l.pid]; if (!pr) return; acc[l.pid] = { units: l.cases * (pr.per || 1) + (l.loose || 0), total: (Math.round(l.cases * l.caseCost) + Math.round((l.loose || 0) * l.caseCost / (pr.per || 1))) / 100, free: l.free || 0, per: pr.per || 1, seen: 1 }; order.push(l.pid); });
     const seen = more ? (s.phSeen || []).slice() : [], newSeen = seen.slice(); let dupes = 0;
     const retsAll = (Array.isArray(d.returns) ? d.returns : []).filter((x) => Number(x.amount) > 0), retSig = 'ret|' + (d.invoiceNumber || '') + '|' + retsAll.map((x) => (x.itemCode || x.description || '') + ':' + Number(x.amount)).join(','), retSeen = seen.indexOf(retSig) >= 0;
     const retLeft = [], retDone = [];
@@ -1116,14 +1116,14 @@ class Component extends DCLogic {
     if (!frito) order.forEach((pid) => { const q = P[pid]; if (!q || q.groupSaved || (q.group && q.group !== 'Other')) return; const g = guessGroup(q.name, P, pid); if (g && g !== (q.group || 'Other')) { P[pid] = Object.assign({}, q, { group: g, groupSaved: true, groupGuess: q.group || 'Other' }); out.push('Group changed: ' + q.name + ' ' + (q.group || 'Other') + ' → ' + g); } });
     const lines = order.filter((pid) => acc[pid].units !== 0 || acc[pid].total !== 0 || acc[pid].free).map((pid) => { const a = acc[pid], per = P[pid].per || a.per || 1, cases = a.units / per, whole = Math.abs(cases - Math.round(cases)) < 1e-9;
       if (!whole) warn.push(P[pid].name + ': ' + a.units + ' units does not divide into cases of ' + per + '. Check the quantity.');
-      const cs = whole ? Math.round(cases) : (cases < 0 ? Math.min(-1, Math.round(cases)) : Math.max(1, Math.round(cases))); return { pid, cases: cs, caseCost: cs !== 0 ? Math.round(a.total * 100 / cs) : 0, free: a.free }; });
+      const cs = whole ? Math.round(cases) : (cases < 0 ? Math.min(-1, Math.round(cases)) : Math.max(1, Math.round(cases))); return { pid, cases: cs, caseCost: cs !== 0 ? Math.round(a.total * 100 * 1e6 / cs) / 1e6 : 0, free: a.free }; });
     lines.forEach((l) => { const pr = P[l.pid], old = s.products[l.pid] || pr, was = Math.round((old.cost || 0) * (old.per || 1)); if (l.cases > 0 && !pr.pending && was > 0 && Math.abs(was - l.caseCost) >= 1) { const pct = Math.round((l.caseCost - was) * 100 / was), was$ = '$' + (was / 100).toFixed(2), now$ = '$' + (l.caseCost / 100).toFixed(2), big = Math.abs(pct) >= 15, txt = pr.name + ': cost ' + was$ + ' \u2192 ' + now$ + ' (' + (pct > 0 ? '+' : '') + pct + '%)'; this._noteP = this._noteP || {}; this._noteP[txt] = l.pid; if (big) warn.push(txt); else out.push(txt); } if (!frito && l.cases > 0 && !pr.pending && (pr.retail || 0) > 0) { const unitC = l.caseCost / (pr.per || 1), mg = (pr.retail - unitC) / pr.retail; if (mg < 0.2) { const txt = pr.name + ': margin only ' + Math.round(mg * 100) + '%'; this._noteP = this._noteP || {}; this._noteP[txt] = l.pid; warn.push(txt); } } });
     const costNotes = [];
     const rets = retLeft, retTot = rets.reduce((t, x) => t + Number(x.amount), 0), retNote = rets.length ? 'RETURNS: ' + rets.map((x) => (x.units ? x.units + ' ' : '') + String(x.description || x.itemCode || 'item').trim() + ' -$' + Number(x.amount).toFixed(2)).join('; ') : '';
     if (retDone.length) out.push('RETURNED, taken out of stock as negative lines: ' + retDone.join('; '));
     if (retNote) warn.push(retNote + '. These could not be matched to a product, so the credit is shown as a negative External cost. Take the returned units out of stock yourself.');
     const feeSig = 'fee|' + (d.invoiceNumber || '') + '|' + (Number(d.deliveryFee) || 0), feeSeen = seen.indexOf(feeSig) >= 0; if (Number(d.deliveryFee) && !feeSeen) newSeen.push(feeSig);
-    const fee = (feeSeen ? 0 : (Number(d.deliveryFee) || 0)) - retTot + (more ? (parseFloat(String(s.ext).replace(/[^0-9.-]/g, '')) || 0) : 0), shown = lines.reduce((t, l) => t + l.cases * l.caseCost, 0) + C(fee), want = C(d.invoiceTotal);
+    const fee = (feeSeen ? 0 : (Number(d.deliveryFee) || 0)) - retTot + (more ? (parseFloat(String(s.ext).replace(/[^0-9.-]/g, '')) || 0) : 0), shown = lines.reduce((t, l) => t + Math.round(l.cases * l.caseCost), 0) + C(fee), want = C(d.invoiceTotal);
     const msg = want && Math.abs(shown - want) > Math.max(50, want * 0.01) ? 'The lines plus delivery add up to $' + (shown / 100).toFixed(2) + ' but the invoice total is $' + (want / 100).toFixed(2) + '. Compare against the paper before booking.' : (want ? 'Totals match the invoice: $' + (want / 100).toFixed(2) + '.' : 'This page does not show an invoice total, so totals were not checked. Add the other pages, then check the total.');
     if (d.notes) warn.push('Note from the reader: ' + d.notes);
     const dt = d.invoiceDate ? new Date(d.invoiceDate + 'T12:00:00') : null;
@@ -1185,7 +1185,7 @@ class Component extends DCLogic {
       const pr = s.products[ln.pid];
       const unit = Math.round(ln.caseCost / pr.per);
       const diff = unit - pr.cost;
-      const line = ln.cases * ln.caseCost + Math.round((ln.loose || 0) * ln.caseCost / pr.per);
+      const line = Math.round(ln.cases * ln.caseCost) + Math.round((ln.loose || 0) * ln.caseCost / pr.per);
       itemsTotal += line;
       const margin = pr.retail > 0 ? (pr.retail - unit) / pr.retail * 100 : 0;
       const col = margin >= min ? '#14572D' : '#B3261E';
@@ -1835,7 +1835,7 @@ class Component extends DCLogic {
           if (!exempt && s.dist.trim() && dist.trim().toLowerCase() !== s.dist.trim().toLowerCase()) { distCh.push(pr.name + ': ' + dist + ' → ' + s.dist.trim()); dist = s.dist.trim(); }
           products[ln.pid] = Object.assign({}, pr, { cost: (ln.cases > 0 || lo > 0) ? unit : pr.cost, dist, stock: pr.stock + got, last: 'Booked ' + s.inv.trim() + ', ' + s.dt, perSaved: false, retailSaved: false, nameSaved: false, pending: false, active: true, autoOff: false, activatedOn: new Date().toLocaleDateString('en-CA') }); if (pr.pending) created += 1; if (pr.active === false) react.push(pr.name);
         }
-        return { pid: ln.pid, prevCost: book ? pr.cost : undefined, wasNew: book ? !!pr.pending : undefined, name: pr.name, upc: pr.upc, per: pr.per, cases: ln.cases, loose: lo, caseCost: ln.caseCost, free: ln.free, unit, line: ln.cases * ln.caseCost + Math.round(lo * ln.caseCost / pr.per), units: got };
+        return { pid: ln.pid, prevCost: book ? pr.cost : undefined, wasNew: book ? !!pr.pending : undefined, name: pr.name, upc: pr.upc, per: pr.per, cases: ln.cases, loose: lo, caseCost: ln.caseCost, free: ln.free, unit, line: Math.round(ln.cases * ln.caseCost) + Math.round(lo * ln.caseCost / pr.per), units: got };
       });
       const tagItems = tagItemsFor(s.lines, s.products, s.retailOrig);
       const total = itemsTotal + ext;
