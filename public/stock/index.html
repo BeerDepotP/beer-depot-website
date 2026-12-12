@@ -104,7 +104,7 @@ function loadStock(body){rapi(body||{action:'list'}).then(drawStock).catch(funct
 function drawStock(j){var h='';$('tcnt').textContent=j.count?'('+j.count+')':'';
  if(!j.groups.length)h='<div class="msg">Nothing to stock right now. Items show up here after they are sold.</div>';
  j.groups.forEach(function(g){h+='<div class="sg"><span>'+esc(g.group)+'</span><button data-g="'+esc(g.group)+'">Stocked All</button></div>';
-  g.items.forEach(function(p){h+='<div class="sr"><div class="n">'+p.sold+'</div><div class="t"><b>'+esc(p.name)+'</b><span>Sold '+ago(p.last)+' · '+p.stock+' left in all</span></div><button data-i="'+esc(p.id)+'">Stocked</button></div>'})});
+  g.items.forEach(function(p){h+='<div class="sr"><div class="n">'+p.sold+'</div><div class="t"><b>'+esc(p.name)+'</b><span>Sold '+ago(p.last)+' · <strong style="color:#1D1B16">'+(p.stock>0?p.stock+' left in inventory':'None left in inventory')+'</strong></span></div><button data-i="'+esc(p.id)+'">Stocked</button></div>'})});
  if(j.groups.length)h='<div class="sg"><span class="note" style="margin:0">Clears by itself at midnight.</span><button id="clrall">'+(clrAsk?'Tap Again to Clear All':'Clear All')+'</button></div>'+h;
  $('slist').innerHTML=h;
  if(j.at){var d=new Date(j.at);$('sinfo').textContent='Sales last came in from the register at '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'. Updates every minute.'}}
