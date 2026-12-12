@@ -11,7 +11,7 @@ import { scStore } from "../lib/stockcheck-sync.mjs";
 const startOfToday = (now) => { const f = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }); const o = {}; f.formatToParts(new Date(now)).forEach(x => { o[x.type] = x.value; });
   const asUtc = Date.UTC(+o.year, +o.month - 1, +o.day, (+o.hour) % 24, +o.minute, +o.second); const offset = asUtc - Math.floor(now / 1000) * 1000; return Date.UTC(+o.year, +o.month - 1, +o.day) - offset; };
 // Groups that never show here (matched anywhere in the group name, any capitals).
-const SKIP = /beer|rtd|ready[- ]to[- ]drink|soda|tonic|mixer|energy|\bice\b|candy|candies|ice ?cream|chips?|frito/i;
+const SKIP = /beer|rtd|ready[- ]to[- ]drink|soda|tonic|mixer|energy|\bice\b|candy|candies|ice ?cream|chips?|frito|snacks?/i;
 // Small and big bottle sizes that never show here (found in the product name).
 const SKIP_SIZE = /(^|[^0-9.])(50|100|200|375)\s*-?\s*ml\b|(^|[^0-9.])10(\.0)?\s*-?\s*l(iter|itre)?\b/i;
 
