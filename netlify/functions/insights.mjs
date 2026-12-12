@@ -120,15 +120,15 @@ export default async (req) => {
     const week = /^\d{4}-W\d{2}$/.test(body.week || "") ? body.week : weekKey();
     const data = (await store.get("searches-" + week, { type: "json" })) || { terms: {} };
     const rows = Object.entries(data.terms).map(([q, t]) => ({ q, n: t.n, none: t.none, last: t.last || 0, lastNone: t.lastNone || 0 }));
-    const top = [...rows].sort((a, b) => b.n - a.n).slice(0, 50);
-    const noResults = rows.filter(r => r.none > 0).sort((a, b) => b.none - a.none).slice(0, 50);
+    const top = [...rows].sort((a, b) => (b.last - a.last) || (b.n - a.n)).slice(0, 50); // newest search on top
+    const noResults = rows.filter(r => r.none > 0).sort((a, b) => (b.lastNone - a.lastNone) || (b.none - a.none)).slice(0, 50); // newest on top
     const requests = (await store.get("requests", { type: "json" })) || [];
     const seen = (await store.get("seen", { type: "json" })) || {};
     return json({
       seen, badges: await badges(store, seen),
       week, thisWeek: weekKey(), prevWeek: prevWeekKey(week),
       totalSearches: rows.reduce((s, r) => s + r.n, 0),
-      top, noResults, requests: requests.slice(0, 100),
+      top, noResults, requests: [...requests].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).slice(0, 100), // newest on top
     });
   }
 
