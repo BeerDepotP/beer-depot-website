@@ -27,8 +27,12 @@
   form{display:flex;flex-direction:column;gap:12px}
   input[type=email]{font:500 18px var(--body);padding:15px 16px;border-radius:12px;border:3px solid var(--orange);background:#fff;color:var(--ink);width:100%}
   .age{display:flex;align-items:center;gap:10px;font-size:17px;cursor:pointer}
-  .age input{width:22px;height:22px;accent-color:var(--orange)}
-  button{font:700 19px var(--body);background:var(--orange);color:#fff;border:0;border-radius:999px;padding:15px 18px;cursor:pointer}
+  .age input{width:24px;height:24px !important;min-width:24px;flex:none;accent-color:var(--orange)}
+  :focus-visible{outline:3px solid #BD490B;outline-offset:2px}
+  .skip{position:absolute;left:12px;top:-60px;background:#1D1B16;color:#fff;font:700 16px sans-serif;padding:12px 18px;border-radius:0 0 12px 12px;text-decoration:none;z-index:50}
+  .skip:focus{top:0}
+  #club-main:focus{outline:none}
+  button{font:700 19px var(--body);background:#BD490B;color:#fff;border:0;border-radius:999px;padding:15px 18px;cursor:pointer}
   button:disabled{opacity:.6}
   .msg{font-weight:700;margin:0;min-height:1em}
   .msg.err{color:#FF8A73}
@@ -39,13 +43,14 @@
   .done p{margin:0 0 6px}
   .links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
   .links a{color:#fff;font-weight:700;text-decoration:none;border:2px solid var(--orange);border-radius:999px;padding:9px 16px}
-  .links a:hover{background:var(--orange)}
+  .links a:hover{background:#BD490B}
   footer{text-align:center;font-size:14px;color:var(--muted);padding:16px 20px 24px}
   footer a{color:var(--muted)}
 </style>
 </head>
 <body>
-<main>
+<a class="skip" href="#club-main">Skip to the Sign-Up</a>
+<main id="club-main" tabindex="-1">
   <a href="/"><img class="logo" src="/img/logo-orange.png" alt="The Beer Depot, Pewaukee WI"></a>
   <h1 data-tx="clubPageTitle">Join the Bourbon Club</h1>
   <p class="lede" data-tx="clubPageLede">Every Thursday at 5 PM, get our list of allocated bottles in stock.</p>
