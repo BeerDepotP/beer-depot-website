@@ -996,7 +996,65 @@ function highlight(name, q){
   if(i<0) return esc(name);
   return esc(name.slice(0,i))+"<mark>"+esc(name.slice(i,i+q.length))+"</mark>"+esc(name.slice(i+q.length));
 }
-function matches(name, q){ if(!q) return true; const n=norm(name); return norm(q).split(" ").every(w=>n.includes(w)); }
+/* ---------- smarter search ---------- */
+// Words people use for the same thing (any one can stand in for another).
+const SEARCH_SYN = [
+ ["root beer","a and w","aw","barqs","mug"],["coke","coca cola"],["dr pepper","drpepper"],["mountain dew","mtn dew","mt dew"],
+ ["pop","soda"],["seltzer","hard seltzer"],["ipa","india pale ale"],["jack daniels","jack daniel","jd"],["jim beam","beam"],
+ ["makers mark","makers"],["crown royal","crown"],["captain morgan","captain"],["fireball","fire ball"],["white claw","whiteclaw"],
+ ["high noon","highnoon"],["spotted cow","spottedcow"],["miller lite","miller light"],["coors light","coors lite"],["bud light","budlight"],
+ ["busch light","busch lite"],["natural light","natty light","natty"],["tequila","tequilla"],["whiskey","whisky"],["pellets","wood pellets"],
+ ["stella","stella artois"],["modelo","modelo especial"],["corona","corona extra"],["pbr","pabst"],["mich ultra","michelob ultra"]
+];
+// Sizes: 1.75, 1.75L, 1750ml, handle all mean the same bottle; 12pk = 12 pack = 12-pack.
+function sizeNorm(raw, isQuery){
+  let t = String(raw||"").toLowerCase().replace(/[’']/g,"");
+  t = t.replace(/(\d+(?:\.\d+)?)\s*-?\s*(?:ml|milliliters?)\b/g,(m,n)=>" sz"+Math.round(+n)+" ");
+  t = t.replace(/(\d+(?:\.\d+)?)\s*-?\s*(?:l|lt|ltr|liters?|litres?)\b/g,(m,n)=>" sz"+Math.round(+n*1000)+" ");
+  t = t.replace(/(\d+)\s*-?\s*(?:pk|packs?)\b/g,(m,n)=>" pk"+n+" ");
+  if(isQuery){
+    t = t.replace(/\bhalf\s*pint\b/g," sz200 ").replace(/\b(handle|magnum)\b/g," sz1750 ").replace(/\bfifth\b/g," sz750 ")
+         .replace(/\b(pint)\b/g," sz375 ").replace(/\b(nip|nips|mini|minis)\b/g," sz50 ");
+    t = t.replace(/(^|\s)(\d\.\d{1,2})(?![\d%])/g,(m,a,n)=>a+" sz"+Math.round(+n*1000)+" ");
+    t = t.replace(/(^|\s)(50|100|200|375|500|700|750|1000|1500|1750)(?=\s|$)/g,(m,a,n)=>a+" sz"+n+" ");
+  }else{
+    t = t.replace(/(^|\s)(50|100|200|375|500|700|750|1000|1500|1750)(?=\s|$)/g,(m,a,n)=>a+" sz"+n+" ")
+         .replace(/(^|\s)(\d\.\d{1,2})(?![\d%])/g,(m,a,n)=>a+" sz"+Math.round(+n*1000)+" ");
+  }
+  return norm(t);
+}
+let FUZZY = false;
+function lev1(a,b,max){ // true when the two words differ by at most max edits
+  if(Math.abs(a.length-b.length)>max) return false;
+  let prev=[]; for(let j=0;j<=b.length;j++) prev[j]=j;
+  for(let i=1;i<=a.length;i++){ const cur=[i]; let low=i;
+    for(let j=1;j<=b.length;j++){ const v=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1)); cur[j]=v; if(v<low) low=v; }
+    if(low>max) return false; prev=cur; }
+  return prev[b.length]<=max;
+}
+const qCache = new Map();
+function queryVariants(q){
+  if(qCache.has(q)) return qCache.get(q);
+  const base = sizeNorm(q,true), out = new Set([base]), syn = new Set();
+  for(const g of SEARCH_SYN) for(const a of g){
+    const re = new RegExp("(^| )"+a.replace(/ /g," ")+"( |$)");
+    if(re.test(" "+base+" ")){ for(const b of g) if(b!==a){ const x=base.replace(new RegExp("(^| )"+a+"( |$)"),"$1"+norm(b)+"$2").trim(); out.add(x); syn.add(x); } }
+  }
+  const v=[...out].filter(Boolean).map(x=>({v:x,strict:syn.has(x)&&x!==base})); if(qCache.size>200) qCache.clear(); qCache.set(q,v); return v;
+}
+function wordHits(w, n, toks, strict){
+  if(/^(sz|pk)\d+$/.test(w)) return toks.includes(w);
+  if(strict && w.length<=3) return toks.includes(w); // short stand-in words must be whole words
+  if(n.includes(w)) return true;
+  if(w.length>=4 && w.endsWith("s") && n.includes(w.slice(0,-1))) return true;
+  if(FUZZY && w.length>=5){ const max = w.length>=7?2:1; return toks.some(t=>t.length>=4 && lev1(w,t,max)); }
+  return false;
+}
+function matches(name, q){
+  if(!q) return true;
+  const n = sizeNorm(name,false), toks = n.split(" ");
+  return queryVariants(q).some(o=>o.v.split(" ").every(w=>wordHits(w,n,toks,o.strict)));
+}
 
 function adultOnlySub(it){
   const subs = SUBSECTIONS[it.section]; if(!subs) return false;
@@ -1040,6 +1098,10 @@ function foodStatus(f, section="food"){
 }
 
 function render(){
+  FUZZY=false; renderOnce();
+  if($("#q").value.trim() && !lastFound){ FUZZY=true; renderOnce(); }
+}
+function renderOnce(){
   const qRaw = $("#q").value.trim(), onlyIn = $("#only-in").checked;
 
   // updated line
