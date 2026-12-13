@@ -72,7 +72,7 @@
     <a href="tel:+12626964602" id="phone">262-696-4602</a>
   </div>
 </main>
-<footer>The Beer Depot · <span id="addr">N27 W26 N26980 Prospect Ave, Pewaukee, WI 53072</span> · <a href="/">beerdepotpewaukee.com</a><br>Accessibility: if something is hard to use, call us at <a href="tel:+12626964602">262-696-4602</a> and we will help you by phone and fix it.</footer>
+<footer>The Beer Depot · <span id="addr">N27 W26 N26980 Prospect Ave, Pewaukee, WI 53072</span> · <a href="/">beerdepotpewaukee.com</a><br>Accessibility: if something is hard to use, call us at <a href="tel:+12626964602">262-696-4602</a><span id="a11y-mail"></span> and we will help you and fix it.</footer>
 
 <script>
 let doneText = "Watch for our email Thursday at 5 PM.";
@@ -82,7 +82,8 @@ try{ if(localStorage.getItem("bd-club")==="1") document.getElementById("box").in
 fetch("/api/site",{cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{ if(!d) return; const t = d.text || {};
   document.querySelectorAll("[data-tx]").forEach(el=>{ if(t[el.dataset.tx]) el.textContent = t[el.dataset.tx]; });
   if(t.clubPageDone){ doneText = t.clubPageDone; const p = document.querySelector(".done p"); if(p) p.textContent = doneText; }
-  if(d.info){ const ph = document.getElementById("phone"); ph.textContent = d.info.phone; ph.href = "tel:+1" + d.info.phone.replace(/\D/g,""); document.getElementById("addr").textContent = d.info.address; }
+  if(d.info){ const ph = document.getElementById("phone"); ph.textContent = d.info.phone; ph.href = "tel:+1" + d.info.phone.replace(/\D/g,""); document.getElementById("addr").textContent = d.info.address;
+    const m = document.getElementById("a11y-mail"), c = d.info.contact || ""; if(m && /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(c)){ m.appendChild(document.createTextNode(" or email ")); const a = document.createElement("a"); a.href = "mailto:" + c; a.textContent = c; m.appendChild(a); } }
 }).catch(()=>{});
 const source = new URLSearchParams(location.search).get("from") || "page";
 const f = document.getElementById("club-form");

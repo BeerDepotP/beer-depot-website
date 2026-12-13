@@ -124,7 +124,9 @@ export default async (req) => {
       if (phone.replace(/\D/g, "").length !== 10) return json({ error: "Enter a 10-digit phone number." }, 400);
       if (!address) return json({ error: "Enter the address." }, 400);
       const d = phone.replace(/\D/g, "");
-      next.info = { phone: `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`, address };
+      let contact = b.info.contact === undefined ? ((next.info || {}).contact || "") : one(b.info.contact, 80);
+      if (contact && !/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(contact)) return json({ error: "That email address does not look right." }, 400);
+      next.info = { phone: `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`, address, contact };
     }
     if (b.colors) {
       const c = b.colors.reset ? { ...DEFAULTS.colors } : { main: b.colors.main, dark: b.colors.dark, light: b.colors.light };

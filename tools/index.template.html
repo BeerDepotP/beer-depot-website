@@ -589,7 +589,7 @@ __PREVIEW_FLAG__
       <p>You must be 21 to buy alcohol. We check ID in store.</p>
     </div>
     <div class="social" id="social" hidden></div>
-    <p class="a11y-note">Accessibility: We want everyone to be able to use this site. If something is hard to use, call us at <a href="tel:+12626964602">262-696-4602</a> and we will help you by phone and fix it.</p>
+    <p class="a11y-note">Accessibility: We want everyone to be able to use this site. If something is hard to use, call us at <a href="tel:+12626964602">262-696-4602</a><span id="a11y-mail"></span> and we will help you and fix it.</p>
   </div>
 </footer>
 
@@ -676,6 +676,7 @@ function applySite(d){
   document.querySelectorAll("[data-tx]").forEach(el=>{ const v = t[el.dataset.tx]; if(v) el.textContent = v; if(el.hasAttribute("data-empty-ok")){ el.hidden = !v; if(!v) el.textContent = ""; } });
   if(d.info){
     if(d.info.address) ADDRESS = d.info.address;
+    { const m = document.getElementById("a11y-mail"), c = d.info.contact || ""; if(m){ m.textContent = ""; if(/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(c)){ m.appendChild(document.createTextNode(" or email ")); const a = document.createElement("a"); a.href = "mailto:" + c; a.textContent = c; m.appendChild(a); } } }
     if(d.info.phone && d.info.phone !== PHONE){ const old = PHONE; PHONE = d.info.phone;
       document.querySelectorAll('a[href^="tel:"]').forEach(a=>{ a.href = telOf(PHONE); if(a.getAttribute("aria-label")) a.setAttribute("aria-label", a.getAttribute("aria-label").split(old).join(PHONE)); });
       const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while((n = w.nextNode())) if(n.nodeValue.includes(old)) n.nodeValue = n.nodeValue.split(old).join(PHONE); }

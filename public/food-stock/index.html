@@ -594,6 +594,7 @@
     <div class="card sp-card bt-card">
       <label class="help" for="in-phone">Phone Number</label><input id="in-phone" inputmode="tel" maxlength="20">
       <label class="help" for="in-address">Address</label><input id="in-address" maxlength="120">
+      <label class="help" for="in-contact">Contact Email for the Website Footer (Leave Empty to Show Only the Phone)</label><input id="in-contact" type="email" inputmode="email" maxlength="80" placeholder="contact@beerdepotpewaukee.com">
       <button class="btn" type="button" id="in-save">Save Store Info</button>
       <p class="sp-status" id="in-status" role="status"></p>
     </div>
@@ -1464,7 +1465,7 @@ function renderSite(){
   const imgSrc = id => "/api/site?img=" + encodeURIComponent(id);
   $("#lg-prev").innerHTML = `<img src="${site.images.logo ? imgSrc(site.images.logo) : "/img/logo-orange.png"}" alt="Current logo">`;
   $("#ic-prev").innerHTML = `<img src="${site.images.icon ? imgSrc(site.images.icon) : "/img/favicon-64.png"}" alt="Current tab icon">`;
-  $("#in-phone").value = site.info.phone; $("#in-address").value = site.info.address;
+  $("#in-phone").value = site.info.phone; $("#in-address").value = site.info.address; $("#in-contact").value = site.info.contact || "";
   $("#st-thcnote").checked = site.settings.thcNoteOn !== false;
   $("#st-show").value = site.settings.showCount; $("#st-newcount").value = site.settings.newCount || 20; $("#st-alloc").value = site.settings.allocCount; $("#st-soda").checked = site.settings.sodaAlwaysIn !== false;
   $("#em-from").value = site.email.fromName; $("#em-reply").value = site.email.replyTo; $("#em-footer").value = site.email.footer || "";
@@ -1483,7 +1484,7 @@ const hhBody = on => ({ hotHam:{ on, days: $$("#hh-days input:checked").map(i=>+
 $("#hh-save").onclick = ()=>siteSave(hhBody(site.hotHam.on), "#hh-status", "Saved.");
 $("#hh-on").onclick = ()=>siteSave(hhBody(!site.hotHam.on), "#hh-status", site.hotHam.on ? "Hot Ham banner turned off." : "Hot Ham banner is on.");
 $("#tx-save").onclick = ()=>siteSave({ text: Object.fromEntries($$("[data-tx]").map(i=>[i.dataset.tx, i.value])) }, "#tx-status", "Saved. The website shows it within a minute.");
-$("#in-save").onclick = ()=>siteSave({ info:{ phone:$("#in-phone").value, address:$("#in-address").value } }, "#in-status", "Saved. The website and emails use it within a minute.");
+$("#in-save").onclick = ()=>siteSave({ info:{ phone:$("#in-phone").value, address:$("#in-address").value, contact:$("#in-contact").value } }, "#in-status", "Saved. The website and emails use it within a minute.");
 $("#st-save").onclick = ()=>siteSave({ settings:{ newDays:$("#st-newdays").value, thcUntil:$("#st-thc").value, newCount:$("#st-newcount").value, showCount:$("#st-show").value, allocCount:$("#st-alloc").value, sodaAlwaysIn:$("#st-soda").checked, thcNoteOn:$("#st-thcnote").checked }, text:{ thcNote:$("#tx-thcNote").value } }, "#st-status", "Saved.");
 $("#st-thc-never").onclick = ()=>{ $("#st-thc").value = ""; $("#st-status").textContent = "Date cleared. Tap Save Settings to keep it."; };
 $("#em-save").onclick = ()=>siteSave({ email:{ fromName:$("#em-from").value, replyTo:$("#em-reply").value, footer:$("#em-footer").value } }, "#em-status", "Saved. Every email from now on uses this.");
@@ -1606,7 +1607,7 @@ $("#p-drinks").addEventListener("click", async e=>{ const r = e.target.closest("
 /* ---------- settings search ---------- */
 // Extra words people might type, pointing at a spot on a tab.
 const FIND_WORDS = [
-  ["Store Phone Number and Address", "phone number address call directions location", "banners", "#in-phone"],
+  ["Store Phone Number and Address", "phone number address call directions location contact email footer", "banners", "#in-phone"],
   ["Colors and Logo", "color colours theme logo picture brand icon favicon tab icon", "banners", "#cl-main"],
   ["Announcement Bar", "announcement banner notice message top bar thanksgiving", "banners", "#an-text"],
   ["Hot Ham Banner", "hot ham sunday banner", "banners", "#hh-day"],
