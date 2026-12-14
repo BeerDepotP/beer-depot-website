@@ -29,7 +29,7 @@ input[type=text],input[type=password],input[type=tel],input[type=search]{width:1
 #cam .hint{position:absolute;top:14px;left:0;right:0;text-align:center;color:#fff;font-weight:700;text-shadow:0 1px 3px #000}
 .tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1;min-height:48px;border:2px solid #F26B1D;border-radius:12px;background:#fff;color:#1D1B16;font-size:17px;font-weight:700}.tabs button.on{background:#F26B1D;color:#fff}.sg{margin:14px 0 6px;font-weight:800;font-size:18px;display:flex;justify-content:space-between;align-items:center}.sg button{border:0;background:#E7E2D3;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700}.sr{background:#fff;border-radius:12px;padding:12px;margin-bottom:8px;display:flex;gap:10px;align-items:center}.sr .t{flex:1}.sr .t b{display:block;font-size:16px}.sr .t span{color:#6b6657;font-size:14px}.sr .n{font-size:26px;font-weight:800;color:#F26B1D;min-width:34px;text-align:center}.sr button{min-height:48px;border:0;border-radius:10px;background:#2E7D32;color:#fff;font-weight:700;font-size:16px;padding:0 14px}
 </style></head><body>
-<header><h1>Stock Check</h1><button id="out" style="display:none">Sign Out</button></header>
+<header><h1>Stock Check</h1><button id="syncBtn" style="display:none" aria-label="Update and sync the back office apps">Sync</button><button id="out" style="display:none">Sign Out</button></header>
 <main>
 <div id="login"><div class="card"><div class="name">Enter Your PIN</div><div style="margin:10px 0"><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN"></div><button class="btn orange" id="go">Open</button><div class="msg" id="lmsg"></div></div></div>
 <div id="app" style="display:none">
@@ -40,7 +40,7 @@ input[type=text],input[type=password],input[type=tel],input[type=search]{width:1
 <div id="res"></div><div class="note" id="asof"></div>
 </div>
 <div id="vStock" style="display:none"><div id="slist"></div><div class="note" id="sinfo"></div></div>
-<div id="vUpd" style="display:none;margin-top:18px"><button class="btn gray" id="updBtn">Update and Sync the Back Office Apps</button><div id="updBox" style="display:none"></div></div>
+<div id="vUpd" style="margin-top:18px"><div id="updBox" style="display:none"></div></div>
 </div></main>
 <div id="cam"><div class="hint">Point at the barcode</div><video id="vid" playsinline muted></video><div class="aim"></div><div class="bar"><button class="btn gray" id="camx">Close</button></div></div>
 <script>
@@ -50,13 +50,16 @@ function $$(c){return '$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function api(body){body.pin=pin;return fetch('/api/stockcheck',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Try again.');return j})})}
 function show(on){$('login').style.display=on?'none':'';$('app').style.display=on?'':'none';$('out').style.display=on?'':'none'}
-function signOut(){try{localStorage.removeItem(PK);localStorage.removeItem(PT)}catch(e){}pin='';show(false);$('pin').value='';$('res').innerHTML='';$('vUpd').style.display='none';$('updBox').style.display='none';clearTimeout(updT)}
-function start(p,remember){pin=p;$('lmsg').textContent='';api({ping:1}).then(function(j){if(remember)try{localStorage.setItem(PK,p);localStorage.setItem(PT,Date.now())}catch(e){}show(true);asof(j.at);api({who:1}).then(function(w){$('vUpd').style.display=w.canUpdate?'':'none'}).catch(function(){});if(j.note)$('res').innerHTML='<div class="msg">'+esc(j.note)+'</div>'}).catch(function(e){$('lmsg').textContent=e.message;try{localStorage.removeItem(PK)}catch(x){}show(false)})}
+function signOut(){try{localStorage.removeItem(PK);localStorage.removeItem(PT)}catch(e){}pin='';show(false);$('pin').value='';$('res').innerHTML='';$('syncBtn').style.display='none';$('updBox').style.display='none';clearTimeout(updT)}
+function start(p,remember){pin=p;$('lmsg').textContent='';api({ping:1}).then(function(j){if(remember)try{localStorage.setItem(PK,p);localStorage.setItem(PT,Date.now())}catch(e){}show(true);asof(j.at);api({who:1}).then(function(w){$('syncBtn').style.display=w.canUpdate?'':'none';paintSync()}).catch(function(){});if(j.note)$('res').innerHTML='<div class="msg">'+esc(j.note)+'</div>'}).catch(function(e){$('lmsg').textContent=e.message;try{localStorage.removeItem(PK)}catch(x){}show(false)})}
 var updT=null;
 function ago(ms){var s=Math.round(ms/1000);if(s<45)return 'just now';if(s<3600)return Math.max(1,Math.round(s/60))+' min ago';if(s<86400)return Math.round(s/3600)+' hr ago';return Math.round(s/86400)+' days ago'}
 function updDraw(j){var c=j.cmd,h='';(j.devices||[]).forEach(function(d){var live=j.now-d.at<60000,a=d.ack,st='';if(c&&a&&a.id===c.id)st=a.ok?'<b style="color:#1F7A3F">Done</b> '+esc(a.msg||'')+(a.ver?' ('+esc(a.ver)+')':''):'<b style="color:#B3261E">'+esc(a.msg||'Could not update')+'</b>';else if(c&&j.now-c.at<300000&&live)st='Updating...';else if(c&&j.now-c.at<300000)st='Not on. Will update when it opens.';else st=a&&a.ok?'Last update '+ago(j.now-a.at):'';h+='<div class="card" style="margin-top:8px"><div class="name">'+d.name+'</div><div class="note">'+(live?'On now':'Last seen '+ago(j.now-d.at))+'</div><div style="margin-top:4px">'+st+'</div></div>'});if(!h)h='<div class="note">No Mac or Windows app has checked in yet.</div>';h+='<div class="note">This syncs KORONA and sends everything to the website, then updates the screens. The register is never reloaded.</div>';$('updBox').innerHTML=h}
 function updLoad(send){return api({update:send?'send':'status'}).then(function(j){$('updBox').style.display='';updDraw(j);clearTimeout(updT);if(send||(j.cmd&&j.now-j.cmd.at<120000))updT=setTimeout(function(){updLoad(false)},3000);return j}).catch(function(e){$('updBox').style.display='';$('updBox').innerHTML='<div class="msg">'+esc(e.message)+'</div>'})}
-function asof(at){if(at){var d=new Date(at);$('asof').textContent='Product list last updated '+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' at '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'. Stock counts are only as new as that.'}}
+var listAt=0;
+function paintSync(){var b=$('syncBtn');if(!b)return;var ok=listAt&&Date.now()-listAt<15*60000;b.style.background=ok?'#1F7A3F':'#B3261E';b.title=ok?'Product list is current':'Product list is out of date'}
+setInterval(paintSync,30000);
+function asof(at){if(at){listAt=new Date(at).getTime();paintSync();var d=new Date(at);$('asof').textContent='Product list last updated '+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' at '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'. Stock counts are only as new as that.'}}
 function card(p){
  var st=p.stock,per=p.per||1,cls=st>3?'ok':(st>0?'low':'out'),txt=st>0?'In Stock':'Shows None In Stock';
  var cases=per>1&&st>0?Math.floor(st/per)+' case'+(Math.floor(st/per)===1?'':'s')+(st%per?' + '+(st%per)+' loose':'')+' (case of '+per+')':'';
@@ -97,7 +100,7 @@ function openCam(){lockUp();
    timer=setInterval(function(){if(!scanning||v.readyState<2||!v.videoWidth)return;flip=!flip;if(flip){cv.width=v.videoHeight;cv.height=v.videoWidth;cx.setTransform(0,1,-1,0,v.videoHeight,0)}else{cv.width=v.videoWidth;cv.height=v.videoHeight;cx.setTransform(1,0,0,1,0,0)}cx.drawImage(v,0,0);try{var lum=new ZXing.HTMLCanvasElementLuminanceSource(cv),bm=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));found(rd.decode(bm).getText())}catch(e){}},300)});
  }).catch(function(){$('res').innerHTML='<div class="msg">The camera is blocked. Allow the camera for this page in your phone settings, or type the UPC number.</div>'})}
 $('go').onclick=function(){var p=$('pin').value.trim();if(p)start(p,true)};$('pin').onkeydown=function(e){if(e.key==='Enter')$('go').click()};
-$('out').onclick=signOut;$('updBtn').onclick=function(){updLoad(true)};$('scan').onclick=openCam;$('camx').onclick=stopCam;
+$('out').onclick=signOut;$('syncBtn').onclick=function(){updLoad(true).then(function(){try{$('updBox').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}})};$('scan').onclick=openCam;$('camx').onclick=stopCam;
 var t;$('q').oninput=function(){clearTimeout(t);var v=$('q').value.trim();t=setTimeout(function(){/^\d{8,}$/.test(v)?byUpc(v):search()},350)};
 $('q').onkeydown=function(e){if(e.key==='Enter'){clearTimeout(t);var v=$('q').value.trim();/^\d{8,}$/.test(v)?byUpc(v):search();$('q').blur()}};
 $('res').onclick=function(e){var b=e.target.closest&&e.target.closest('.pick');if(!b)return;var it=$('res')._items[Number(b.getAttribute('data-i'))];$('res').innerHTML=card(it)+'<button class="btn gray" id="back" style="margin-top:12px">Back to the List</button>';$('back').onclick=search;window.scrollTo(0,0)};
