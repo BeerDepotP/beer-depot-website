@@ -11,8 +11,10 @@ import { scStore } from "../lib/stockcheck-sync.mjs";
 const startOfToday = (now) => { const f = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }); const o = {}; f.formatToParts(new Date(now)).forEach(x => { o[x.type] = x.value; });
   const asUtc = Date.UTC(+o.year, +o.month - 1, +o.day, (+o.hour) % 24, +o.minute, +o.second); const offset = asUtc - Math.floor(now / 1000) * 1000; return Date.UTC(+o.year, +o.month - 1, +o.day) - offset; };
 // Groups that never show here (matched anywhere in the group name, any capitals).
-const SKIP = /beer|rtd|ready[- ]to[- ]drink|soda|tonic|mixer|energy|\bice\b|candy|candies|ice ?cream|chips?|frito|snacks?/i;
+const SKIP = /beer|rtd|ready[- ]to[- ]drink|soda|tonic|mixer|energy|\bice\b|candy|candies|ice ?cream|chips?|frito|snacks?|\bfood|cig|tobacco|nicotine|pouch/i;
 // Small and big bottle sizes that never show here (found in the product name).
+// Products that never show, by name (any group): cigarettes and cigars, crullers, milk, peanuts and snacks, Pernat's and Northern Trails beef sticks, cheese, gyro, ham and pulled pork sandwiches.
+const SKIP_NAME = /cigar|cigarette|\bcigs?\b|crullers?|\bmilk\b|peanuts?|snacks?|beef\s*sticks?|pernat|northern\s*trails?|cheese|cheddar|gyros?|\bham\b|pulled\s*pork/i;
 const SKIP_SIZE = /(^|[^0-9.])(50|100|200|375)\s*-?\s*ml\b|(^|[^0-9.])10(\.0)?\s*-?\s*l(iter|itre)?\b/i;
 
 async function readKey(st, idx, key, fallback) {
@@ -56,7 +58,7 @@ export default async (req) => {
     const rows = [];
     for (const pid of Object.keys(sold)) {
       const p = prods[pid] || {}, grp = String(p.group || sold[pid][0].grp || "Other"), name = String(p.name || sold[pid][0].name || "");
-      if (SKIP.test(grp) || SKIP_SIZE.test(name) || p.active === false || !name) continue;
+      if (SKIP.test(grp) || SKIP_NAME.test(name) || SKIP_SIZE.test(name) || p.active === false || !name) continue;
       rows.push({ id: pid, name, group: grp, stock: Number(p.stock) || 0, per: Number(p.per) || 1, sold: 0, last: 0 });
     }
     const byId = {}; rows.forEach(r => { byId[r.id] = r; });
