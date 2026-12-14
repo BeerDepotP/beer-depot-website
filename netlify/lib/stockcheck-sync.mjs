@@ -31,7 +31,7 @@ const priceOf = (k, pg) => {
 
 export async function runSync(fetchFn, force) {
   const st = scStore(), meta = (await st.get("meta", { type: "json" })) || {};
-  const full = force || !meta.fullAt || Date.now() - meta.fullAt > 20 * 3600000 || !meta.rev || !meta.count;
+  const full = force || meta.cv !== 2 || !meta.fullAt || Date.now() - meta.fullAt > 20 * 3600000 || !meta.rev || !meta.count;
   const k = makeKorona({ fetch: fetchFn });
   const data = await k.pull(full ? {} : { sinceRevision: meta.rev });
   const old = full ? null : await st.get("list", { type: "json" });
@@ -40,12 +40,12 @@ export async function runSync(fetchFn, force) {
   if (full) for (const id of Object.keys(items)) delete items[id];
   for (const p of data.products) {
     const sp = (p.sup || []).filter(x => x.name)[0], codes = (p.codes || []).slice().sort((a, b) => b.length - a.length);
-    items[p.id] = { id: p.id, name: p.name, codes, retail: priceOf(p, pg), cost: p.cost > 0 ? cents(p.cost) : 0, per: sp && sp.box > 1 ? Math.round(sp.box) : 1,
+    items[p.id] = { id: p.id, name: p.name, codes, retail: priceOf(p, pg), cost: p.cost > 0 ? cents(p.cost) : (sp && sp.v > 0 ? cents(sp.v) : 0), per: sp && sp.box > 1 ? Math.round(sp.box) : 1,
       dist: sp ? sp.name : "", group: p.group || "", supNo: sp && sp.code && String(sp.code).toUpperCase() !== "UNKNOWN" ? sp.code : "", active: p.active !== false, track: p.track !== false, no: p.no };
   }
   for (const id of Object.keys(items)) items[id].stock = Number(data.stocks[id]) || 0;
   const at = Date.now();
   await st.setJSON("list", { at, items });
-  await st.setJSON("meta", { at, rev: data.maxRevision || meta.rev || 0, pg, fullAt: full ? at : meta.fullAt, count: Object.keys(items).length, changed: data.products.length, full });
+  await st.setJSON("meta", { at, rev: data.maxRevision || meta.rev || 0, pg, fullAt: full ? at : meta.fullAt, cv: 2, count: Object.keys(items).length, changed: data.products.length, full });
   return { count: Object.keys(items).length, changed: data.products.length, full };
 }
