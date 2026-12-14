@@ -28,6 +28,11 @@ input[type=text],input[type=password],input[type=tel],input[type=search]{width:1
 #cam .aim{position:absolute;left:10%;right:10%;top:30%;height:26%;border:3px solid #F26B1D;border-radius:14px;pointer-events:none}
 #cam .hint{position:absolute;top:14px;left:0;right:0;text-align:center;color:#fff;font-weight:700;text-shadow:0 1px 3px #000}
 .tabs{display:flex;gap:8px;margin-bottom:10px}.tabs button{flex:1;min-height:48px;border:2px solid #F26B1D;border-radius:12px;background:#fff;color:#1D1B16;font-size:17px;font-weight:700}.tabs button.on{background:#F26B1D;color:#fff}.sg{margin:14px 0 6px;font-weight:800;font-size:18px;display:flex;justify-content:space-between;align-items:center}.sg button{border:0;background:#E7E2D3;border-radius:10px;padding:8px 12px;font-size:14px;font-weight:700}.sr{background:#fff;border-radius:12px;padding:12px;margin-bottom:8px;display:flex;gap:10px;align-items:center}.sr .t{flex:1}.sr .t b{display:block;font-size:16px}.sr .t span{color:#6b6657;font-size:14px}.sr .n{font-size:26px;font-weight:800;color:#F26B1D;min-width:34px;text-align:center}.sr button{min-height:48px;border:0;border-radius:10px;background:#2E7D32;color:#fff;font-weight:700;font-size:16px;padding:0 14px}
+.mk{display:block;margin:14px auto 0;border:0;background:#E3DDCB;color:#1D1B16;border-radius:10px;padding:9px 14px;font-size:14px;font-weight:700}
+.sr .rm{background:#B3261E;min-height:44px;font-size:14px}.sr .ck{color:#2E7D32}
+#toast{position:absolute;left:12px;right:12px;bottom:90px;display:none;background:#1F7A3F;color:#fff;font-weight:800;font-size:20px;padding:14px;border-radius:14px;text-align:center}#toast.bad{background:#B3261E}
+#cam .cnt{position:absolute;top:44px;left:0;right:0;text-align:center;color:#fff;font-weight:800;text-shadow:0 1px 3px #000}
+.btn.sm{font-size:16px;padding:12px}
 </style></head><body>
 <header><h1>Stock Check</h1><button id="syncBtn" style="display:none" aria-label="Update and sync the back office apps">Sync</button><button id="out" style="display:none">Sign Out</button></header>
 <main>
@@ -37,12 +42,21 @@ input[type=text],input[type=password],input[type=tel],input[type=search]{width:1
 <div id="vLook">
 <button class="btn orange" id="scan">Scan a Barcode</button>
 <div style="margin-top:10px"><input id="q" type="search" placeholder="Type a name or UPC" autocomplete="off" enterkeyhint="search"></div>
-<div id="res"></div><div class="note" id="asof"></div>
+<div id="res"></div><button class="mk" id="mkList">Make Stock List</button><div class="note" id="asof"></div>
+</div>
+<div id="vList" style="display:none">
+<div class="sg"><span id="lhead">Stock List</span><button id="lback">Back</button></div>
+<button class="btn orange" id="lscan">Scan the Shelves</button>
+<div style="margin-top:10px"><input id="lq" type="search" placeholder="Or type a name or UPC to add" autocomplete="off" enterkeyhint="search"></div>
+<div id="lres"></div>
+<div id="litems" style="margin-top:12px"></div>
+<div class="row"><button class="btn gray sm" id="lcopy">Copy List</button><button class="btn gray sm" id="lclear">Clear List</button></div>
+<div class="note">This list is saved on this phone.</div>
 </div>
 <div id="vStock" style="display:none"><div id="slist"></div><div class="note" id="sinfo"></div></div>
 <div id="vUpd" style="margin-top:18px"><div id="updBox" style="display:none"></div></div>
 </div></main>
-<div id="cam"><div class="hint">Point at the barcode</div><video id="vid" playsinline muted></video><div class="aim"></div><div class="bar"><button class="btn gray" id="camx">Close</button></div></div>
+<div id="cam"><div class="hint">Point at the barcode</div><video id="vid" playsinline muted></video><div class="aim"></div><div class="cnt" id="ccnt"></div><div id="toast"></div><div class="bar"><button class="btn gray" id="camx">Close</button></div></div>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)},PK='bdsc-pin',PT='bdsc-at',MAXD=14*864e5,pin='',stream=null,det=null,scanning=false,timer=null,lastQ='';
@@ -85,12 +99,12 @@ function search(){var q=$('q').value.trim();lastQ=q;if(!q){$('res').innerHTML=''
  api({q:q}).then(function(j){if(q!==lastQ)return;asof(j.at);render(j.items,j.more,q)}).catch(function(e){$('res').innerHTML='<div class="msg">'+esc(e.message)+'</div>'})}
 function byUpc(code){$('q').value=code;lastQ=code;$('res').innerHTML='<div class="note">Looking up '+esc(code)+'...</div>';
  api({upc:code}).then(function(j){asof(j.at);render(j.items,false,code)}).catch(function(e){$('res').innerHTML='<div class="msg">'+esc(e.message)+'</div>'})}
-function stopCam(){unlockUp();scanning=false;clearInterval(timer);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('cam').style.display='none'}
-function found(code){if(!scanning)return;stopCam();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}byUpc(code)}
+function stopCam(){var wasList=listMode;listMode=false;unlockUp();scanning=false;clearInterval(timer);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('cam').style.display='none';if(wasList)drawList()}
+function found(code){if(!scanning)return;if(listMode)return foundList(code);stopCam();try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}byUpc(code)}
 function loadZx(cb){if(window.ZXing)return cb();var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';s.onload=cb;s.onerror=function(){stopCam();$('res').innerHTML='<div class="msg">The scanner could not load. Type the UPC number instead.</div>'};document.head.appendChild(s)}
 function lockUp(){try{var e=document.documentElement;var go=function(){try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('portrait').catch(function(){})}catch(x){}};if(e.requestFullscreen&&!document.fullscreenElement)e.requestFullscreen().then(go,go);else go()}catch(x){}}
 function unlockUp(){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock();if(document.fullscreenElement)document.exitFullscreen()}catch(x){}}
-function openCam(){lockUp();
+function openCam(lm){listMode=!!lm;$('camx').textContent=lm?'Done':'Close';$('ccnt').textContent=lm?list.length+' on the list':'';lockUp();
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('res').innerHTML='<div class="msg">This browser cannot use the camera here. Type the UPC number instead.</div>';return}
  navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false}).then(function(s){
   stream=s;scanning=true;var v=$('vid');v.srcObject=s;$('cam').style.display='flex';v.play&&v.play();
@@ -100,13 +114,37 @@ function openCam(){lockUp();
    timer=setInterval(function(){if(!scanning||v.readyState<2||!v.videoWidth)return;flip=!flip;if(flip){cv.width=v.videoHeight;cv.height=v.videoWidth;cx.setTransform(0,1,-1,0,v.videoHeight,0)}else{cv.width=v.videoWidth;cv.height=v.videoHeight;cx.setTransform(1,0,0,1,0,0)}cx.drawImage(v,0,0);try{var lum=new ZXing.HTMLCanvasElementLuminanceSource(cv),bm=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));found(rd.decode(bm).getText())}catch(e){}},300)});
  }).catch(function(){$('res').innerHTML='<div class="msg">The camera is blocked. Allow the camera for this page in your phone settings, or type the UPC number.</div>'})}
 $('go').onclick=function(){var p=$('pin').value.trim();if(p)start(p,true)};$('pin').onkeydown=function(e){if(e.key==='Enter')$('go').click()};
-$('out').onclick=signOut;$('syncBtn').onclick=function(){updLoad(true).then(function(){try{$('updBox').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}})};$('scan').onclick=openCam;$('camx').onclick=stopCam;
+$('out').onclick=signOut;$('syncBtn').onclick=function(){updLoad(true).then(function(){try{$('updBox').scrollIntoView({behavior:'smooth',block:'start'})}catch(e){}})};$('scan').onclick=function(){openCam(false)};$('camx').onclick=stopCam;
 var t;$('q').oninput=function(){clearTimeout(t);var v=$('q').value.trim();t=setTimeout(function(){/^\d{8,}$/.test(v)?byUpc(v):search()},350)};
 $('q').onkeydown=function(e){if(e.key==='Enter'){clearTimeout(t);var v=$('q').value.trim();/^\d{8,}$/.test(v)?byUpc(v):search();$('q').blur()}};
 $('res').onclick=function(e){var b=e.target.closest&&e.target.closest('.pick');if(!b)return;var it=$('res')._items[Number(b.getAttribute('data-i'))];$('res').innerHTML=card(it)+'<button class="btn gray" id="back" style="margin-top:12px">Back to the List</button>';$('back').onclick=search;window.scrollTo(0,0)};
 
+var LK='bdsc-list',list=[],listMode=false,lastCode='',lastAt=0,toastT=null,lclrAsk=false,lclrT=null;
+try{list=JSON.parse(localStorage.getItem(LK)||'[]');if(!Array.isArray(list))list=[]}catch(e){list=[]}
+function saveList(){try{localStorage.setItem(LK,JSON.stringify(list))}catch(e){}}
+function toast(t,bad){var e=$('toast');e.textContent=t;e.className=bad?'bad':'';e.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){e.style.display='none'},1800)}
+function addItem(p,code){for(var i=0;i<list.length;i++)if(list[i].n===p.name)return false;list.unshift({n:p.name,c:code||'',s:p.stock});saveList();$('ccnt').textContent=list.length+' on the list';return true}
+function foundList(code){var now=Date.now();if(code===lastCode&&now-lastAt<3000){lastAt=now;return}lastCode=code;lastAt=now;try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+ api({upc:code}).then(function(j){asof(j.at);if(!j.items||!j.items.length){toast('Not found: '+code,true);return}var p=j.items[0];if(addItem(p,code))toast('\u2713 '+p.name);else toast('Already on the list: '+p.name,true)}).catch(function(e){toast(e.message,true)})}
+function drawList(){$('lhead').textContent='Stock List ('+list.length+')';$('mkList').textContent=list.length?'Make Stock List ('+list.length+')':'Make Stock List';
+ var h='';if(!list.length)h='<div class="note">Nothing on the list yet. Tap Scan the Shelves and walk the aisle.</div>';
+ list.forEach(function(it,i){h+='<div class="sr"><div class="t"><b><span class="ck">\u2713</span> '+esc(it.n)+'</b><span>'+(it.s!=null?it.s+' in the system':'')+'</span></div><button class="rm" data-r="'+i+'" aria-label="Remove '+esc(it.n)+'">Remove</button></div>'});
+ $('litems').innerHTML=h}
+function openList(){$('vLook').style.display='none';$('vStock').style.display='none';document.querySelector('.tabs').style.display='none';$('vList').style.display='';$('lres').innerHTML='';$('lq').value='';drawList();window.scrollTo(0,0)}
+function closeList(){$('vList').style.display='none';document.querySelector('.tabs').style.display='';tab(false);drawList()}
+function lsearch(){var v=$('lq').value.trim();if(!v){$('lres').innerHTML='';return}var isU=/^\d{8,}$/.test(v);api(isU?{upc:v}:{q:v}).then(function(j){if($('lq').value.trim()!==v)return;var it=j.items||[];if(!it.length){$('lres').innerHTML='<div class="msg">Nothing found for '+esc(v)+'.</div>';return}
+ var h='';it.forEach(function(p,i){var on=list.some(function(x){return x.n===p.name});h+='<button class="pick" data-i="'+i+'"><b>'+(on?'\u2713 ':'+ ')+esc(p.name)+'</b><span>'+p.stock+' in stock'+(on?' \u00B7 Already on the list':' \u00B7 Tap to add')+'</span></button>'});$('lres').innerHTML=h;$('lres')._items=it;_lc=isU?v:''}).catch(function(e){$('lres').innerHTML='<div class="msg">'+esc(e.message)+'</div>'})}
+var _lc='',lt;
+$('mkList').onclick=openList;$('lback').onclick=closeList;$('lscan').onclick=function(){openCam(true)};
+$('lq').oninput=function(){clearTimeout(lt);lt=setTimeout(lsearch,350)};
+$('lq').onkeydown=function(e){if(e.key==='Enter'){clearTimeout(lt);lsearch();$('lq').blur()}};
+$('lres').onclick=function(e){var b=e.target.closest&&e.target.closest('.pick');if(!b)return;var p=$('lres')._items[Number(b.getAttribute('data-i'))];addItem(p,_lc);$('lq').value='';$('lres').innerHTML='<div class="note" style="color:#1F7A3F;font-weight:800;font-size:16px">\u2713 Added '+esc(p.name)+'</div>';drawList()};
+$('litems').onclick=function(e){var b=e.target.closest&&e.target.closest('.rm');if(!b)return;list.splice(Number(b.getAttribute('data-r')),1);saveList();drawList()};
+$('lclear').onclick=function(){var b=$('lclear');if(!list.length)return;if(!lclrAsk){lclrAsk=true;b.textContent='Tap Again to Clear';clearTimeout(lclrT);lclrT=setTimeout(function(){lclrAsk=false;b.textContent='Clear List'},4000)}else{lclrAsk=false;clearTimeout(lclrT);b.textContent='Clear List';list=[];saveList();drawList()}};
+$('lcopy').onclick=function(){if(!list.length)return;var t=list.map(function(x){return x.n}).join('\n'),b=$('lcopy');var ok=function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy List'},1500)};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,function(){});else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(x){}document.body.removeChild(a)}};
 var clrAsk=false,clrT=null,stockOn=false,stockTimer=null;
-function tab(st){stockOn=st;$('vLook').style.display=st?'none':'';$('vStock').style.display=st?'':'none';$('tLook').className=st?'':'on';$('tStock').className=st?'on':'';clearInterval(stockTimer);if(st){loadStock();stockTimer=setInterval(loadStock,60000)}}
+function tab(st){$('vList').style.display='none';stockOn=st;$('vLook').style.display=st?'none':'';$('vStock').style.display=st?'':'none';$('tLook').className=st?'':'on';$('tStock').className=st?'on':'';clearInterval(stockTimer);if(st){loadStock();stockTimer=setInterval(loadStock,60000)}}
 function rapi(body){body.pin=pin;return fetch('/api/restock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Try again.');return j})})}
 function loadStock(body){rapi(body||{action:'list'}).then(drawStock).catch(function(e){$('slist').innerHTML='<div class="msg">'+esc(e.message)+'</div>'})}
 function drawStock(j){var h='';$('tcnt').textContent=j.count?'('+j.count+')':'';
@@ -119,6 +157,7 @@ function drawStock(j){var h='';$('tcnt').textContent=j.count?'('+j.count+')':'';
 function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<2)return 'just now';if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<24)return h+' hr ago';return Math.round(h/24)+' days ago'}
 $('tLook').onclick=function(){tab(false)};$('tStock').onclick=function(){tab(true)};
 $('slist').onclick=function(e){var b=e.target.closest&&e.target.closest('button');if(!b)return;if(b.id==='clrall'){if(!clrAsk){clrAsk=true;b.textContent='Tap Again to Clear All';clearTimeout(clrT);clrT=setTimeout(function(){clrAsk=false;b.textContent='Clear All'},4000)}else{clrAsk=false;clearTimeout(clrT);loadStock({action:'clearAll'})}return}if(b.getAttribute('data-i'))loadStock({action:'done',id:b.getAttribute('data-i')});else if(b.getAttribute('data-g'))loadStock({action:'doneGroup',group:b.getAttribute('data-g')})};
+drawList();
 try{var sp=localStorage.getItem(PK),sa=Number(localStorage.getItem(PT))||0;if(sp&&Date.now()-sa<MAXD)start(sp,true);else show(false)}catch(e){show(false)}
 })();
 </script></body></html>
