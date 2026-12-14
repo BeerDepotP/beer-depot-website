@@ -123,12 +123,12 @@
   // ---- KORONA and the invoice reader, run by the server ----
   function kor(fn, arg) { return post({ action: 'kor', fn: fn, arg: arg }, true).then(function (r) { if (r.status !== 200) return { ok: false, status: 0, body: null, error: r.data.error || ('Error ' + r.status) }; return r.data; }); }
   function newId() { var a = new Uint8Array(12); crypto.getRandomValues(a); return Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); }
-  function runJob(kind, arg, b64) {
-    var id = newId(), inN = 0, started = Date.now();
+  function runJob(kind, arg, b64, idIn, resume) {
+    var id = idIn || newId(), inN = 0, started = Date.now();
     var up = Promise.resolve();
-    if (b64) { inN = Math.max(1, Math.ceil(b64.length / CHUNK)); for (var i = 0; i < inN; i++) (function (j) { up = up.then(function () { return post({ action: 'job-in', id: id, i: j, text: b64.slice(j * CHUNK, (j + 1) * CHUNK) }, true).then(function (r) { if (r.status !== 200) throw new Error(r.data.error || 'Upload failed.'); }); }); })(i); }
-    return up.then(function () { return fetch(BG, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: pin, id: id, kind: kind, arg: arg || {}, inN: inN }) }); })
-      .then(function (r) { if (!r.ok && r.status !== 202) throw new Error('The server would not start the job (' + r.status + ').'); })
+    if (b64 && !resume) { inN = Math.max(1, Math.ceil(b64.length / CHUNK)); for (var i = 0; i < inN; i++) (function (j) { up = up.then(function () { return post({ action: 'job-in', id: id, i: j, text: b64.slice(j * CHUNK, (j + 1) * CHUNK) }, true).then(function (r) { if (r.status !== 200) throw new Error(r.data.error || 'Upload failed.'); }); }); })(i); }
+    return up.then(function () { if (resume) return null; return fetch(BG, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: pin, id: id, kind: kind, arg: arg || {}, inN: inN }) }); })
+      .then(function (r) { if (r && !r.ok && r.status !== 202) throw new Error('The server would not start the job (' + r.status + ').'); })
       .then(function () {
         return new Promise(function (res, rej) {
           (function poll() {
@@ -164,7 +164,9 @@
   window.BDInvoice = {
     info: function () { return post({ action: 'inv-info' }, true).then(function (r) { return r.data; }); },
     setKey: function () { return window.BDInvoice.info(); },
-    read: function (b64, mt, extra) { if (!b64 || b64.length > 7 * 1024 * 1024) return Promise.resolve({ ok: false, error: 'That photo is too large. Try a smaller photo.' }); return runJob('inv-read', { mediaType: mt || 'image/jpeg', extra: extra || '' }, b64); }
+    read: function (b64, mt, extra, jobId) { if (!b64 || b64.length > 7 * 1024 * 1024) return Promise.resolve({ ok: false, error: 'That photo is too large. Try a smaller photo.' }); return runJob('inv-read', { mediaType: mt || 'image/jpeg', extra: extra || '' }, b64, jobId); },
+    // Pick a reading back up after leaving and coming back to Receive: the server keeps working on it.
+    job: function (jobId) { return runJob('inv-read', {}, null, jobId, true); }
   };
   document.write('<style>@media (max-width:820px){nav[aria-label="Back office"]{position:fixed !important;top:0;left:0;bottom:0;width:300px !important;max-width:86vw !important;height:100vh;height:100dvh;max-height:none !important;padding:18px 12px 40px !important;gap:2px !important;flex:none !important;z-index:3000;overflow-y:auto;transform:translateX(-105%);transition:transform .2s;box-shadow:2px 0 14px rgba(0,0,0,.3)}nav[aria-label="Back office"].bdo-open{transform:none}nav[aria-label="Back office"] a,nav[aria-label="Back office"] button{display:flex !important;align-items:center;box-sizing:border-box;width:100%;min-height:50px;padding:0 14px !important;font-size:17px !important;border-radius:10px !important}nav[aria-label="Back office"] div[style*="uppercase"]{font-size:13px !important;padding:18px 14px 6px !important}#bdo-back{display:none;position:fixed;inset:0;background:rgba(20,14,8,.5);z-index:2900}#bdo-back.on{display:block}main{flex:1 1 100% !important;padding:64px 12px 70px !important}main [style*="grid-template-columns: repeat(2, minmax"],main [style*="grid-template-columns: repeat(3, minmax"],main [style*="grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr)"],main [style*="grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr)"]{grid-template-columns:minmax(0,1fr) !important}main [style*="margin-top: 8px"][style*="display: flex; gap: 10px"]{flex-wrap:wrap !important}main [style*="margin-top: 8px"][style*="display: flex; gap: 10px"]>button{flex:1 1 44% !important;min-width:130px}.bdo-box{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);overflow:auto !important;overscroll-behavior:contain}.bdo-scroll{max-width:100% !important;box-sizing:border-box;overflow-x:auto !important;-webkit-overflow-scrolling:touch}.bdo-scroll [style*="grid-template-columns: 2.9fr"],.bdo-scroll [style*="grid-template-columns: 2.4fr .7fr"],.bdo-scroll [style*="grid-template-columns: 2.6fr"]{min-width:820px}#bdo-menu{display:block !important}}#bdo-menu{display:none;position:fixed;top:10px;left:10px;z-index:2500;min-height:56px;min-width:56px;padding:0 20px;font:800 18px Inter,system-ui,sans-serif;border:0;border-radius:10px;background:#2A2118;color:#fff;box-shadow:0 1px 6px rgba(0,0,0,.3)}</style>');
   document.addEventListener('DOMContentLoaded', function () {
