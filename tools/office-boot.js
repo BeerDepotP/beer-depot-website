@@ -178,16 +178,16 @@
     var upT = null, ago = function (ms) { var s = Math.round(ms / 1000); if (s < 45) return 'just now'; if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' hr ago'; return Math.round(s / 86400) + ' days ago'; };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
     var upDraw = function (j) {
-      var c = j.cmd, h = '<div style="font-weight:800;font-size:16px;margin-bottom:6px">Update Back Office Apps</div><button id="bdo-upgo" style="width:100%;min-height:44px;border:0;border-radius:10px;background:#12264E;color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer">Update the Mac and Windows Apps Now</button>';
+      var c = j.cmd, h = '<div style="font-weight:800;font-size:16px;margin-bottom:6px">Update and Sync the Apps</div><button id="bdo-upgo" style="width:100%;min-height:44px;border:0;border-radius:10px;background:#12264E;color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer">Sync and Update the Mac and Windows Apps Now</button>';
       (j.devices || []).forEach(function (d) {
         var live = j.now - d.at < 60000, a = d.ack, st = '';
-        if (c && a && a.id === c.id) st = a.ok ? '<b style="color:#1F7A3F">Updated' + (a.ver ? ' (' + esc(a.ver) + ')' : '') + '</b>' : '<b style="color:#B3261E">' + esc(a.msg || 'Could not update') + '</b>';
-        else if (c && j.now - c.at < 120000) st = live ? 'Updating...' : 'Not on. Will update when it opens.';
+        if (c && a && a.id === c.id) st = a.ok ? '<b style="color:#1F7A3F">Done</b> ' + esc(a.msg || '') + (a.ver ? ' (' + esc(a.ver) + ')' : '') : '<b style="color:#B3261E">' + esc(a.msg || 'Could not update') + '</b>';
+        else if (c && j.now - c.at < 300000) st = live ? 'Updating...' : 'Not on. Will update when it opens.';
         else if (a && a.ok) st = 'Last update ' + ago(j.now - a.at);
         h += '<div style="margin-top:8px;padding:8px 10px;border:1px solid #E5DFD0;border-radius:10px"><b>' + d.name + '</b> <span style="color:#6F645C">' + (live ? 'On now' : 'Last seen ' + ago(j.now - d.at)) + '</span><div>' + st + '</div></div>';
       });
       if (!(j.devices || []).length) h += '<div style="margin-top:8px;color:#6F645C">No Mac or Windows app has checked in yet.</div>';
-      h += '<div style="margin-top:8px;color:#6F645C;font-size:12px">The register is never reloaded. Only the back-office screens.</div>';
+      h += '<div style="margin-top:8px;color:#6F645C;font-size:12px">Syncs KORONA, sends everything to the website, then updates the screens. The register is never reloaded.</div>';
       up.innerHTML = h; var go = document.getElementById('bdo-upgo'); if (go) go.onclick = function () { upLoad(true); };
     };
     var upLoad = function (send) { return post({ action: send ? 'update-send' : 'update-status' }, true).then(function (r) { if (r.status !== 200) { up.innerHTML = '<div style="color:#B3261E">' + esc((r.data && r.data.error) || 'Try again.') + '</div>'; return; } var j = r.data; upDraw(j); clearTimeout(upT); if (up.style.display !== 'none' && (send || (j.cmd && j.now - j.cmd.at < 120000))) upT = setTimeout(function () { upLoad(false); }, 3000); }); };
