@@ -40,6 +40,7 @@ input[type=text],input[type=password],input[type=tel],input[type=search]{width:1
 <div id="res"></div><div class="note" id="asof"></div>
 </div>
 <div id="vStock" style="display:none"><div id="slist"></div><div class="note" id="sinfo"></div></div>
+<div id="vUpd" style="display:none;margin-top:18px"><button class="btn gray" id="updBtn">Update Back Office Apps</button><div id="updBox" style="display:none"></div></div>
 </div></main>
 <div id="cam"><div class="hint">Point at the barcode</div><video id="vid" playsinline muted></video><div class="aim"></div><div class="bar"><button class="btn gray" id="camx">Close</button></div></div>
 <script>
@@ -49,8 +50,12 @@ function $$(c){return '$'+(c/100).toLocaleString('en-US',{minimumFractionDigits:
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function api(body){body.pin=pin;return fetch('/api/stockcheck',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'Try again.');return j})})}
 function show(on){$('login').style.display=on?'none':'';$('app').style.display=on?'':'none';$('out').style.display=on?'':'none'}
-function signOut(){try{localStorage.removeItem(PK);localStorage.removeItem(PT)}catch(e){}pin='';show(false);$('pin').value='';$('res').innerHTML=''}
-function start(p,remember){pin=p;$('lmsg').textContent='';api({ping:1}).then(function(j){if(remember)try{localStorage.setItem(PK,p);localStorage.setItem(PT,Date.now())}catch(e){}show(true);asof(j.at);if(j.note)$('res').innerHTML='<div class="msg">'+esc(j.note)+'</div>'}).catch(function(e){$('lmsg').textContent=e.message;try{localStorage.removeItem(PK)}catch(x){}show(false)})}
+function signOut(){try{localStorage.removeItem(PK);localStorage.removeItem(PT)}catch(e){}pin='';show(false);$('pin').value='';$('res').innerHTML='';$('vUpd').style.display='none';$('updBox').style.display='none';clearTimeout(updT)}
+function start(p,remember){pin=p;$('lmsg').textContent='';api({ping:1}).then(function(j){if(remember)try{localStorage.setItem(PK,p);localStorage.setItem(PT,Date.now())}catch(e){}show(true);asof(j.at);api({who:1}).then(function(w){$('vUpd').style.display=w.canUpdate?'':'none'}).catch(function(){});if(j.note)$('res').innerHTML='<div class="msg">'+esc(j.note)+'</div>'}).catch(function(e){$('lmsg').textContent=e.message;try{localStorage.removeItem(PK)}catch(x){}show(false)})}
+var updT=null;
+function ago(ms){var s=Math.round(ms/1000);if(s<45)return 'just now';if(s<3600)return Math.max(1,Math.round(s/60))+' min ago';if(s<86400)return Math.round(s/3600)+' hr ago';return Math.round(s/86400)+' days ago'}
+function updDraw(j){var c=j.cmd,h='';(j.devices||[]).forEach(function(d){var live=j.now-d.at<60000,a=d.ack,st='';if(c&&a&&a.id===c.id)st=a.ok?'<b style="color:#1F7A3F">Updated'+(a.ver?' ('+esc(a.ver)+')':'')+'</b>':'<b style="color:#B3261E">'+esc(a.msg||'Could not update')+'</b>';else if(c&&j.now-c.at<120000&&live)st='Updating...';else if(c&&j.now-c.at<120000)st='Not on. Will update when it opens.';else st=a&&a.ok?'Last update '+ago(j.now-a.at):'';h+='<div class="card" style="margin-top:8px"><div class="name">'+d.name+'</div><div class="note">'+(live?'On now':'Last seen '+ago(j.now-d.at))+'</div><div style="margin-top:4px">'+st+'</div></div>'});if(!h)h='<div class="note">No Mac or Windows app has checked in yet.</div>';h+='<div class="note">The register is never reloaded. Only the back-office screens.</div>';$('updBox').innerHTML=h}
+function updLoad(send){return api({update:send?'send':'status'}).then(function(j){$('updBox').style.display='';updDraw(j);clearTimeout(updT);if(send||(j.cmd&&j.now-j.cmd.at<120000))updT=setTimeout(function(){updLoad(false)},3000);return j}).catch(function(e){$('updBox').style.display='';$('updBox').innerHTML='<div class="msg">'+esc(e.message)+'</div>'})}
 function asof(at){if(at){var d=new Date(at);$('asof').textContent='Product list last updated '+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' at '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+'. Stock counts are only as new as that.'}}
 function card(p){
  var st=p.stock,per=p.per||1,cls=st>3?'ok':(st>0?'low':'out'),txt=st>0?'In Stock':'Shows None In Stock';
@@ -92,7 +97,7 @@ function openCam(){lockUp();
    timer=setInterval(function(){if(!scanning||v.readyState<2||!v.videoWidth)return;flip=!flip;if(flip){cv.width=v.videoHeight;cv.height=v.videoWidth;cx.setTransform(0,1,-1,0,v.videoHeight,0)}else{cv.width=v.videoWidth;cv.height=v.videoHeight;cx.setTransform(1,0,0,1,0,0)}cx.drawImage(v,0,0);try{var lum=new ZXing.HTMLCanvasElementLuminanceSource(cv),bm=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));found(rd.decode(bm).getText())}catch(e){}},300)});
  }).catch(function(){$('res').innerHTML='<div class="msg">The camera is blocked. Allow the camera for this page in your phone settings, or type the UPC number.</div>'})}
 $('go').onclick=function(){var p=$('pin').value.trim();if(p)start(p,true)};$('pin').onkeydown=function(e){if(e.key==='Enter')$('go').click()};
-$('out').onclick=signOut;$('scan').onclick=openCam;$('camx').onclick=stopCam;
+$('out').onclick=signOut;$('updBtn').onclick=function(){updLoad(true)};$('scan').onclick=openCam;$('camx').onclick=stopCam;
 var t;$('q').oninput=function(){clearTimeout(t);var v=$('q').value.trim();t=setTimeout(function(){/^\d{8,}$/.test(v)?byUpc(v):search()},350)};
 $('q').onkeydown=function(e){if(e.key==='Enter'){clearTimeout(t);var v=$('q').value.trim();/^\d{8,}$/.test(v)?byUpc(v):search();$('q').blur()}};
 $('res').onclick=function(e){var b=e.target.closest&&e.target.closest('.pick');if(!b)return;var it=$('res')._items[Number(b.getAttribute('data-i'))];$('res').innerHTML=card(it)+'<button class="btn gray" id="back" style="margin-top:12px">Back to the List</button>';$('back').onclick=search;window.scrollTo(0,0)};

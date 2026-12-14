@@ -11,6 +11,7 @@ import { getStore } from "@netlify/blobs";
 import { checkPin, json } from "../lib/pin.mjs";
 import { makeKorona } from "../lib/office-kor.mjs";
 import { makeInvoice } from "../lib/office-inv.mjs";
+import { sendUpdate, readCmd, seen, ack, view as cmdView } from "../lib/remote-cmd.mjs";
 import { officeStore, pinStore, keyName, readIdx, putChunk, getChunk, delKey, putJobPiece, getJobPiece, getJobMeta, dropJob, okId } from "../lib/office-store.mjs";
 
 export default async (req) => {
@@ -43,7 +44,10 @@ export default async (req) => {
       if (a === "print-done") { const j = q.jobs.find((x) => x.id === b.id); if (j) { j.done = true; j.status = b.ok ? "printed" : "failed"; j.error = b.ok ? "" : String(b.error || "").slice(0, 200); await save(); } return json({ ok: true }); }
       return json({ error: "Unknown print action." }, 400);
     }
-    if (a === "versions") { const idx = await readIdx(st), v = {}; for (const k of Object.keys(idx)) v[k] = { at: idx[k].at || 0, n: idx[k].n, len: idx[k].len }; return json({ v }); }
+    if (a === "update-send") { await sendUpdate("Back Office"); return json(await cmdView()); }
+    if (a === "update-status") return json(await cmdView());
+    if (a === "update-ack") { await ack(b.device, b.id, b.ok, b.msg, b.ver); return json({ ok: true }); }
+    if (a === "versions") { await seen(b.device).catch(() => {}); const cmd = await readCmd().catch(() => null); const idx = await readIdx(st), v = {}; for (const k of Object.keys(idx)) v[k] = { at: idx[k].at || 0, n: idx[k].n, len: idx[k].len }; return json({ v, cmd }); }
     if (a === "load") {
       const idx = await readIdx(st), keys = {}, rest = []; let used = 0;
       for (const k of Object.keys(idx)) {

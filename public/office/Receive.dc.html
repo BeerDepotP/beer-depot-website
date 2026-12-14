@@ -1133,6 +1133,8 @@ class Component extends DCLogic {
     return true;
   }
   renderVals() {
+    /* A draft line whose product is not in this copy's product list (e.g. a Windows copy that took the website's list) cannot be shown and used to blank the screen: leave those lines out. */
+    if (this.state && Array.isArray(this.state.lines) && this.state.products && this.state.lines.some((l) => !l || !this.state.products[l.pid])) { this.state.lines = this.state.lines.filter((l) => l && this.state.products[l.pid]); }
     const s = this.state;
     const $ = (c) => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const d2 = (c) => (c / 100).toFixed(2);

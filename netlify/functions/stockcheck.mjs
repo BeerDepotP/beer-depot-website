@@ -1,7 +1,8 @@
 // Stock Check (beerdepotpewaukee.com/stock): scan a UPC or type a name, see stock, cost, retail and item info.
 // POST /api/stockcheck { pin, upc? , q? }. Any good PIN works (owner, manager or any staff login).
 // Own product list: stockcheck-refresh pulls KORONA by itself every 10 minutes (no Mac needed). Until that first list exists it falls back to the Mac's copy. Read only.
-import { checkPin, json } from "../lib/pin.mjs";
+import { checkPin, json, pinUser } from "../lib/pin.mjs";
+import { sendUpdate, view as cmdView } from "../lib/remote-cmd.mjs";
 import { officeStore, pinStore, readIdx, getChunk } from "../lib/office-store.mjs";
 import { scStore } from "../lib/stockcheck-sync.mjs";
 
@@ -58,6 +59,13 @@ export default async (req) => {
   let b; try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
   const bad = await checkPin(pinStore(), b.pin);
   if (bad) return json({ error: bad.error }, bad.status);
+  if (b.who || b.update) {   // owner and managers only: "Update the Back Office apps"
+    const u = await pinUser(pinStore(), b.pin), ok = !!(u && (u.owner || u.boss));
+    if (b.who) return json({ ok: true, canUpdate: ok });
+    if (!ok) return json({ error: "Only the owner or a manager can do this." }, 403);
+    if (b.update === "send") await sendUpdate(u.name);
+    return json(Object.assign({ ok: true }, await cmdView()));
+  }
   try {
     const list = await load();
     if (!list.length) return json({ ok: true, items: [], note: "The product list is being loaded from KORONA for the first time. Try again in a minute or two." });
