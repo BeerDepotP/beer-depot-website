@@ -42,13 +42,15 @@ export function makeInvoice(o) {
   return {
     info() { return { hasKey: !!key(), cheap, strong }; },
     setKey() { return this.info(); },
-    // Tries the cheap model first. Only if its lines do not add up to the invoice total (or it fails to read) does it try the stronger one, once.
+    // Tries the cheap model first and stops there when the lines add up to the printed total. Only if they do not add up to the invoice total (or it fails to read) does it try the stronger one, once.
     async read(b64, mediaType, extra) {
       if (!key()) throw new Error('The Anthropic key is not set up in Netlify yet (ANTHROPIC_API_KEY).');
       if (!b64 || b64.length > 7 * 1024 * 1024) throw new Error('That photo is too large. Try a smaller photo.');
       let d, firstErr = null; const acc = { in: 0, out: 0, cents: 0 };
       try { d = await call(cheap, b64, mediaType || 'image/jpeg', extra, acc); } catch (e) { if (e.status === 401 || e.status === 429) throw e; firstErr = e; }
-      // Always read twice (cheap + strong model). If every row agrees, it is verified. If not, take the strong read and re-read once more; majority wins per row.
+      // The first read is accepted as is when its lines add up to the printed invoice total (the cheap one-read case, about a third of the cost).
+      if (d && Number(d.invoiceTotal) > 0 && ok(d)) { d.checked = true; d.escalated = false; d.verified = true; d.cost = acc; return d; }
+      // Otherwise read twice (cheap + strong model). If every row agrees, it is verified. If not, take the strong read and re-read once more; majority wins per row.
       let d2 = null; try { d2 = await call(strong, b64, mediaType || 'image/jpeg', extra, acc); } catch (e) { if (!d) throw firstErr || e; }
       const key2 = (l) => String(l.itemCode || l.upc || l.description || '').replace(/\s+/g, '').toLowerCase();
       const same = (x, y) => { if (!x || !y) return false; const A = x.lines || [], B = y.lines || []; if (A.length !== B.length) return false; const m = new Map(B.map((l) => [key2(l), l])); return A.every((l) => { const o = m.get(key2(l)); return o && Number(o.cases) === Number(l.cases) && Math.abs(Number(o.lineTotal) - Number(l.lineTotal)) < 0.005; }); };
