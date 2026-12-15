@@ -387,8 +387,8 @@ return EXPORTS;
       o.pToday = $(gp(A)); o.pWeek = $(gp(WK)); o.pMonth = $(gp(M30));
       o.dNote4 = 'Margin: ' + G.pct(gp(A), A.retail) + ' today, ' + G.pct(gp(WK), WK.retail) + ' this week, ' + G.pct(gp(M30), M30.retail) + ' over 30 days';
       o.goProfit = go({ tab: 'daily', month: 10 });
-      const hrs = G.HOURS(0);
-      o.dBars1 = miniBars(hrs.map((h) => A.hourly[h]), hrs.map(G.hourLabel), hrs.map((h) => L.hourly[h]), (v) => String(v), Math.min(G.NOW_H - 1, 15) - 9);
+      const hrs = G.HOURS(G.dowOf(T)); /* today's own opening hours (was Sunday's, which cut Mon-Sat off at 3p) */
+      o.dBars1 = miniBars(hrs.map((h) => A.hourly[h]), hrs.map(G.hourLabel), hrs.map((h) => L.hourly[h]), (v) => String(v), Math.min(G.NOW_H - 1, hrs[hrs.length - 1]) - 9);
       o.dNote1 = 'Dashed line = last ' + G.FULLDOW[G.dowOf(T)];
       const d14 = []; for (let n = T - 13; n <= T; n++) if (n >= 0) d14.push(n);
       const d$ = (v) => '$' + Math.round(v / 100).toLocaleString('en-US'); const k$ = (v) => (v >= 100000 ? '$' + Math.round(v / 10000) / 10 + 'k' : '$' + Math.round(v / 100));
