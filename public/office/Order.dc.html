@@ -64,9 +64,9 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 </div>
 
 <sc-if value="{{ viewOrder }}" hint-placeholder-val="{{ true }}"><div style="display: contents">
-<div role="tablist" aria-label="Suppliers" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px">
+<div role="tablist" aria-label="Suppliers" style="display: flex; flex-wrap: wrap; gap: 10px">
 <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
-<button role="tab" onClick="{{ t.pick }}" style="{{ t.style }}"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ t.name }}</span><span style="{{ t.badgeStyle }}">{{ t.badge }}</span></button>
+<button role="tab" onClick="{{ t.pick }}" style="{{ t.style }}"><span style="font-size: 22px; line-height: 1">{{ t.icon }}</span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ t.name }}</span><span style="{{ t.badgeStyle }}">{{ t.badge }}</span></button>
 </sc-for>
 
 </div>
@@ -429,8 +429,10 @@ class Component extends DCLogic {
     const tabs = this.data.map((d, si) => {
       const n = d.items.reduce((t, it, ii) => t + casesFor(si, ii), 0);
       const on = si === s.sup;
-      return { name: d.name, badge: String(n), pick: () => this.setState({ sup: si, lead: d.lead, days: d.cycle || s.days, over: this.isReal ? s.over : {}, status: '', showText: false }),
-        style: 'min-height: 48px; width: 100%; box-sizing: border-box; padding: 0 12px; font-size: 14px; font-weight: 700; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border: ' + (on ? '0' : '1px solid #DED8C8') + '; background: ' + (on ? '#2A2118' : '#FFFFFF') + '; color: ' + (on ? '#FFFFFF' : '#1D1B16'),
+      const IC = [['wisconsin lott', '\uD83C\uDF9F\uFE0F'], ['lotter', '\uD83C\uDF9F\uFE0F'], ['general beverage beer', '\uD83C\uDF7B'], ['general beverage liquor', '\uD83E\uDD43'], ['beer capitol', '\uD83C\uDF7A'], ['beechwood', '\uD83C\uDF32'], ['badger', '\uD83E\uDDA1'], ['breakthru', '\uD83C\uDF7E'], ['johnson', '\uD83C\uDF39'], ['capitol', '\uD83C\uDFDB\uFE0F'], ['capital', '\uD83C\uDFDB\uFE0F'], ['winebow', '\uD83C\uDF77'], ['wisconsin dist', '\uD83E\uDDC0'], ['red bull', '\uD83D\uDC02'], ['redbull', '\uD83D\uDC02'], ['seven up', '\uD83E\uDD64'], ['american bottling', '\uD83E\uDD64'], ['frito', '\uD83C\uDF7F'], ['holiday', '\uD83C\uDF84'], ['coke', '\uD83E\uDD64'], ['pepsi', '\uD83E\uDD64'], ['wine', '\uD83C\uDF47'], ['liquor', '\uD83E\uDD43'], ['beer', '\uD83C\uDF7A'], ['spirit', '\uD83E\uDD43'], ['snack', '\uD83C\uDF6B'], ['tobacco', '\uD83D\uDCA8']];
+      const nl = String(d.name || '').toLowerCase(); let ic = '\uD83D\uDE9A'; for (let q = 0; q < IC.length; q++) { if (nl.indexOf(IC[q][0]) >= 0) { ic = IC[q][1]; break; } }
+      return { name: d.name, icon: ic, badge: String(n), pick: () => this.setState({ sup: si, lead: d.lead, days: d.cycle || s.days, over: this.isReal ? s.over : {}, status: '', showText: false }),
+        style: 'min-height: 48px; max-width: 100%; box-sizing: border-box; padding: 0 14px 0 12px; font-size: 14px; font-weight: 700; border-radius: 99px; display: flex; align-items: center; gap: 8px; text-align: left; border: ' + (on ? '0' : '1px solid #DED8C8') + '; background: ' + (on ? '#2A2118' : '#FFFFFF') + '; color: ' + (on ? '#FFFFFF' : '#1D1B16'),
         badgeStyle: 'min-width: 22px; padding: 1px 7px; border-radius: 99px; font-size: 12px; text-align: center; background: ' + (n > 0 ? '#D97706' : '#DED8C8') + '; color: ' + (n > 0 ? '#FFFFFF' : '#4A453A') };
     });
 
