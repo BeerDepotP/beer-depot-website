@@ -379,7 +379,7 @@ return EXPORTS;
         kpi(card('Average sale', $(A.cust ? A.net / A.cust : 0), (A.cust ? Math.round(A.units / A.cust * 10) / 10 : 0) + ' items per sale'), { tab: 'weekly', weekN: G.weekStart(T) }),
         kpi(card('Cash in drawer now', $(dr.expected), 'Float ' + $(dr.float) + ', drops ' + $(dr.drops)), { tab: 'cash' }),
         kpi(card('Cash and credit', G.pct(A.cashN, A.cust) + ' cash', A.cashN + ' cash, ' + A.creditN + ' credit'), { tab: 'daily', month: CM }),
-        kpi(card('Gross profit today', $(A.retail - A.cost), G.pct(A.retail - A.cost, A.retail) + ' margin'), { tab: 'mix', mixDays: 7 })];
+        kpi(card('Gross profit today', $(A.retail - A.cost), G.pct(A.retail - A.cost, A.retail) + ' margin'), { tab: 'mix', mixDays: 1 })];
       const MINI = 110; const PHONE = typeof window !== 'undefined' && window.innerWidth < 620; const tSt = (many) => 'font-size: 11px; font-weight: 700; letter-spacing: -0.02em; color: #1D1B16; white-space: nowrap' + (PHONE && many ? '; writing-mode: vertical-rl; transform: rotate(180deg); height: 52px; text-align: left' : '');
       const miniBars = (vals, labels, ghost, fmt, hi, color) => { const mx = Math.max(1, ...vals, ...(ghost || [0])); return vals.map((v, i) => ({ tStyle: tSt(vals.length > 8), top: fmt(v, i), label: labels[i],
         barStyle: 'position: absolute; left: 10%; right: 10%; bottom: 0; border-radius: 3px 3px 0 0; height: ' + Math.max(2, Math.round(v / mx * MINI)) + 'px; background: ' + (hi === i ? '#8A5A14' : (color || '#D9961F')),
@@ -473,9 +473,9 @@ return EXPORTS;
     } else {
       const days = s.mixDays, a = days === 0 ? 0 : T - days + 1, A = G.aggRange(Math.max(0, a), T);
       o.hasStep = false; o.navNote = 'Ending today';
-      o.opts = [[7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [0, 'Year to date']].map((p) => optBtn(p[1], days === p[0], () => this.setState({ mixDays: p[0] })));
+      o.opts = [[1, 'Today'], [7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [0, 'Year to date']].map((p) => optBtn(p[1], days === p[0], () => this.setState({ mixDays: p[0] })));
       const gk = Object.keys(A.groups).sort((x, y) => A.groups[y].retail - A.groups[x].retail), totR = gk.reduce((t, k) => t + A.groups[k].retail, 0);
-      o.cards = [card('Retail sold', $(A.retail), A.units + ' items'), card('Gross profit', $(A.retail - A.cost), G.pct(A.retail - A.cost, A.retail) + ' margin'), card('Top group', gk[0], G.pct(A.groups[gk[0]].retail, totR) + ' of retail'), card('Customers', String(A.cust), $(A.cust ? A.net / A.cust : 0) + ' average sale')];
+      o.cards = [card('Retail sold', $(A.retail), A.units + ' items'), card('Gross profit', $(A.retail - A.cost), G.pct(A.retail - A.cost, A.retail) + ' margin'), card('Top group', gk[0] || 'None yet', gk[0] ? G.pct(A.groups[gk[0]].retail, totR) + ' of retail' : 'No sales yet'), card('Customers', String(A.cust), $(A.cust ? A.net / A.cust : 0) + ' average sale')];
       o.chartTitle = 'Retail sold by commodity group'; o.chartNote = 'Share of all sales in the period'; o.chartStyle = 'min-width: ' + (gk.length * 64) + 'px; display: flex; align-items: flex-end; gap: 8px';
       o.bars = mkBars(gk.map((k) => A.groups[k].retail), gk, null, (v) => G.pct(v, totR), 0);
       o.tableTitle = 'Commodity groups'; const c = ['1.6fr', '.8fr', '1fr', '1fr', '.8fr', '.8fr']; o.headStyle = headStyle(c); o.h = hdr(['Group', 'Items sold', 'Retail', 'Profit', 'Margin', 'Share']);
