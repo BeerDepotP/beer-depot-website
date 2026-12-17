@@ -155,10 +155,10 @@
         if (!usable(e)) return;
         var d = new Date(e.at); if (isNaN(d)) return;
         var iso = localISO(d); if (monthKeyOf(iso) !== k) return; var di = dayIdx(iso), cash = e.tender === 'Cash' || /^(Refund|Void) \(Cash/.test(e.tender || ''), split = !!e.split;
-        var items = [], sub = 0, base = 0, cost = 0, units = 0, retail = 0, tb = 0, lotTix = 0, lotWins = 0;
+        var items = [], sub = 0, base = 0, cost = 0, units = 0, retail = 0, tb = 0, lotTix = 0, lotWins = 0, lotFb = 0, lotSt = 0;
         (e.lines || []).forEach(function (l) {
           var cr = l.cents || 0;
-          if (l.lotto) { if (cr > 0) lotTix += l.qty || 1; else lotWins += 1; return; }
+          if (l.lotto) { if (!cr && e.kor && l.pid && (l.qty || 1) > 0 && PP[l.pid] && PP[l.pid].retail > 0) { cr = Math.round(PP[l.pid].retail * (l.qty || 1)); lotFb += cr; } else if (cr > 0) lotSt += cr; /* KORONA sends no line price on lottery: use the ticket price */ if (e.kor && cr > 0) { var lq = l.qty || 1, lid = l.pid; if (!cat[lid]) SOLD[lid] = cat[lid] = { id: lid, name: l.name, group: l.grp || 'Lottery', price: Math.round(cr / lq), cost: 0, tax: false, w: 1 }; sub += cr; base += cr; retail += cr; units += lq; lotTix += lq; items.push([lid, lq, cr / lq, 0]); return; } /* KORONA lottery counts as sales (no tax) */ if (cr > 0) lotTix += l.qty || 1; else lotWins += 1; return; }
           var ca = l.cashEx != null ? l.cashEx : cr, q = l.u != null ? l.u : (l.qty || 1), id = l.pid || ('x:' + l.name);
           if (!cr && !ca && l.pid && e.kor && q > 0 && PP[l.pid] && PP[l.pid].retail > 0) { cr = ca = Math.round(PP[l.pid].retail * q); if (l.txbl == null || l.txbl === false) l = Object.assign({}, l, { txbl: PP[l.pid].taxable !== false }); } /* KORONA receipts that came without line prices: use the product's price */
           if (!cat[id]) SOLD[id] = cat[id] = { id: id, name: l.name, group: l.grp || 'Other', price: q ? Math.round(ca / q) : ca, cost: q ? Math.round((l.cost || 0) / q) : 0, tax: l.txbl !== false, w: 1 };
@@ -166,8 +166,8 @@
           if (l.txbl !== false) tb += cash ? ca : cr;
           items.push([id, q, q ? ca / q : ca, l.cost || 0]);
         });
-        var disc = e.disc || 0, lotIn = e.lotIn || 0, lotOut = e.lotOut || 0;
-        var total = (e.total || 0) - lotIn + lotOut, taxBase = Math.max(0, tb - Math.min(disc, tb)), net = base - disc, tax = e.tax || 0;
+        var disc = e.disc || 0, lotIn = e.lotIn || 0, lotOut = e.lotOut || 0, tax0 = e.tax || 0; if (e.kor && lotFb) tax0 = Math.max(0, tax0 - lotFb);
+        var total = (e.total || 0) - lotIn + lotOut, taxBase = Math.max(0, tb - Math.min(disc, tb)), net = base - disc, tax = tax0;
         var cp = split ? (e.cashPart || 0) : 0, lotCash, lotCard, cashTot, credTot;
         if (cash) { lotCash = lotIn; lotCard = 0; cashTot = total; credTot = 0; }
         else if (split) { lotCash = Math.min(lotIn, cp); lotCard = lotIn - lotCash; cashTot = cp - lotCash; credTot = total - cashTot; }
