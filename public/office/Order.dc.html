@@ -60,6 +60,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <div role="tablist" aria-label="Order screens" style="display: flex; gap: 6px">
 <button role="tab" onClick="{{ goOrderView }}" style="{{ tabOrderStyle }}">Ordering</button>
 <button role="tab" onClick="{{ goTagsView }}" style="{{ tabTagsStyle }}">My Tags</button>
+<sc-if value="{{ canSupTop }}" hint-placeholder-val="{{ false }}"><button onClick="{{ addToggle }}" style="min-height: 40px; padding: 0 14px; font-size: 14px; font-weight: 700; border-radius: 99px; border: 2px dashed #8A5A14; background: #FFFFFF; color: #8A5A14; cursor: pointer">{{ addLabel }}</button></sc-if>
 </div>
 
 <sc-if value="{{ viewOrder }}" hint-placeholder-val="{{ true }}"><div style="display: contents">
@@ -67,7 +68,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
 <button role="tab" onClick="{{ t.pick }}" style="{{ t.style }}"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ t.name }}</span><span style="{{ t.badgeStyle }}">{{ t.badge }}</span></button>
 </sc-for>
-<sc-if value="{{ canSup }}" hint-placeholder-val="{{ false }}"><button onClick="{{ addToggle }}" style="min-height: 48px; width: 100%; box-sizing: border-box; padding: 0 12px; font-size: 14px; font-weight: 700; border-radius: 10px; border: 2px dashed #8A5A14; background: #FFFFFF; color: #8A5A14">{{ addLabel }}</button></sc-if>
+
 </div>
 
 <sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}"><div style="background: #FFFFFF; border: 2px solid #8A5A14; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
@@ -565,7 +566,7 @@ class Component extends DCLogic {
         this.setState({ syncBusy: true, status: 'Asking KORONA for the latest stock and sales...' });
         window.BD.kor.sync({ enable: true }).then((r) => { if (r.ok && r.got === 0) { this.setState({ syncBusy: false, status: 'KORONA answered but sent 0 products. ' + JSON.stringify(r.diag || {}) }); } else if (r.ok) { this.setState({ status: 'Synced: KORONA sent ' + r.got + ' products. Saving...' }); window.BDWeb.reloadWhenSaved(); } else { this.setState({ syncBusy: false, status: 'Sync problem: ' + r.error }); } }); },
       modeNote: this.isReal ? 'Real products and sales' : 'Sample data for the mockup', tabs, rows: rowsShown, viewGroups, vgOn: vgActive, vgOpen: !!s.vgOpen, vgArrow: s.vgOpen ? 'Close \u25B4' : 'Open \u25BE', vgToggle: () => this.setState({ vgOpen: !s.vgOpen }), vqText: s.vq || '', vqIn: (e) => this.setState({ vq: String(e.target.value) }), vgSummary: vgActive ? '  \u00B7  showing ' + rowsShown.length + ' of ' + rows.length : '', vgClear: () => this.setState({ vg: [], vq: '' }), vgNote: 'Showing ' + (VG.length ? VG.join(', ') : 'every group') + (vqWords.length ? ' with "' + VQ + '" in the name' : '') + ': ' + rowsShown.length + ' of ' + rows.length + ' products.', mixOpen: !!s.mixOpen, mixArrow: s.mixOpen ? 'Close \u25B4' : 'Open \u25BE', mixToggle: () => this.setState({ mixOpen: !s.mixOpen }), cards, basisOpts, supplierName: sup.name, days: String(s.days), lead: String(s.lead), safety: String(s.safety), nextDate,
-      canSup: this.isReal,
+      canSup: this.isReal, canSupTop: this.isReal && s.view !== 'tags',
       addOpen: !!s.addOpen && this.isReal, addLabel: s.addOpen ? 'Close' : '+ Add Supplier', addToggle: () => this.setState({ addOpen: !s.addOpen, addText: '' }),
       addText: s.addText || '', addIn: (e) => this.setState({ addText: String(e.target.value) }), addTyped: () => this.supAdd(s.addText),
       moveList: this.isReal ? this.data.map((x, i) => ({ name: x.name, up: () => this.supMove(i, -1), down: () => this.supMove(i, 1) })) : [],
