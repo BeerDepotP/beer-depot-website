@@ -764,7 +764,7 @@ class Component extends DCLogic {
     const inv = (id, no, dist, date, ext, comment, lines) => ({ id, no, dist, date, ext, comment, status: 'booked', lines: lines.map((l) => { const pr = products[l[0]]; const unit = Math.round(l[2] / pr.per); return { pid: l[0], name: pr.name, upc: pr.upc, per: pr.per, cases: l[1], caseCost: l[2], free: l[3] || 0, unit, line: l[1] * l[2], units: l[1] * pr.per + (l[3] || 0) }; }) });
     this.state = {
       view: 'receive', minMargin: 20, ext: '', inv: '', dist: 'Beechwood', dt: 'Nov 10, 2026', comment: '',
-      bulk: '', addMsg: '', addOk: true, saved: null, retailOrig: {}, tagMenu: null, draftId: null, counts: [], countId: null, txt: {}, invQ: '', invSel: null, prodQ: '', prodFilter: 'active',
+      bulk: '', addMsg: '', addOk: true, saved: null, retailOrig: {}, tagMenu: null, draftId: null, counts: [], countId: null, txt: {}, invQ: '', invSel: null, prodQ: '', prodFilter: 'all',
       prodSel: null, dupMsg: null, dTab: 'details',
       kaMsg: '', kaBusy: false, aQ: '', aPid: null, aDir: 'add', aQty: '', aReason: 'Count correction', aNote: '', aMsg: '', aOk: true, alQ: '',
       adjLog: [
@@ -1324,7 +1324,7 @@ class Component extends DCLogic {
 
     // ---------- Products view
     const pq = s.prodQ.trim().toLowerCase();
-    const pf = s.prodFilter; const filt = (arr) => arr.filter((k) => pf === 'all' || (pf === 'inactive' ? s.products[k].active === false : s.products[k].active !== false));
+    const pf = s.prodFilter === 'active' ? 'active' : 'all'; const filt = (arr) => arr.filter((k) => pf === 'all' || s.products[k].active !== false);
     const prodList = filt(pq ? searchP(s.prodQ) : pids);
     const nInactive = pids.filter((k) => s.products[k].active === false).length;
     const PLIM = 100; const prodShown = prodList.slice(0, pq ? 200 : PLIM);
@@ -2000,7 +2000,7 @@ class Component extends DCLogic {
       hasInvSel: !!selInv, noInvSel: !selInv, selNo: selInv ? selInv.no : '', selMeta: selInv ? selInv.dist + ' · ' + (selInv.status === 'saved' ? 'saved, not booked (stock not changed)' : (selInv.status === 'voided' ? 'VOIDED (stock was taken back out)' : 'booked ' + selInv.date)) : '',
       selLines, selItems: selInv ? $(selInv.lines.reduce((t, l) => t + l.line, 0)) : '', selExt: selInv ? $(selInv.ext) : '', selTotal: selInv ? $(invTotal(selInv)) : '', selComment: selInv ? selInv.comment : '',
       // products
-      pfBtns: [['active', 'Active'], ['inactive', 'Inactive (' + nInactive + ')'], ['all', 'All']].map((b) => ({ label: b[1], pick: () => this.setState({ prodFilter: b[0] }), style: 'min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; border-radius: 8px; border: ' + (pf === b[0] ? '2px solid #2A2118' : '1px solid #DED8C8') + '; background: ' + (pf === b[0] ? '#EFE7D6' : '#FFFFFF') + '; color: #1D1B16' })),
+      pfBtns: [{ label: 'Active Products Only', pick: () => this.setState({ prodFilter: pf === 'active' ? 'all' : 'active' }), style: 'min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; border-radius: 8px; border: ' + (pf === 'active' ? '3px solid #000000' : '1px solid #DED8C8') + '; background: ' + (pf === 'active' ? '#EFE7D6' : '#FFFFFF') + '; color: #1D1B16' }],
       dActiveText: dp ? (dp.active === false ? 'Inactive. ' + (dp.autoOff ? 'Turned off automatically: no sales in 4 weeks and none on hand' : 'Turned off by hand') + '. Hidden from the order sheet' : 'Active. On the order sheet and sold at the register') : '',
       dActiveStyle: 'min-height: 48px; font-size: 15px; font-weight: 700; border-radius: 8px; text-align: left; padding: 0 12px; border: 2px solid ' + (dp && dp.active === false ? '#B3261E' : '#1F7A3F') + '; background: ' + (dp && dp.active === false ? '#FDE3E1' : '#DFF3E5') + '; color: #1D1B16',
       flipActive: () => { const off = dp && dp.active !== false; this.setState({ products: setProd(sel, off ? { active: false, autoOff: false } : { active: true, autoOff: false, activatedOn: new Date().toLocaleDateString('en-CA') }) }); },
