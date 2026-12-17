@@ -330,7 +330,7 @@ return EXPORTS;
     const log = [];
     if (d.dropAmt) log.push({ kind: 'Safe drop', amt: d.dropAmt, note: 'Moved to safe' });
     if (d.paidOut) log.push({ kind: 'Paid out', amt: d.paidOut, note: 'Distributor COD' });
-    this.state = { syncBusy: false, status: '', tab: 'overview', dayN: G.TODAY_N, hMode: 'day', hDow: -1, month: new Date(D0 + G.TODAY_N * DAY).getUTCMonth(), weekN: G.weekStart(G.TODAY_N), mixDays: 30, log, fKind: 'Safe drop', fAmt: '', fNote: '', cnt: '' };
+    this.state = { syncBusy: false, status: '', tab: 'overview', dayN: G.TODAY_N, hMode: 'day', hDow: -1, month: (parseInt(G.isoOf(G.TODAY_N).slice(5, 7), 10) - 1), weekN: G.weekStart(G.TODAY_N), mixDays: 30, log, fKind: 'Safe drop', fAmt: '', fNote: '', cnt: '' };
   }
   renderVals() {
     const s = this.state, G = this.G, $ = G.$;
@@ -356,7 +356,7 @@ return EXPORTS;
     const noop = () => {};
     const hdr = (a) => { const o = {}; for (let i = 0; i < 9; i++) o['h' + (i + 1)] = a[i] || ''; return o; };
     const rowObj = (a, style, pick) => { const o = { style, pick: pick || noop }; for (let i = 0; i < 9; i++) o['c' + (i + 1)] = a[i] != null ? a[i] : ''; return o; };
-    const CM = new Date(D0 + T * DAY).getUTCMonth();
+    const CM = (parseInt(G.isoOf(T).slice(5, 7), 10) - 1);
     const mStart = (m) => G.idxOf('2026-' + pad(m + 1) + '-01');
     const mEnd = (m) => Math.min(T, m < 11 ? mStart(m + 1) - 1 : G.idxOf('2026-12-31'));
     let o = { tabs, showCards: true, showDash: false, dashCards: [], dBars1: [], dBars2: [], dBars3: [], dBars4: [], pToday: '', pWeek: '', pMonth: '', dNote4: '', dDrawer: [], dMix: [], dTop: [], dNote1: '', dNote2: '', dNote3: '', showNav: true, hasStep: true, opts: [], navNote: '', cards: [], showCash: false, showHeat: false, showChart: true, showTable: true, showTable2: false,
