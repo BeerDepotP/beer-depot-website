@@ -267,8 +267,8 @@ return EXPORTS;
     const productMode = words.length > 0 && !isNo;
     const all = [];
     for (let n = range[0]; n <= range[1]; n++) G.genDay(n).forEach((rc) => all.push(rc));
-    const qtyOf = (e) => e.items.reduce((t, it) => t + (ids.indexOf(it[0]) >= 0 ? it[1] : 0), 0);
-    const unitsOf = (e) => e.items.reduce((t, it) => t + it[1], 0);
+    const qtyOf = (e) => Math.round(e.items.reduce((t, it) => t + (ids.indexOf(it[0]) >= 0 ? it[1] : 0), 0) * 100) / 100;
+    const unitsOf = (e) => Math.round(e.items.reduce((t, it) => t + it[1], 0) * 100) / 100;
     let list = all;
     if (isNo) list = all.filter((e) => String(e.no).indexOf(words[0]) >= 0);
     else if (productMode) list = all.filter((e) => qtyOf(e) > 0);
@@ -292,7 +292,7 @@ return EXPORTS;
     const mk = (e) => { const c = G.calcR(e), cash = e.tender === 'Cash', infos = [], seenI = {};
       e.items.forEach((it) => { const t = G.INFO[it[0]]; if (t && !seenI[it[0]]) { seenI[it[0]] = 1; infos.push({ t }); } });
       return { no: e.no, when: when(e), items: unitsOf(e), hasCust: !!e.cust, cust: custName(e.cust),
-        lines: e.items.map((it) => { const p = it[2] != null ? it[2] : G.CATBY[it[0]].price, pc = it[0] === 'gc' ? p : Math.round(p * 1.03); const hit = ids.indexOf(it[0]) >= 0 && productMode; return { qty: it[1], name: G.CATBY[it[0]].name, amount: $(pc * it[1]), style: 'display: flex; gap: 6px; padding: 2px 4px; border-radius: 4px; font-weight: ' + (hit ? '800' : '400') + '; background: ' + (hit ? '#FFF0B8' : 'transparent') }; }),
+        lines: e.items.map((it) => { const p = it[2] != null ? it[2] : G.CATBY[it[0]].price, pc = it[0] === 'gc' ? p : Math.round(p * 1.03); const hit = ids.indexOf(it[0]) >= 0 && productMode; return { qty: Math.round(it[1] * 100) / 100, name: G.CATBY[it[0]].name, amount: $(pc * it[1]), style: 'display: flex; gap: 6px; padding: 2px 4px; border-radius: 4px; font-weight: ' + (hit ? '800' : '400') + '; background: ' + (hit ? '#FFF0B8' : 'transparent') }; }),
         sub: $(c.sub), hasCash: cash && c.cashDisc > 0, cashDisc: '-' + $(c.cashDisc), hasDisc: c.disc > 0, disc: '-' + $(c.disc), tax: $(c.tax), total: $(c.total), tender: cash ? 'Cash' : 'Credit', infos }; };
     const csv = () => { try { const head = 'Receipt,Date,Time,Paid,' + (productMode ? 'Qty of product,' : '') + 'Items,Total,Customer\n'; const body = list.map((e) => [e.no, G.isoOf(e.day), tm(e.h, e.m), e.tender].concat(productMode ? [qtyOf(e)] : []).concat([unitsOf(e), (tot(e) / 100).toFixed(2), '"' + custName(e.cust) + '"']).join(',')).join('\n');
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([head + body], { type: 'text/csv' })); a.download = 'transactions.csv'; document.body.appendChild(a); a.click(); a.remove(); } catch (err) { /* preview */ } };
