@@ -66,6 +66,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <sc-if value="{{ viewOrder }}" hint-placeholder-val="{{ true }}"><div style="display: contents">
 <div role="tablist" aria-label="Suppliers" style="display: flex; flex-wrap: wrap; gap: 10px">
 <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+<sc-if value="{{ t.head }}" hint-placeholder-val="{{ false }}"><div style="flex-basis: 100%; font-size: 13px; font-weight: 800; color: #6B6558; text-transform: uppercase; letter-spacing: .06em; margin-top: 4px">{{ t.headText }}</div></sc-if>
 <button role="tab" onClick="{{ t.pick }}" style="{{ t.style }}"><span style="font-size: 22px; line-height: 1">{{ t.icon }}</span><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ t.name }}</span><span style="{{ t.badgeStyle }}">{{ t.badge }}</span></button>
 </sc-for>
 
@@ -426,7 +427,9 @@ class Component extends DCLogic {
     
     const casesFor = (si, ii) => { if (!stat(si, ii).on) return 0; const c = calc(item(si, ii), supLead(si), supDays(si)); const o = s.over[key(si, ii)]; return o == null ? c.auto : o; };
 
-    const tabs = this.data.map((d, si) => {
+    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Random'];
+    const dayOf = (nm) => { const n = String(nm || '').toLowerCase(); const M = [['beechwood', 0], ['frito', 1], ['badger', 2], ['breakthru', 2], ['capitol', 2], ['capital', 2], ['general bev', 2], ['holiday', 2], ['johnson', 2], ['beer capitol', 3], ['wisconsin dist', 3], ['wisconsin lott', 4]]; if (n.indexOf('beer capitol') >= 0 || n.indexOf('beer capital') >= 0) return 3; for (let q = 0; q < M.length; q++) if (n.indexOf(M[q][0]) >= 0) return M[q][1]; return 5; };
+    const tabs0 = this.data.map((d, si) => {
       const n = d.items.reduce((t, it, ii) => t + casesFor(si, ii), 0);
       const on = si === s.sup;
       const IC = [['wisconsin lott', '\uD83C\uDF9F\uFE0F'], ['lotter', '\uD83C\uDF9F\uFE0F'], ['general beverage beer', '\uD83C\uDF7B'], ['general beverage liquor', '\uD83E\uDD43'], ['beer capitol', '\uD83C\uDF7A'], ['beechwood', '\uD83C\uDF32'], ['badger', '\uD83E\uDDA1'], ['breakthru', '\uD83C\uDF7E'], ['johnson', '\uD83C\uDF39'], ['capitol', '\uD83C\uDFDB\uFE0F'], ['capital', '\uD83C\uDFDB\uFE0F'], ['winebow', '\uD83C\uDF77'], ['wisconsin dist', '\uD83E\uDDC0'], ['red bull', '\uD83D\uDC02'], ['redbull', '\uD83D\uDC02'], ['seven up', '\uD83E\uDD64'], ['american bottling', '\uD83E\uDD64'], ['frito', '\uD83C\uDF7F'], ['holiday', '\uD83C\uDF84'], ['coke', '\uD83E\uDD64'], ['pepsi', '\uD83E\uDD64'], ['wine', '\uD83C\uDF47'], ['liquor', '\uD83E\uDD43'], ['beer', '\uD83C\uDF7A'], ['spirit', '\uD83E\uDD43'], ['snack', '\uD83C\uDF6B'], ['tobacco', '\uD83D\uDCA8']];
@@ -435,6 +438,7 @@ class Component extends DCLogic {
         style: 'min-height: 48px; max-width: 100%; box-sizing: border-box; padding: 0 14px 0 12px; font-size: 14px; font-weight: 700; border-radius: 99px; display: flex; align-items: center; gap: 8px; text-align: left; border: ' + (on ? '0' : '1px solid #DED8C8') + '; background: ' + (on ? '#2A2118' : '#FFFFFF') + '; color: ' + (on ? '#FFFFFF' : '#1D1B16'),
         badgeStyle: 'min-width: 22px; padding: 1px 7px; border-radius: 99px; font-size: 12px; text-align: center; background: ' + (n > 0 ? '#D97706' : '#DED8C8') + '; color: ' + (n > 0 ? '#FFFFFF' : '#4A453A') };
     });
+    const tabs = []; DAYS.forEach((dn, di) => { const g = tabs0.filter((t) => dayOf(t.name) === di); if (!g.length) return; tabs.push({ head: true, headText: dn === 'Random' ? 'Random / Any Day' : 'Order on ' + dn, name: '', icon: '', badge: '', pick: () => {}, style: 'display: none', badgeStyle: '' }); g.forEach((t) => tabs.push(Object.assign({ head: false, headText: '' }, t))); });
 
     const sup = this.data[s.sup];
     let totCases = 0, totUnits = 0, totCost = 0, lines = 0, low = 0;
