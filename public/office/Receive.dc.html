@@ -1395,9 +1395,9 @@ class Component extends DCLogic {
     const datesOf = (m) => (m.start || m.end ? (m.start ? fmtD(m.start) : 'Now') + ' to ' + (m.end ? fmtD(m.end) : 'no end date') : (m.note || 'No dates'));
     const saleRows = []; let saleNote = '';
     if (sel && typeof window !== 'undefined' && window.BD && window.BD.keys) {
-      const all = []; window.BD.keys().filter((k) => k.indexOf('sales:') === 0).forEach((k) => { (window.BD.get(k, []) || []).forEach((e) => { if (!e || !e.at || e.voided) return; (e.lines || []).forEach((l) => { if (l && l.pid === sel) all.push({ at: e.at, qty: l.qty || 1, cents: l.cents != null ? l.cents : (l.cashEx || 0) }); }); }); });
+      const all = []; window.BD.keys().filter((k) => k.indexOf('sales:') === 0).forEach((k) => { (window.BD.get(k, []) || []).forEach((e) => { if (!e || !e.at || e.voided) return; (e.lines || []).forEach((l) => { if (l && l.pid === sel) all.push({ at: e.at, qty: l.qty || 1, cents: l.cents != null ? l.cents : (l.cashEx || 0), lot: !!l.lotto }); }); }); });
       all.sort((a, b) => (a.at < b.at ? 1 : -1));
-      all.slice(0, 200).forEach((x) => { const d = new Date(x.at); const t = MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() + ' ' + ((d.getHours() % 12) || 12) + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes() + (d.getHours() < 12 ? ' AM' : ' PM'); saleRows.push({ when: t, qty: 'x' + x.qty, each: $(x.qty ? Math.round(x.cents / x.qty) : x.cents) + ' each', total: $(x.cents) }); });
+      all.slice(0, 200).forEach((x) => { const d = new Date(x.at); const t = MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() + ' ' + ((d.getHours() % 12) || 12) + ':' + (d.getMinutes() < 10 ? '0' : '') + d.getMinutes() + (d.getHours() < 12 ? ' AM' : ' PM'); let cc = x.cents; const rp = sel && s.products[sel] ? Math.round((s.products[sel].retail || 0) * 100) : 0; if (!cc && rp > 0) cc = rp * (x.qty || 1); /* KORONA sends no line price: show the ticket price */ saleRows.push({ when: t, qty: 'x' + x.qty, each: cc || !x.lot ? $(x.qty ? Math.round(cc / x.qty) : cc) + ' each' : 'price not sent', total: cc || !x.lot ? $(cc) : '' }); });
       saleNote = all.length ? (all.length + ' sold' + (all.length > 200 ? ' (showing the newest 200)' : '') + '. Newest first.') : 'No sales found for this product yet.';
     }
     const promoRows = dp ? s.promotions.map((m) => {
