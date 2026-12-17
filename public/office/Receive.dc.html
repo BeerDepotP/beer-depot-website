@@ -1325,7 +1325,7 @@ class Component extends DCLogic {
     // ---------- Products view
     const pq = s.prodQ.trim().toLowerCase();
     const pf = s.prodFilter === 'active' ? 'active' : 'all'; const filt = (arr) => arr.filter((k) => pf === 'all' || s.products[k].active !== false);
-    const prodList = filt(pq ? searchP(s.prodQ) : pids);
+    const prodList0 = filt(pq ? searchP(s.prodQ) : pids); const prodList = prodList0.map((k, i) => [k, i]).sort((x, y) => ((s.products[x[0]].active === false ? 1 : 0) - (s.products[y[0]].active === false ? 1 : 0)) || x[1] - y[1]).map((x) => x[0]);
     const nInactive = pids.filter((k) => s.products[k].active === false).length;
     const PLIM = 100; const prodShown = prodList.slice(0, pq ? 200 : PLIM);
     const prodRows = prodShown.map((pid) => {
