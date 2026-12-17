@@ -63,11 +63,20 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 </div>
 
 <sc-if value="{{ viewOrder }}" hint-placeholder-val="{{ true }}"><div style="display: contents">
-<div role="tablist" aria-label="Suppliers" style="display: flex; flex-wrap: wrap; gap: 6px">
+<div role="tablist" aria-label="Suppliers" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px">
 <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
-<button role="tab" onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.name }}<span style="{{ t.badgeStyle }}">{{ t.badge }}</span></button>
+<button role="tab" onClick="{{ t.pick }}" style="{{ t.style }}"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ t.name }}</span><span style="{{ t.badgeStyle }}">{{ t.badge }}</span></button>
 </sc-for>
+<sc-if value="{{ canSup }}" hint-placeholder-val="{{ false }}"><button onClick="{{ addToggle }}" style="min-height: 48px; width: 100%; box-sizing: border-box; padding: 0 12px; font-size: 14px; font-weight: 700; border-radius: 10px; border: 2px dashed #8A5A14; background: #FFFFFF; color: #8A5A14">{{ addLabel }}</button></sc-if>
 </div>
+
+<sc-if value="{{ addOpen }}" hint-placeholder-val="{{ false }}"><div style="background: #FFFFFF; border: 2px solid #8A5A14; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 15px; font-weight: 800">Tap a supplier to put it back on the ordering sheet</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px"><sc-for list="{{ addList }}" as="a" hint-placeholder-count="3"><button onClick="{{ a.pick }}" style="min-height: 48px; width: 100%; box-sizing: border-box; padding: 0 12px; font-size: 14px; font-weight: 700; border-radius: 10px; border: 1px solid #DED8C8; background: #FFFFFF; color: #1D1B16; text-align: left">+ {{ a.name }}</button></sc-for></div>
+<div style="font-size: 15px; font-weight: 800; margin-top: 4px">Put the suppliers in the order you want</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px"><sc-for list="{{ moveList }}" as="m" hint-placeholder-count="4"><div style="display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 0 8px 0 12px; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF"><span style="flex: 1; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ m.name }}</span><button onClick="{{ m.up }}" aria-label="Move up" style="width: 44px; height: 40px; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF; font-size: 16px">&uarr;</button><button onClick="{{ m.down }}" aria-label="Move down" style="width: 44px; height: 40px; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF; font-size: 16px">&darr;</button></div></sc-for></div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center"><input type="text" value="{{ addText }}" onInput="{{ addIn }}" placeholder="Or type a new supplier name" aria-label="New supplier name" style="min-height: 44px; box-sizing: border-box; flex: 1; min-width: 200px; font: inherit; font-size: 16px; padding: 0 10px; border: 1px solid #DED8C8; border-radius: 8px"><button onClick="{{ addTyped }}" style="min-height: 44px; padding: 0 16px; font-size: 14px; font-weight: 700; border-radius: 10px; border: 0; background: #2A2118; color: #FFFFFF">Add Supplier</button></div>
+</div></sc-if>
 
 <div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px 16px; display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-end">
 <div style="display: flex; flex-direction: column; gap: 4px">
@@ -99,6 +108,10 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 </div>
 <div style="font-size: 12px; color: #6B6558">Sold units come from register sales</div>
 </div>
+<sc-if value="{{ canSup }}" hint-placeholder-val="{{ false }}"><div style="margin-left: auto; display: flex; flex-direction: column; gap: 4px; align-items: flex-end">
+<button onClick="{{ delClick }}" style="{{ delStyle }}">{{ delLabel }}</button>
+<div style="font-size: 12px; color: #6B6558; max-width: 220px; text-align: right">{{ delNote }}</div>
+</div></sc-if>
 </div>
 
 <div style="background: #FFFFFF; border: 2px solid #F26B1D; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
@@ -284,7 +297,8 @@ class Component extends DCLogic {
     try {
       const BDx = typeof window !== 'undefined' ? window.BD : null; if (!BDx) return null;
       const P = BDx.get('products', null); if (!P) return null;
-      const pids = Object.keys(P).filter((k) => P[k] && P[k].dist && P[k].dist !== 'Other' && P[k].dist !== 'Made in-house' && !P[k].pending && !P[k].lottery);
+      const SS0 = BDx.get('supSet', {}) || {};
+      const pids = Object.keys(P).filter((k) => P[k] && P[k].dist && P[k].dist !== 'Other' && P[k].dist !== 'Made in-house' && !P[k].pending && (!P[k].lottery || (SS0[P[k].dist] && SS0[P[k].dist].added)));
       if (pids.length < 20) return null;
       const DAY = 864e5, dayStart = (t) => { const d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
       const today0 = dayStart(Date.now()), live = BDx.isLive();
@@ -323,7 +337,8 @@ class Component extends DCLogic {
         (groups[p.dist] || (groups[p.dist] = [])).push({ pid, grp: p.group || '', tags: p.ptags || [], name: p.name, pack: per, onHand: Math.max(0, Math.round((p.stock || 0) * 10) / 10), w, wA, oosDays, season, learn: learnOf(pid), code: p.supNo || '', cost: Math.round((p.cost || 0) * per), sold, upc: p.upc || '', retail: p.retail || 0, code: p.supNo || '', on, why });
       });
       const SS = BDx.get('supSet', {}) || {};
-      const data = Object.keys(groups).filter((n) => groups[n].some((it) => it.on)).sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1).map((n) => { const sc0 = this.schedule(byName[n]), df = this.defaultSched(n), sc = df ? { od: df.od, dd: df.dd, lead: df.lead, cycle: df.days } : sc0, ov = SS[n] || {};
+      Object.keys(SS).forEach((n) => { if (SS[n] && SS[n].added && !SS[n].hidden && !groups[n]) groups[n] = []; });
+      const data = Object.keys(groups).filter((n) => !(SS[n] && SS[n].hidden) && (groups[n].some((it) => it.on) || (SS[n] && SS[n].added))).sort((a, b) => { const oa = SS[a] && SS[a].ord != null ? SS[a].ord : 1e6, ob = SS[b] && SS[b].ord != null ? SS[b].ord : 1e6; return oa !== ob ? oa - ob : (a.toLowerCase() < b.toLowerCase() ? -1 : 1); }).map((n) => { const sc0 = this.schedule(byName[n]), df = this.defaultSched(n), sc = df ? { od: df.od, dd: df.dd, lead: df.lead, cycle: df.days } : sc0, ov = SS[n] || {};
         return { name: n, lead: ov.lead != null ? ov.lead : sc.lead, cycle: ov.days != null ? ov.days : sc.cycle, od: sc.od, dd: sc.dd, hasSched: sc.od.length > 0, items: groups[n].sort((a, b) => a.name < b.name ? -1 : 1) }; });
       if (!data.length) return null;
       this._real = true; return data;
@@ -331,6 +346,28 @@ class Component extends DCLogic {
   }
   afterLoad() { if (!this._tick) this._tick = setInterval(() => { if (!document.hidden) this.setState({ tick: Date.now() }); }, 30000); if (!this.isReal) return; const t = new Date().toLocaleDateString('en-CA'); if (this.state.overDay !== t) this.setState({ over: {}, overDay: t }); }
   persistSup(patch) { if (!this.isReal || !window.BD) return; const sup = this.data[this.state.sup]; if (!sup) return; const all = window.BD.get('supSet', {}) || {}; all[sup.name] = Object.assign({}, all[sup.name], patch); window.BD.set('supSet', all); if (patch.lead != null) sup.lead = patch.lead; if (patch.days != null) sup.cycle = patch.days; }
+  supHide(si) {
+    const sup = this.data[si]; if (!sup || !window.BD) return; const all = window.BD.get('supSet', {}) || {};
+    all[sup.name] = Object.assign({}, all[sup.name], { hidden: true, added: false }); window.BD.set('supSet', all);
+    const d = this.buildReal(); if (d) this.data = d; const n = Math.min(si, this.data.length - 1); const t = this.data[n];
+    this.setState({ sup: n, lead: t.lead, days: t.cycle || 7, over: {}, delArm: '', editKey: null, f: {}, fMsg: '', status: sup.name + ' was removed from the ordering sheet. Use Add Supplier to put it back.' });
+  }
+  supMove(si, dir) {
+    const to = si + dir; if (!window.BD || to < 0 || to >= this.data.length) return; const names = this.data.map((x) => x.name); const t = names[si]; names[si] = names[to]; names[to] = t;
+    const all = window.BD.get('supSet', {}) || {}; names.forEach((n, i) => { all[n] = Object.assign({}, all[n], { ord: i }); }); window.BD.set('supSet', all);
+    const cur = this.data[this.state.sup] && this.data[this.state.sup].name; const d = this.buildReal(); if (d) this.data = d; const ix = Math.max(0, this.data.findIndex((x) => x.name === cur));
+    this.setState({ sup: ix, status: '' });
+  }
+  supAdd(name) {
+    name = String(name || '').replace(/\s+/g, ' ').trim(); if (!name || !window.BD) return;
+    const P = window.BD.get('products', {}) || {}; const low = name.toLowerCase(); let found = '';
+    Object.keys(P).forEach((k) => { const d = P[k] && P[k].dist; if (!found && d && d.toLowerCase() === low) found = d; });
+    const all = window.BD.get('supSet', {}) || {}; Object.keys(all).forEach((k) => { if (!found && k.toLowerCase() === low) found = k; });
+    name = found || name.replace(/(^|\s)([a-z])/g, (m, a, b) => a + b.toUpperCase());
+    all[name] = Object.assign({}, all[name], { hidden: false, added: true }); window.BD.set('supSet', all);
+    const d = this.buildReal(); if (d) this.data = d; let ix = this.data.findIndex((x) => x.name === name); if (ix < 0) ix = 0; const t = this.data[ix];
+    this.setState({ sup: ix, lead: t.lead, days: t.cycle || 7, over: {}, addOpen: false, addText: '', delArm: '', status: name + ' is on the ordering sheet.' });
+  }
   realReload(msg) { const d = this.buildReal(); if (d) this.data = d; const sup = d ? Math.min(this.state.sup, d.length - 1) : 0; this.setState({ sup, editKey: null, status: msg || '', f: {}, fMsg: '' }); }
   realActive(si, ii, on) {
     const BDx = window.BD, it = this.data[si].items[ii], P = BDx.get('products', {}), p = P[it.pid]; if (!p) return;
@@ -392,7 +429,7 @@ class Component extends DCLogic {
       const n = d.items.reduce((t, it, ii) => t + casesFor(si, ii), 0);
       const on = si === s.sup;
       return { name: d.name, badge: String(n), pick: () => this.setState({ sup: si, lead: d.lead, days: d.cycle || s.days, over: this.isReal ? s.over : {}, status: '', showText: false }),
-        style: 'min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; border-radius: 10px; display: inline-flex; align-items: center; gap: 8px; border: ' + (on ? '0' : '1px solid #DED8C8') + '; background: ' + (on ? '#2A2118' : '#FFFFFF') + '; color: ' + (on ? '#FFFFFF' : '#1D1B16'),
+        style: 'min-height: 48px; width: 100%; box-sizing: border-box; padding: 0 12px; font-size: 14px; font-weight: 700; border-radius: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; border: ' + (on ? '0' : '1px solid #DED8C8') + '; background: ' + (on ? '#2A2118' : '#FFFFFF') + '; color: ' + (on ? '#FFFFFF' : '#1D1B16'),
         badgeStyle: 'min-width: 22px; padding: 1px 7px; border-radius: 99px; font-size: 12px; text-align: center; background: ' + (n > 0 ? '#D97706' : '#DED8C8') + '; color: ' + (n > 0 ? '#FFFFFF' : '#4A453A') };
     });
 
@@ -523,6 +560,18 @@ class Component extends DCLogic {
         this.setState({ syncBusy: true, status: 'Asking KORONA for the latest stock and sales...' });
         window.BD.kor.sync({ enable: true }).then((r) => { if (r.ok && r.got === 0) { this.setState({ syncBusy: false, status: 'KORONA answered but sent 0 products. ' + JSON.stringify(r.diag || {}) }); } else if (r.ok) { this.setState({ status: 'Synced: KORONA sent ' + r.got + ' products. Saving...' }); window.BDWeb.reloadWhenSaved(); } else { this.setState({ syncBusy: false, status: 'Sync problem: ' + r.error }); } }); },
       modeNote: this.isReal ? 'Real products and sales' : 'Sample data for the mockup', tabs, rows: rowsShown, viewGroups, vgOn: vgActive, vgOpen: !!s.vgOpen, vgArrow: s.vgOpen ? 'Close \u25B4' : 'Open \u25BE', vgToggle: () => this.setState({ vgOpen: !s.vgOpen }), vqText: s.vq || '', vqIn: (e) => this.setState({ vq: String(e.target.value) }), vgSummary: vgActive ? '  \u00B7  showing ' + rowsShown.length + ' of ' + rows.length : '', vgClear: () => this.setState({ vg: [], vq: '' }), vgNote: 'Showing ' + (VG.length ? VG.join(', ') : 'every group') + (vqWords.length ? ' with "' + VQ + '" in the name' : '') + ': ' + rowsShown.length + ' of ' + rows.length + ' products.', mixOpen: !!s.mixOpen, mixArrow: s.mixOpen ? 'Close \u25B4' : 'Open \u25BE', mixToggle: () => this.setState({ mixOpen: !s.mixOpen }), cards, basisOpts, supplierName: sup.name, days: String(s.days), lead: String(s.lead), safety: String(s.safety), nextDate,
+      canSup: this.isReal,
+      addOpen: !!s.addOpen && this.isReal, addLabel: s.addOpen ? 'Close' : '+ Add Supplier', addToggle: () => this.setState({ addOpen: !s.addOpen, addText: '' }),
+      addText: s.addText || '', addIn: (e) => this.setState({ addText: String(e.target.value) }), addTyped: () => this.supAdd(s.addText),
+      moveList: this.isReal ? this.data.map((x, i) => ({ name: x.name, up: () => this.supMove(i, -1), down: () => this.supMove(i, 1) })) : [],
+      addList: (() => { if (!this.isReal || !window.BD) return []; const P = window.BD.get('products', {}) || {}, have = {}; this.data.forEach((x) => { have[x.name.toLowerCase()] = 1; }); const names = {};
+        Object.keys(P).forEach((k) => { const d = P[k] && P[k].dist; if (d && d !== 'Other' && d !== 'Made in-house' && !have[d.toLowerCase()]) names[d] = 1; });
+        if (!have['wisconsin lottery']) names['Wisconsin Lottery'] = 1;
+        return Object.keys(names).sort((a, b) => a.toLowerCase() < b.toLowerCase() ? -1 : 1).map((n) => ({ name: n, pick: () => this.supAdd(n) })); })(),
+      delLabel: s.delArm === sup.name ? 'Tap Again to Delete ' + sup.name : 'Delete Supplier',
+      delStyle: 'min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; border-radius: 10px; border: 1px solid #B42318; background: ' + (s.delArm === sup.name ? '#B42318' : '#FFFFFF') + '; color: ' + (s.delArm === sup.name ? '#FFFFFF' : '#B42318'),
+      delNote: s.delArm === sup.name ? 'This only takes it off the ordering sheet. Your products are not changed.' : 'Takes ' + sup.name + ' off the ordering sheet',
+      delClick: () => { if (s.delArm === sup.name) this.supHide(s.sup); else this.setState({ delArm: sup.name }); },
       daysMinus: () => { const v = Math.max(1, s.days - 1); this.persistSup({ days: v }); this.setState({ days: v, over: {}, status: '' }); },
       daysPlus: () => { const v = Math.min(60, s.days + 1); this.persistSup({ days: v }); this.setState({ days: v, over: {}, status: '' }); },
       onDays: (e) => { const v = clampInt(e.target.value, 1, 60); this.persistSup({ days: v }); this.setState({ days: v, over: {}, status: '' }); },
