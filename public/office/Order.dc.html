@@ -312,7 +312,7 @@ class Component extends DCLogic {
         const t = Date.parse(e.at); if (isNaN(t)) return; const ago = Math.round((today0 - dayStart(t)) / DAY), wi = Math.floor(ago / 7); if (ago < 0) return;
         const inRec = ago >= 364 && ago < 392, inNxt = ago >= 350 && ago < 364;
         if (wi > 3 && !inRec && !inNxt) return;
-        (e.lines || []).forEach((l) => { if (!l.pid || l.lotto) return; const u = (l.u != null ? l.u : (l.qty || 0));
+        (e.lines || []).forEach((l) => { if (!l.pid || (l.lotto && !(e.kor && (l.qty || 0) > 0))) return; const u = (l.u != null ? l.u : (l.qty || 0)); if (u <= 0) return;
           if (wi <= 3) { const a = wk[l.pid] || (wk[l.pid] = [0, 0, 0, 0]); a[3 - wi] += u; }
           if (inRec || inNxt) { const y = ly[l.pid] || (ly[l.pid] = { rec: 0, nxt: 0 }); if (inRec) y.rec += u; else y.nxt += u; } });
       }));

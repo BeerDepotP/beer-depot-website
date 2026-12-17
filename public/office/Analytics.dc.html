@@ -330,7 +330,7 @@ return EXPORTS;
     const log = [];
     if (d.dropAmt) log.push({ kind: 'Safe drop', amt: d.dropAmt, note: 'Moved to safe' });
     if (d.paidOut) log.push({ kind: 'Paid out', amt: d.paidOut, note: 'Distributor COD' });
-    this.state = { syncBusy: false, status: '', tab: 'overview', dayN: G.TODAY_N, hMode: 'day', hDow: -1, month: 10, weekN: G.weekStart(G.TODAY_N), mixDays: 30, log, fKind: 'Safe drop', fAmt: '', fNote: '', cnt: '' };
+    this.state = { syncBusy: false, status: '', tab: 'overview', dayN: G.TODAY_N, hMode: 'day', hDow: -1, month: new Date(D0 + G.TODAY_N * DAY).getUTCMonth(), weekN: G.weekStart(G.TODAY_N), mixDays: 30, log, fKind: 'Safe drop', fAmt: '', fNote: '', cnt: '' };
   }
   renderVals() {
     const s = this.state, G = this.G, $ = G.$;
@@ -356,6 +356,7 @@ return EXPORTS;
     const noop = () => {};
     const hdr = (a) => { const o = {}; for (let i = 0; i < 9; i++) o['h' + (i + 1)] = a[i] || ''; return o; };
     const rowObj = (a, style, pick) => { const o = { style, pick: pick || noop }; for (let i = 0; i < 9; i++) o['c' + (i + 1)] = a[i] != null ? a[i] : ''; return o; };
+    const CM = new Date(D0 + T * DAY).getUTCMonth();
     const mStart = (m) => G.idxOf('2026-' + pad(m + 1) + '-01');
     const mEnd = (m) => Math.min(T, m < 11 ? mStart(m + 1) - 1 : G.idxOf('2026-12-31'));
     let o = { tabs, showCards: true, showDash: false, dashCards: [], dBars1: [], dBars2: [], dBars3: [], dBars4: [], pToday: '', pWeek: '', pMonth: '', dNote4: '', dDrawer: [], dMix: [], dTop: [], dNote1: '', dNote2: '', dNote3: '', showNav: true, hasStep: true, opts: [], navNote: '', cards: [], showCash: false, showHeat: false, showChart: true, showTable: true, showTable2: false,
@@ -373,11 +374,11 @@ return EXPORTS;
       const go = (st) => () => this.setState(st);
       const lw = ' vs last ' + G.FULLDOW[G.dowOf(T)] + ' by this time';
       const kpi = (c, st) => Object.assign(c, { go: go(st) });
-      o.dashCards = [kpi(card('Net sales today', $(A.net), delta(A.net, lastNet) + lw, A.net >= lastNet), { tab: 'daily', month: 10 }),
+      o.dashCards = [kpi(card('Net sales today', $(A.net), delta(A.net, lastNet) + lw, A.net >= lastNet), { tab: 'daily', month: CM }),
         kpi(card('Customers today', String(A.cust), delta(A.cust, sameHrs(T - 7)) + lw, A.cust >= sameHrs(T - 7)), { tab: 'hours', hMode: 'day', dayN: T }),
         kpi(card('Average sale', $(A.cust ? A.net / A.cust : 0), (A.cust ? Math.round(A.units / A.cust * 10) / 10 : 0) + ' items per sale'), { tab: 'weekly', weekN: G.weekStart(T) }),
         kpi(card('Cash in drawer now', $(dr.expected), 'Float ' + $(dr.float) + ', drops ' + $(dr.drops)), { tab: 'cash' }),
-        kpi(card('Cash and credit', G.pct(A.cashN, A.cust) + ' cash', A.cashN + ' cash, ' + A.creditN + ' credit'), { tab: 'daily', month: 10 }),
+        kpi(card('Cash and credit', G.pct(A.cashN, A.cust) + ' cash', A.cashN + ' cash, ' + A.creditN + ' credit'), { tab: 'daily', month: CM }),
         kpi(card('Gross profit today', $(A.retail - A.cost), G.pct(A.retail - A.cost, A.retail) + ' margin'), { tab: 'mix', mixDays: 7 })];
       const MINI = 110; const PHONE = typeof window !== 'undefined' && window.innerWidth < 620; const tSt = (many) => 'font-size: 11px; font-weight: 700; letter-spacing: -0.02em; color: #1D1B16; white-space: nowrap' + (PHONE && many ? '; writing-mode: vertical-rl; transform: rotate(180deg); height: 52px; text-align: left' : '');
       const miniBars = (vals, labels, ghost, fmt, hi, color) => { const mx = Math.max(1, ...vals, ...(ghost || [0])); return vals.map((v, i) => ({ tStyle: tSt(vals.length > 8), top: fmt(v, i), label: labels[i],
@@ -386,7 +387,7 @@ return EXPORTS;
       const gp = (X) => X.retail - X.cost, W0 = G.weekStart(T), WK = G.aggRange(W0, T), M30 = G.aggRange(Math.max(0, T - 29), T);
       o.pToday = $(gp(A)); o.pWeek = $(gp(WK)); o.pMonth = $(gp(M30));
       o.dNote4 = 'Margin: ' + G.pct(gp(A), A.retail) + ' today, ' + G.pct(gp(WK), WK.retail) + ' this week, ' + G.pct(gp(M30), M30.retail) + ' over 30 days';
-      o.goProfit = go({ tab: 'daily', month: 10 });
+      o.goProfit = go({ tab: 'daily', month: CM });
       const hrs = G.HOURS(G.dowOf(T)); /* today's own opening hours (was Sunday's, which cut Mon-Sat off at 3p) */
       o.dBars1 = miniBars(hrs.map((h) => A.hourly[h]), hrs.map(G.hourLabel), hrs.map((h) => L.hourly[h]), (v) => String(v), Math.min(G.NOW_H - 1, hrs[hrs.length - 1]) - 9);
       o.dNote1 = 'Dashed line = last ' + G.FULLDOW[G.dowOf(T)];
@@ -403,7 +404,7 @@ return EXPORTS;
       const M = G.aggRange(Math.max(0, T - 29), T), mk = Object.keys(M.groups).sort((x, y) => M.groups[y].retail - M.groups[x].retail), mt = mk.reduce((t, k) => t + M.groups[k].retail, 0), mm = mk.length ? M.groups[mk[0]].retail : 1;
       o.dMix = mk.slice(0, 6).map((k) => ({ name: k, val: G.pct(M.groups[k].retail, mt), barStyle: 'display: block; height: 12px; border-radius: 4px; background: #D9961F; width: ' + Math.max(2, Math.round(M.groups[k].retail / mm * 100)) + '%' }));
       o.dTop = top.slice(0, 6).map((t) => ({ name: G.CATBY[t[0]].name, sold: t[1].u, retail: $(t[1].retail) }));
-      o.goHours = go({ tab: 'hours', hMode: 'day', dayN: T }); o.goDaily = go({ tab: 'daily', month: 10 }); o.goWeekly = go({ tab: 'weekly', weekN: G.weekStart(T) });
+      o.goHours = go({ tab: 'hours', hMode: 'day', dayN: T }); o.goDaily = go({ tab: 'daily', month: CM }); o.goWeekly = go({ tab: 'weekly', weekN: G.weekStart(T) });
       o.goCash = go({ tab: 'cash' }); o.goMix = go({ tab: 'mix', mixDays: 30 }); o.goTop = go({ tab: 'mix', mixDays: 7 });
     } else if (s.tab === 'hours') {
       const hrsAll = G.HOURS(5);
@@ -437,9 +438,9 @@ return EXPORTS;
     } else if (s.tab === 'daily') {
       const m = s.month, a = mStart(m), b = mEnd(m), days = []; for (let n = a; n <= b; n++) days.push(n);
       const tot = G.aggRange(a, b), pa = m > 0 ? G.aggRange(mStart(m - 1), mEnd(m - 1)) : null;
-      o.prev = () => { if (m > 0) this.setState({ month: m - 1 }); }; o.next = () => { if (m < 10) this.setState({ month: m + 1 }); }; o.navLabel = G.MON[m] + ' 2026';
+      o.prev = () => { if (m > 0) this.setState({ month: m - 1 }); }; o.next = () => { if (m < CM) this.setState({ month: m + 1 }); }; o.navLabel = G.MON[m] + ' 2026';
       const best = days.reduce((x, n) => (G.aggDay(n).net > G.aggDay(x).net ? n : x), days[0]);
-      o.cards = [card('Net sales', $(tot.net), pa && m < 10 ? delta(tot.net, pa.net) + ' vs ' + G.MON[m - 1] : (m === 10 ? 'Month so far' : ''), pa ? tot.net >= pa.net : null), card('Customers', String(tot.cust), $(tot.cust ? tot.net / tot.cust : 0) + ' average sale'), card('Average day', $(Math.round(tot.net / days.length)), days.length + ' days'), card('Best day', G.fmtDay(best), $(G.aggDay(best).net)), card('Gross profit', $(tot.retail - tot.cost), G.pct(tot.retail - tot.cost, tot.retail) + ' margin')];
+      o.cards = [card('Net sales', $(tot.net), pa && m < CM ? delta(tot.net, pa.net) + ' vs ' + G.MON[m - 1] : (m === CM ? 'Month so far' : ''), pa ? tot.net >= pa.net : null), card('Customers', String(tot.cust), $(tot.cust ? tot.net / tot.cust : 0) + ' average sale'), card('Average day', $(Math.round(tot.net / days.length)), days.length + ' days'), card('Best day', G.fmtDay(best), $(G.aggDay(best).net)), card('Gross profit', $(tot.retail - tot.cost), G.pct(tot.retail - tot.cost, tot.retail) + ' margin')];
       o.chartTitle = 'Net sales by day'; o.chartNote = 'Taller bars are better days'; o.bars = mkBars(days.map((n) => G.aggDay(n).net), days.map((n) => String(n - a + 1)), null, (v) => (v >= 100000 ? '$' + Math.round(v / 10000) / 10 + 'k' : '$' + Math.round(v / 100)), days.indexOf(best));
       o.chartStyle = 'min-width: ' + (days.length * 34) + 'px; display: flex; align-items: flex-end; gap: 6px';
       o.tableTitle = 'Every day in ' + G.MON[m]; const c = ['1.3fr', '.8fr', '1fr', '1fr', '1fr', '.9fr', '1fr', '1fr', '1fr']; o.headStyle = headStyle(c);
