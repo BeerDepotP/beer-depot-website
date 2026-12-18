@@ -58,8 +58,10 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <span style="font-size: 13px; padding: 3px 10px; border-radius: 99px; background: #FFF0D6; color: #7A4A00; font-weight: 600">Home screen and menus</span>
 <div style="flex: 1 1 auto"></div>
 <span role="status" style="font-size: 14px; font-weight: 600; color: #14572D">{{ msg }}</span>
-<button onClick="{{ resetAll }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF">Undo all changes</button>
-<button onClick="{{ saveAll }}" style="min-height: 44px; padding: 0 20px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #1F7A3F; color: #FFFFFF">Save to register</button>
+<span style="font-size: 13px; color: #4A453A">Changes save by themselves</span>
+<button onClick="{{ undo }}" style="{{ undoStyle }}">{{ undoText }}</button>
+<button onClick="{{ redo }}" style="{{ redoStyle }}">Redo</button>
+<button onClick="{{ resetAll }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF">Back to Standard Buttons</button>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
 
@@ -130,9 +132,25 @@ class Component extends DCLogic {
     super(props);
     this.state = this._fresh();
   }
+  setState(p) {
+    const patch = typeof p === 'function' ? p(this.state) : p;
+    if (patch && patch.screens && patch.screens !== this.state.screens && !this._noHist) {
+      const now = Date.now(), h = this.state.hist || [];
+      if (!(this._lastH && now - this._lastH < 1200 && h.length)) patch.hist = h.concat([this.state.screens]).slice(-20);
+      this._lastH = now; patch.redo = []; patch.msg = 'Saved';
+    }
+    super.setState(patch);
+  }
+  _go(from, to) {
+    const s = this.state, a = (s[from] || []).slice(), back = a.pop();
+    if (!back) return;
+    this._noHist = true; this._lastH = 0;
+    this.setState({ screens: back, [from]: a, [to]: (s[to] || []).concat([s.screens]).slice(-20), screen: back[s.screen] ? s.screen : 'home', sel: null, warn: '', msg: from === 'hist' ? 'Undone' : 'Redone' });
+    this._noHist = false;
+  }
   _fresh() {
     const T = (n, k, c, r, h, o) => Object.assign({ id: 't' + (T.n = (T.n || 0) + 1), name: n, k, c, r, h, w: 1 }, o || {});
-    return { pq: '', screen: 'home', sel: null, warn: '', msg: '', newName: '', rows: {}, screens: {
+    return { hist: [], redo: [], pq: '', screen: 'home', sel: null, warn: '', msg: '', newName: '', rows: {}, screens: {
       home: { title: 'Home', tiles: [T('CHEESE', 'blue', 1, 1, 1, { price: 899 }), T('BACON', 'blue', 1, 2, 1, { price: 999 }), T('5 YEAR\nCHEDDAR', 'blue', 2, 1, 1, { price: 1099 }), T('LEMON /\nLIME', 'blue', 3, 1, 1, { price: 129 }), T('CRULLER', 'blue', 3, 2, 1, { price: 249 }),
         T('KOOZIE', 'teal', 2, 3, 1, { price: 399 }), T('T SHIRT', 'teal', 2, 4, 1, { price: 1999 }), T('WINE BAG', 'teal', 2, 5, 1, { price: 299 }), T('NORTHERN TRAILS\nBEEF STICK', 'blue', 1, 4, 2, { price: 249 }), T('PERNATS\nBEEF STICK', 'blue', 3, 4, 2, { price: 199 }),
         T('LOTTERY\nTICKET', 'green', 1, 6, 2, { fn: 'lotto-buy' }), T('LOTTERY\nWIN', 'green', 3, 6, 2, { fn: 'lotto-win' }), T('BARREL MENU', 'yellow', 2, 6, 1, { go: 'barrel' }), T('7 LB\nICE', 'red', 2, 7, 2, { price: 349 }),
@@ -184,6 +202,7 @@ class Component extends DCLogic {
     const setKind = (k) => { if (!sel) return; if (k === 'product') upd(sel.id, { go: undefined, fn: undefined, price: sel.price || 0 }); else if (k === 'function') upd(sel.id, { go: undefined, fn: 'misc', price: undefined, weighed: false }); else upd(sel.id, { fn: undefined, price: undefined, weighed: false, go: Object.keys(s.screens).find((x) => x !== s.screen) || 'home' }); };
     const st = (label, val, key, min, max) => ({ label, value: val, minus: () => sel && tryMove({ [key]: Math.max(min, val - 1) }), plus: () => sel && tryMove({ [key]: Math.min(max, val + 1) }) });
     const delOk = s.screen !== 'home';
+    const btnSt = (on) => 'min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; border-radius: 10px; border: 1px solid ' + (on ? '#1F7A3F' : '#DED8C8') + '; background: ' + (on ? '#DFF3E5' : '#F5F3EE') + '; color: ' + (on ? '#14572D' : '#8A8578');
     return { msg: s.msg, screens: screenList, newName: s.newName, onNewName: (ev) => this.setState({ newName: String(ev.target.value) }),
       addScreen: () => { const t = s.newName.trim(); if (!t) return; const k = 's' + s.next; this.setState({ screens: Object.assign({}, s.screens, { [k]: { title: t, tiles: [] } }), screen: k, sel: null, newName: '', next: s.next + 1 }); },
       scTitle: sc.title, onScTitle: (ev) => this.setState({ screens: Object.assign({}, s.screens, { [s.screen]: Object.assign({}, sc, { title: String(ev.target.value) }) }) }),
@@ -197,7 +216,9 @@ class Component extends DCLogic {
       kinds: [['product', 'Product'], ['function', 'Function'], ['screen', 'Opens a screen']].map((k) => ({ label: k[1], go: () => setKind(k[0]), style: seg(!!sel && kindOf(sel) === k[0]) })),
       targets: Object.keys(s.screens).filter((k) => k !== s.screen).map((k) => ({ label: s.screens[k].title, go: () => sel && upd(sel.id, { go: k }), style: seg(!!sel && sel.go === k) })),
       steppers: sel ? [st('Column (1 to 3)', sel.c, 'c', 1, 3), st('Row', sel.r, 'r', 1, 40), st('Width in columns', sel.w, 'w', 1, 3), st('Height in rows', sel.h, 'h', 1, 8)] : [],
-      saveAll: () => this.setState({ msg: 'Saved. The register shows these buttons from the next sale.' }), resetAll: () => this.setState(this._fresh()) };
+      undo: () => this._go('hist', 'redo'), redo: () => this._go('redo', 'hist'),
+      undoText: 'Undo' + ((s.hist || []).length ? ' (' + s.hist.length + ')' : ''), undoStyle: btnSt((s.hist || []).length), redoStyle: btnSt((s.redo || []).length),
+      resetAll: () => { const f = this._fresh(); this.setState({ screens: f.screens, next: f.next, screen: 'home', sel: null, warn: '' }); } };
   }
 }
 
