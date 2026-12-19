@@ -61,6 +61,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <div style="flex: 1 1 auto"></div>
 <button onClick="{{ doPrint }}" style="min-height: 44px; padding: 0 18px; font-size: 15px; font-weight: 600; border: 0; border-radius: 10px; background: #EFE7D6; color: #1D1B16">Print</button>
 <button onClick="{{ doCsv }}" style="min-height: 44px; padding: 0 18px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #8A5A14; color: #FFFFFF">Download CSV</button>
+<button onClick="{{ doPdf }}" style="min-height: 44px; padding: 0 18px; font-size: 15px; font-weight: 700; border: 0; border-radius: 10px; background: #1D1B16; color: #FFFFFF">Download PDF</button>
 </div>
 <div class="noprint" style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end">
 <div style="display: flex; flex-direction: column; gap: 4px"><label for="from" style="font-size: 13px; color: #6B6558">From</label><input id="from" type="date" value="{{ from }}" onChange="{{ onFrom }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 2px solid #2A2118; border-radius: 10px; min-height: 48px; box-sizing: border-box"></div>
@@ -332,6 +333,7 @@ return EXPORTS;
       hourTitle: 'Customers by hour of the day', hh: hdr(['Hour', 'Customers', 'Net sales', 'Average sale']), hours: hl,
       onFrom: (e) => { const n = parse(e.target.value); if (n != null) this.setState({ a: n, preset: '' }); }, onTo: (e) => { const n = parse(e.target.value); if (n != null) this.setState({ b: n, preset: '' }); },
       doPrint: () => { try { window.print(); } catch (x) {} },
+      doPdf: () => { window.BD.savePdf('beer-depot-report-' + G.isoOf(a) + '-to-' + G.isoOf(b) + '.pdf', csv(), 'The Beer Depot - Report - ' + G.isoOf(a) + ' to ' + G.isoOf(b)); },
       doCsv: () => { try { const blob = new Blob([csv()], { type: 'text/csv' }), u = URL.createObjectURL(blob), el = document.createElement('a'); el.href = u; el.download = 'beer-depot-report-' + G.isoOf(a) + '-to-' + G.isoOf(b) + '.csv'; document.body.appendChild(el); el.click(); document.body.removeChild(el); } catch (x) {} } };
   }
 }

@@ -145,6 +145,35 @@
     logs: function () { return BD.get('pricelog', []); }
   };
 
+  // Plain PDF maker (no libraries): turns the CSV text of a report into printable pages (Courier, columns lined up).
+  BD.pdfFromCsv = function (csvText, title) {
+    var parse = function (line) { var out = [], cur = '', q = false; for (var i = 0; i < line.length; i++) { var ch = line.charAt(i); if (q) { if (ch === '"') { if (line.charAt(i + 1) === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else if (ch === '"') q = true; else if (ch === ',') { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; };
+    var clean = function (t) { return String(t == null ? '' : t).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/[^\x20-\x7E]/g, '?'); };
+    var rows = String(csvText).split(/\r?\n/).map(parse), lines = [], block = [];
+    var flush = function () { if (!block.length) return; var n = 0; block.forEach(function (r) { n = Math.max(n, r.length); }); var w = []; for (var c = 0; c < n; c++) { w[c] = 0; block.forEach(function (r) { if (r.length > 1 || n === 1) w[c] = Math.max(w[c], clean(r[c] || '').length); }); }
+      block.forEach(function (r) { if (r.length === 1 && n > 1) { lines.push(clean(r[0])); return; } var t = ''; for (var c = 0; c < r.length; c++) { var v = clean(r[c]); var num = /^[-+$\d.,%()\/ ]+$/.test(v) && c > 0; t += (c ? '   ' : '') + (num ? new Array(Math.max(0, w[c] - v.length) + 1).join(' ') + v : v + (c < r.length - 1 ? new Array(Math.max(0, w[c] - v.length) + 1).join(' ') : '')); } lines.push(t); }); block = []; };
+    rows.forEach(function (r) { if (r.length === 1 && r[0] === '') { flush(); lines.push(''); } else block.push(r); }); flush();
+    var W = 0; lines.forEach(function (l) { W = Math.max(W, l.length); });
+    var land = W > 108, pw = land ? 792 : 612, ph = land ? 612 : 792, m = 36, fs = Math.max(5.5, Math.min(9, (pw - 2 * m) / (0.6 * Math.max(W, 1)))), lead = fs * 1.25, per = Math.max(1, Math.floor((ph - 2 * m - 24) / lead));
+    var pages = [], i = 0; while (i < lines.length || !pages.length) { pages.push(lines.slice(i, i + per)); i += per; }
+    var esc = function (t) { return t.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); };
+    var objs = [], add = function (b) { objs.push(b); return objs.length; };
+    add('<< /Type /Catalog /Pages 2 0 R >>'); add(''); add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding >>'); add('<< /Type /Font /Subtype /Type1 /BaseFont /Courier-Bold /Encoding /WinAnsiEncoding >>');
+    var kids = [];
+    pages.forEach(function (pl, pi) {
+      var cs = 'BT /F2 11 Tf ' + m + ' ' + (ph - m) + ' Td (' + esc(clean(title)) + ('  -  page ' + (pi + 1) + ' of ' + pages.length) + ') Tj ET\n';
+      cs += 'BT /F1 ' + fs.toFixed(2) + ' Tf ' + lead.toFixed(2) + ' TL ' + m + ' ' + (ph - m - 24) + ' Td\n'; pl.forEach(function (l) { cs += '(' + esc(l) + ') Tj T*\n'; }); cs += 'ET';
+      var cid = add('<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream');
+      kids.push(add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + pw + ' ' + ph + '] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ' + cid + ' 0 R >>') + ' 0 R');
+    });
+    objs[1] = '<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + kids.length + ' >>';
+    var out = '%PDF-1.4\n', offs = []; objs.forEach(function (o, k) { offs.push(out.length); out += (k + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+    var xr = out.length; out += 'xref\n0 ' + (objs.length + 1) + '\n0000000000 65535 f \n'; offs.forEach(function (o) { out += ('0000000000' + o).slice(-10) + ' 00000 n \n'; });
+    out += 'trailer\n<< /Size ' + (objs.length + 1) + ' /Root 1 0 R >>\nstartxref\n' + xr + '\n%%EOF';
+    return new Blob([out], { type: 'application/pdf' });
+  };
+  BD.savePdf = function (fileName, csvText, title) { try { var blob = BD.pdfFromCsv(csvText, title), u = URL.createObjectURL(blob), el = document.createElement('a'); el.href = u; el.download = fileName; document.body.appendChild(el); el.click(); document.body.removeChild(el); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); } catch (e) { /* ignore */ } };
+
   // The cash drawer starting float (cents): one value for Settings, Cash Drawer, Analytics, Reports and the register.
   BD.floatC = function () { var a = BD.get('drawerStart', null); if (a != null && isFinite(a)) return a; var b = BD.get('prop:float', null); return b != null && isFinite(b) ? b : 20000; };
   BD.setFloat = function (c) { BD.set('drawerStart', c); BD.set('prop:float', c); };
