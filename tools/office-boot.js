@@ -10,7 +10,7 @@
     document.write('<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">' +
       '<style>body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#1D1B16}#bdo-box{margin:10vh auto 0;padding:0 14px}</style>' +
       '<div id="bdo-box"></div><scr' + 'ipt src="/signin.js"></scr' + 'ipt>' +
-      '<scr' + 'ipt>BDSignIn.mount(document.getElementById("bdo-box"),{title:"Back Office",sub:"The Beer Depot. Sign in with your username and password.",allowPin:true,message:' + JSON.stringify(msg || '') + ',onToken:function(i){var v=i.token;' + save + '},onPin:function(v){' + save + '}});</scr' + 'ipt><!--');
+      '<scr' + 'ipt>BDSignIn.mount(document.getElementById("bdo-box"),{title:"Back Office",sub:"The Beer Depot. Sign in with your username and password.",site:"office",allowPin:true,message:' + JSON.stringify(msg || '') + ',onToken:function(i){var v=i.token;' + save + '},onPin:function(v){' + save + '}});</scr' + 'ipt><!--');
   }
   if (!pin) { login(''); return; }
 

@@ -40,9 +40,9 @@ export const cleanUsername = u => String(u || "").trim().toLowerCase();
 // ---- sessions: one small blob per token in the "sessions" store (the token itself is never saved, only its hash) ----
 const sessStore = () => getStore({ name: "sessions", consistency: "strong" });
 const tokHash = t => createHash("sha256").update("s:" + String(t)).digest("hex");
-export async function newSession(uid, pv, days) {
+export async function newSession(uid, pv, days, full) {
   const token = "bd." + randomBytes(24).toString("hex"), exp = Date.now() + days * 86400000, ss = sessStore();
-  await ss.setJSON(tokHash(token), { uid, pv: pv || 0, exp, at: Date.now() });
+  await ss.setJSON(tokHash(token), { uid, pv: pv || 0, exp, at: Date.now(), full: !!full });
   try {   // tidy a few old ones now and then
     if (Math.random() < 0.1) { const l = await ss.list(); let n = 0; for (const b of l.blobs || []) { if (n++ > 40) break; const r = await ss.get(b.key, { type: "json" }); if (!r || r.exp < Date.now()) await ss.delete(b.key); } }
   } catch {}
@@ -56,7 +56,7 @@ async function sessionUser(store, token) {
   if (r.uid === "owner") {
     const a = await store.get("owner-account", { type: "json" });
     if (!a || a.on === false || (a.pwAt || 0) !== (r.pv || 0)) return null;
-    return { owner: true, name: a.name || "Owner", tabs: AREAS, login: true };
+    return { owner: true, name: a.name || "Owner", tabs: AREAS, login: true, full: !!r.full };
   }
   const list = ((await store.get("staff", { type: "json" })) || { members: [] }).members || [];
   const m = list.find(x => x.id === r.uid && x.on !== false && x.pwHash && (x.pwAt || 0) === (r.pv || 0));
@@ -69,7 +69,7 @@ export async function pinUser(store, pin) {
   pin = String(pin || "");
   if (!pin) return null;
   if (isToken(pin)) return await sessionUser(store, pin);
-  if (samePin(pin, process.env.FOOD_PIN)) return { owner: true, name: "Owner", tabs: AREAS };
+  if (samePin(pin, process.env.FOOD_PIN)) return { owner: true, name: "Owner", tabs: AREAS, full: true };
   const list = ((await store.get("staff", { type: "json" })) || { members: [] }).members || [];
   const m = list.find(x => x.on !== false && !x.pwHash && x.hash && samePin(hashPin(pin, x.salt), x.hash));   // a person who has a password can no longer use an old PIN
   return m ? staffShape(m) : null;
@@ -126,3 +126,7 @@ export async function checkPin(store, pin, area, body, logArea) {
 
 export const json = (body, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+
+// The Back Office wants the phone code: an owner sign-in made without the code (Store Tools, Stock Check) is not allowed in there.
+export const needsCode = who => !!(who && who.owner && who.login && !who.full);
+export const CODE_MSG = "Sign in again on the Back Office with your phone code.";

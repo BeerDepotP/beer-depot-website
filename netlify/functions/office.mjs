@@ -8,7 +8,7 @@
 //   inv-info                                    is the Anthropic key set up
 //   job-in {id,i,text} / job-status {id} / job-get {id,i} / job-drop {id}   long jobs (run by office-job-background)
 import { getStore } from "@netlify/blobs";
-import { checkPin, pinUser, json } from "../lib/pin.mjs";
+import { checkPin, pinUser, json, needsCode, CODE_MSG } from "../lib/pin.mjs";
 import { makeKorona } from "../lib/office-kor.mjs";
 import { makeInvoice } from "../lib/office-inv.mjs";
 import { sendUpdate, readCmd, seen, ack, backupReport, view as cmdView } from "../lib/remote-cmd.mjs";
@@ -22,6 +22,7 @@ export default async (req) => {
   const bad = await checkPin(pinStore(), b.pin, ["boss", "officeview"]);
   if (bad) return json({ error: bad.error }, bad.status);
   const who = await pinUser(pinStore(), b.pin), canWrite = !!(who && (who.owner || who.boss));
+  if (needsCode(who)) return json({ error: CODE_MSG }, 403);
   const st = officeStore(), a = b.action;
   const VIEW = ["ping", "versions", "load", "get", "photo-get", "inv-info", "print-status", "update-status", "rc-status", "job-status", "job-get"];
   if (!canWrite && !VIEW.includes(a) && !(a === "kor" && (b.fn === "info" || b.fn === "editInfo"))) return json({ error: "This sign-in can only look. Ask the owner or a manager to make changes." }, 403);

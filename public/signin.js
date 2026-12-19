@@ -38,7 +38,7 @@
         if (mode === "pin") { var p = document.getElementById("bdsi-pin").value.trim(); go.disabled = false; if (!p) { m.textContent = "Type your PIN."; return; } if (o.onPin) o.onPin(p); return; }
         var u = document.getElementById("bdsi-u").value, pw = document.getElementById("bdsi-p").value, c = document.getElementById("bdsi-c");
         if (!u.trim() || !pw) { m.textContent = "Type your username and password."; go.disabled = false; return; }
-        fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", username: u, password: pw, code: c ? c.value : "" }) })
+        fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "login", username: u, password: pw, code: c ? c.value : "", site: o.site || "" }) })
           .then(function (r) { return r.json().then(function (j) { return { s: r.status, j: j }; }, function () { return { s: r.status, j: {} }; }); })
           .then(function (x) {
             if (x.j.needCode) { var keepU = u, keepP = pw; needCode = true; draw(x.j.error || "Now type the 6-number code from your phone."); document.getElementById("bdsi-u").value = keepU; document.getElementById("bdsi-p").value = keepP; document.getElementById("bdsi-c").focus(); return; }

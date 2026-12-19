@@ -33,7 +33,10 @@ export default async (req) => {
     else { const m = staff.find(x => x.username === u && x.pwHash && x.on !== false); if (m) { kind = "staff"; rec = m; } }
     const good = rec ? pwOk(pw, rec.pwSalt, rec.pwHash) : (hashPw(pw, "x".repeat(16)), false);   // same work whether or not the name exists
     if (!good) { await g.fail(); return json({ error: "Wrong username or password." }, 401); }
-    if (kind === "owner" && rec.totp && rec.totp.secret) {
+    const site = String(b.site || ""), codeFree = site === "tools" || site === "stock";   // the phone code is only asked on the Back Office
+    let full = true;
+    if (kind === "owner" && rec.totp && rec.totp.secret && codeFree && !b.code) full = false;
+    else if (kind === "owner" && rec.totp && rec.totp.secret) {
       if (!b.code) return json({ needCode: true });
       const st = checkCode(rec.totp.secret, b.code, rec.totp.last);
       if (!st) { await g.fail(); return json({ error: "That code didn't work. Open your authenticator app and type the newest 6 numbers.", needCode: true }, 401); }
@@ -41,9 +44,9 @@ export default async (req) => {
     }
     await g.clear();
     const days = kind === "owner" ? DAYS_OWNER : DAYS_STAFF;
-    const s = await newSession(kind === "owner" ? "owner" : rec.id, rec.pwAt || 0, days);
+    const s = await newSession(kind === "owner" ? "owner" : rec.id, rec.pwAt || 0, days, full);
     const who = await pinUser(store, s.token);
-    return json({ ok: true, token: s.token, days, name: who.name, owner: !!who.owner, boss: !!who.boss, tabs: who.tabs });
+    return json({ ok: true, token: s.token, days, name: who.name, owner: !!who.owner, full, boss: !!who.boss, tabs: who.tabs });
   }
   if (a === "logout") { if (b.token) await endSession(String(b.token)); return json({ ok: true }); }
 

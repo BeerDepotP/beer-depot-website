@@ -1568,7 +1568,7 @@ async function meLoad(){
   try{
     const a = await api("/api/login",{action:"account"});
     $("#me-user").value = a.username || "";
-    $("#me-st").innerHTML = a.set ? ("You sign in as <b>" + esc(a.username) + "</b>. Phone code: <b>" + (a.totp ? "On" : "Off") + "</b>.") : "You still open this with the PIN from Netlify. Set a username and password below. After that, also turn on the phone code.";
+    $("#me-st").innerHTML = a.set ? ("You sign in as <b>" + esc(a.username) + "</b>. Phone code: <b>" + (a.totp ? "On" : "Off") + "</b>. The code is only asked for on the Back Office.") : "You still open this with the PIN from Netlify. Set a username and password below. After that, also turn on the phone code.";
     const t = $("#me-totp");
     if(!a.set){ t.innerHTML = ""; }
     else if(a.totp){ t.innerHTML = '<button class="btn ghost" type="button" id="me-totp-off">Turn Off Phone Code</button>'; }
@@ -2658,7 +2658,7 @@ function lockPage(message){
   showSignIn(message);
 }
 function showSignIn(message){
-  BDSignIn.mount($("#signin-box"), { title: "Sign In", sub: "Store Tools for The Beer Depot.", allowPin: true, message: message || "",
+  BDSignIn.mount($("#signin-box"), { title: "Sign In", sub: "Store Tools for The Beer Depot.", site: "tools", allowPin: true, message: message || "",
     onToken: info => { unlock(info.token).catch(err => showSignIn(err.message)); },
     onPin: p => { unlock(p).catch(err => showSignIn(err.message)); } });
 }

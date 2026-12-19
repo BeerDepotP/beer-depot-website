@@ -1,7 +1,7 @@
 // Long Back Office jobs (reading an invoice photo, syncing from KORONA). Netlify answers at once and lets this run up to 15 minutes;
 // the page asks /api/office job-status until the result is saved.
 // POST /.netlify/functions/office-job-background { pin, id, kind:"inv-read"|"kor-pull"|"kor-receipts"|"kor-gift", arg }
-import { checkPin } from "../lib/pin.mjs";
+import { checkPin, pinUser, needsCode } from "../lib/pin.mjs";
 import { makeKorona } from "../lib/office-kor.mjs";
 import { makeInvoice } from "../lib/office-inv.mjs";
 import { officeStore, pinStore, setJobMeta, getJobPiece, putJobResult, okId } from "../lib/office-store.mjs";
@@ -9,7 +9,7 @@ import { officeStore, pinStore, setJobMeta, getJobPiece, putJobResult, okId } fr
 export default async (req) => {
   let b; try { b = await req.json(); } catch { return; }
   const bad = await checkPin(pinStore(), b.pin, ["boss"]);
-  if (bad || !okId(b.id)) return;
+  if (bad || !okId(b.id) || needsCode(await pinUser(pinStore(), b.pin))) return;
   const st = officeStore(), id = b.id;
   await setJobMeta(st, id, { state: "running", inN: b.inN || 0 });
   try {
