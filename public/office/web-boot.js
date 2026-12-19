@@ -171,7 +171,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     /* Update Apps: makes the Mac / Windows POS fetch the newest back-office screens (never reloads the register) */
     var ub = document.createElement('button'); ub.textContent = 'Update Apps'; ub.className = 'noprint';
-    ub.style.cssText = 'position:fixed;right:96px;bottom:56px;z-index:99999;font:600 12px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:99px;border:1px solid #CFC7B4;background:#fff;color:#1D1B16;cursor:pointer';
+    ub.style.cssText = 'position:fixed;right:10px;bottom:56px;z-index:99999;font:600 12px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:99px;border:1px solid #CFC7B4;background:#fff;color:#1D1B16;cursor:pointer';
     var up = document.createElement('div'); up.className = 'noprint'; up.style.cssText = 'display:none;position:fixed;right:10px;bottom:96px;z-index:100000;width:min(340px,92vw);background:#fff;border:1px solid #CFC7B4;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:14px;font:500 14px Inter,system-ui,sans-serif;color:#1D1B16';
     var upT = null, ago = function (ms) { var s = Math.round(ms / 1000); if (s < 45) return 'just now'; if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' hr ago'; return Math.round(s / 86400) + ' days ago'; };
     var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
