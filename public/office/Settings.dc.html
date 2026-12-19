@@ -221,7 +221,7 @@ class Component extends DCLogic {
     // [name, category, page label, file, description, keywords, value key or fixed text, unit]
     const L = [
       ['Sales tax rate', 'Sales', 'Taxes', 'Receive.dc.html', 'Percent of tax added to taxable products at the register and in the tax report.', 'tax percent rate wisconsin county', 'tax', '%'],
-      ['Credit card price (dual pricing)', 'Payments', 'Card machine', 'CardMachine.dc.html', 'How much higher the credit price is than the cash price. The subtotal always shows the credit price.', 'credit card surcharge adjustment 3 percent cash discount dual', 'credit', '%'],
+      ['Card fee (surcharge)', 'Payments', 'Card machine', 'CardMachine.dc.html', 'The percent the card machine adds on top of the cash price. Every item shows the cash price; the register sends the cash total to the card machine.', 'credit card surcharge adjustment 3 percent cash discount dual', 'credit', '%'],
       ['Cash rounding', 'Sales', 'Taxes', 'Receive.dc.html', 'Cash totals round to the nearest this many cents.', 'round nickel five cents cash', 'round', 'cents'],
       ['Offline mode and data on this computer', 'Devices', 'Register', 'Main.dc.html', 'Every product, price, customer and receipt is stored on the register computer. With no internet the register works exactly the same, except credit cards. Sales upload when the internet returns.', 'offline internet outage local database backup sync wifi', null, 'Always on'],
       ['Link the credit card machine', 'Payments', 'Card machine', 'CardMachine.dc.html', 'Pair a card terminal, test it, and choose what happens when Credit is pressed.', 'terminal reader pax clover square stripe pair payment processor', null, 'Not linked yet'],
