@@ -459,11 +459,11 @@
           if (main && ix.owner(main)) { return; }
           var id = 'kor-' + k.id, lot = /lotte/i.test(k.group || '');
           P[id] = { upc: main, upcs: [{ code: main, label: 'Main', price: pr || 0, units: 1 }], promos: [], info: '', name: k.name, note: 'Synced from KORONA', per: sp && sp.box > 1 ? Math.round(sp.box) : 1, retail: pr || 0, dist: dist || 'Other', cost: cost || 0, stock: 0, group: k.group || 'Other', supNo: sp && sp.code && sp.code.toUpperCase() !== 'UNKNOWN' ? sp.code : '', taxable: !lot, active: k.active, autoOff: false, activatedOn: '', lastSold: '', last: 'Synced from KORONA', perSaved: false, retailSaved: false, nameSaved: false, kno: k.no, kid: k.id };
-          if (lot) { P[id].lottery = true; P[id].noFee = true; } if (k.track != null) P[id].track = k.track !== false;
+          if (lot) { P[id].lottery = true; P[id].noFee = true; } if (k.track != null && !P[id].trackSaved) P[id].track = k.track !== false;
           if (main) ix.reg(main, id); codes.slice(1, 15).forEach(function (c) { if (!ix.owner(c)) ix.add(id, c); });
           kid.set(k.id, id); note('new', k.name); return;
         }
-        var p = P[pid]; if (!p) return; p.kid = k.id; if (k.track != null) p.track = k.track !== false; kid.set(k.id, pid); if (k.no && !p.kno) p.kno = k.no;
+        var p = P[pid]; if (!p) return; p.kid = k.id; if (k.track != null && !p.trackSaved) p.track = k.track !== false; kid.set(k.id, pid); if (k.no && !p.kno) p.kno = k.no;
         if (p.pend && p.pend.name != null && k.name === p.pend.name) delete p.pend.name;
         if (k.name && k.name !== p.name && !(p.pend && p.pend.name != null)) { note('name', p.name + ' -> ' + k.name); p.name = k.name; }
         if (p.groupSaved && k.group === p.group) p.groupSaved = false;
