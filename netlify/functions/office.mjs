@@ -11,7 +11,7 @@ import { getStore } from "@netlify/blobs";
 import { checkPin, pinUser, json } from "../lib/pin.mjs";
 import { makeKorona } from "../lib/office-kor.mjs";
 import { makeInvoice } from "../lib/office-inv.mjs";
-import { sendUpdate, readCmd, seen, ack, view as cmdView } from "../lib/remote-cmd.mjs";
+import { sendUpdate, readCmd, seen, ack, backupReport, view as cmdView } from "../lib/remote-cmd.mjs";
 import { officeStore, pinStore, keyName, readIdx, putChunk, getChunk, delKey, putJobPiece, getJobPiece, getJobMeta, dropJob, okId } from "../lib/office-store.mjs";
 
 export default async (req) => {
@@ -54,6 +54,7 @@ export default async (req) => {
     if (a === "rc-run") { const base = process.env.URL || process.env.DEPLOY_PRIME_URL || "https://beerdepotpewaukee.com"; await fetch(base + "/.netlify/functions/receipts-refresh-background", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: b.pin }) }); return json({ ok: true }); }
     if (a === "update-send") { await sendUpdate("Back Office"); return json(await cmdView()); }
     if (a === "update-status") return json(await cmdView());
+    if (a === "backup-report") { await backupReport(b.device, b.ok, b.msg, b.keys); return json({ ok: true }); }
     if (a === "update-ack") { await ack(b.device, b.id, b.ok, b.msg, b.ver); return json({ ok: true }); }
     if (a === "versions") { await seen(b.device).catch(() => {}); const cmd = await readCmd().catch(() => null); const idx = await readIdx(st), v = {}; for (const k of Object.keys(idx)) v[k] = { at: idx[k].at || 0, n: idx[k].n, len: idx[k].len }; return json({ v, cmd }); }
     if (a === "load") {

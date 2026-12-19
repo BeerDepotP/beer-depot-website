@@ -24,7 +24,24 @@ export async function ack(device, id, ok, msg, ver) {
   d[n] = Object.assign({}, d[n], { at: Date.now(), ack: { id: String(id || "").slice(0, 30), ok: !!ok, msg: String(msg || "").slice(0, 160), ver: String(ver || "").slice(0, 20), at: Date.now() } });
   await s.setJSON("devices", d);
 }
+// The home computer answers each night's website copy (second backup folder): {at, ok, msg, keys}; okAt = last good one.
+export async function backupReport(device, ok, msg, keys) {
+  const n = DEV(device); if (!n) return;
+  const s = st(), d = (await s.get("devices", { type: "json" }).catch(() => null)) || {}, now = Date.now(), old = (d[n] && d[n].bk) || {};
+  d[n] = Object.assign({}, d[n], { at: now, bk: { at: now, ok: !!ok, msg: String(msg || "").slice(0, 160), keys: Number(keys) || 0, okAt: ok ? now : old.okAt || 0 } });
+  await s.setJSON("devices", d);
+}
+// Used by the missed-backup watcher: the newest good copy from any computer, and whether the last try failed.
+export async function backupState() {
+  const d = (await st().get("devices", { type: "json" }).catch(() => null)) || {}; let best = null;
+  for (const n of Object.keys(d)) { const b = d[n] && d[n].bk; if (b && b.okAt && (!best || b.okAt > best.okAt)) best = { name: n, okAt: b.okAt, last: b }; }
+  return best;
+}
+export async function alertMark(set, at) {
+  const s = st(), a = (await s.get("backup-alert", { type: "json" }).catch(() => null)) || {};
+  if (set) { const t = at || Date.now(); await s.setJSON("backup-alert", { at: t }); return t; } return a.at || 0;
+}
 export async function view() {
   const s = st(), cmd = await readCmd(), d = (await s.get("devices", { type: "json" }).catch(() => null)) || {};
-  return { cmd, now: Date.now(), devices: ["Mac", "Windows"].filter((n) => d[n]).map((n) => ({ name: n, at: d[n].at || 0, ack: d[n].ack || null })) };
+  return { cmd, now: Date.now(), devices: ["Mac", "Windows"].filter((n) => d[n]).map((n) => ({ name: n, at: d[n].at || 0, ack: d[n].ack || null, bk: d[n].bk || null })) };
 }
