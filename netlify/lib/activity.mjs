@@ -35,7 +35,7 @@ export function describe(area, b) {
       addPerson: `Added ${q(b.name)} to the schedule`, updatePerson: "Changed a person on the schedule", removePerson: "Removed a person from the schedule",
       give: `Offered a shift to give away on ${q(b.date)}`, swap: `Asked to swap a shift on ${q(b.date)}`, take: "Took a shift that was offered", openTake: `Asked for an open shift on ${q(b.date)}`,
       answer: b.accept ? "Said yes to a shift swap" : "Said no to a shift swap", cancel: "Cancelled a shift request" })[a] || null;
-    case "staff": return ({ add: `Added staff member ${q(b.name)}`, update: b.newPin ? "Changed a staff PIN" : b.on !== undefined ? `Turned a staff PIN ${b.on ? "on" : "off"}` : "Changed a staff member's tabs", remove: "Removed a staff member" })[a] || null;
+    case "staff": return ({ add: `Added staff member ${q(b.name)}`, update: b.newPassword !== undefined ? "Changed a staff password" : b.newPin ? "Changed a staff PIN" : b.on !== undefined ? `Turned a staff PIN ${b.on ? "on" : "off"}` : "Changed a staff member's tabs", remove: "Removed a staff member" })[a] || null;
   }
   return null;
 }

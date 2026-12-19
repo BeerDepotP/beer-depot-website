@@ -92,15 +92,26 @@ function menuPhoto(f, key){
     if(url.startsWith("/api/site")){ if(b.action==="save"){ for(const k of ["hotHam","announce"]) if(b[k]) DB.site[k] = Object.assign({},b[k]); if(b.text) for(const k in b.text) DB.site.text[k] = b.text[k]; if(b.info) DB.site.info = b.info; if(b.settings) DB.site.settings = {newDays:+b.settings.newDays,thcUntil:b.settings.thcUntil,newCount:+b.settings.newCount,showCount:+b.settings.showCount,allocCount:+b.settings.allocCount,sodaAlwaysIn:b.settings.sodaAlwaysIn,thcNoteOn:b.settings.thcNoteOn}; if(b.email) DB.site.email = b.email; if(b.social) DB.site.social = b.social; if(b.colors) DB.site.colors = b.colors.reset ? {main:"#F26B1D",dark:"#2B1A10",light:"#F3ECE3"} : Object.assign({},b.colors,{until:b.colors.until||undefined}); }
       if(b.action==="image"){ if(b.reset) DB.site.images[b.kind] = ""; else { const id = b.kind+Date.now().toString(36); PH[id] = b.data; DB.site.images[b.kind] = id; } }
       return ok({ok:true,...DB.site}); }
-    if(url.startsWith("/api/staff")){ const S = DB.staff, ALL = ["schedule","food","sales","seasonal","hours","notify","layout","banners","drinks","nofind","top","requests","club"];
+    if(url.startsWith("/api/login")){
+      if(b.action==="status") return ok({ownerSet:true,pinOk:false});
+      if(b.action==="login"){ const u = String(b.username||"").toLowerCase(), m = DB.staff.find(x=>x.on && x.name.toLowerCase().split(" ")[0]===u);
+        if(m) return ok({ok:true,token:m.pin,name:m.name,owner:false,boss:!!m.manager,tabs:m.tabs});
+        return ok({ok:true,token:"demo",name:"Tyler",owner:true,boss:false,tabs:[]}); }
+      if(b.action==="account") return ok({ok:true,username:"tyler",set:true,totp:!!DB.totp});
+      if(b.action==="ownerSet") return ok({ok:true,token:"demo"});
+      if(b.action==="totpStart") return ok({ok:true,secret:"JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",uri:"otpauth://totp/tyler?secret=JBSWY3DPEHPK3PXP"});
+      if(b.action==="totpConfirm"){ DB.totp = true; return ok({ok:true}); }
+      if(b.action==="totpOff"){ DB.totp = false; return ok({ok:true}); }
+      return ok({ok:true}); }
+    if(url.startsWith("/api/staff")){ const S = DB.staff, ALL = ["schedule","food","sales","seasonal","hours","notify","layout","banners","drinks","nofind","top","requests","club","officeview"];
       const m = S.find(x=>x.on && x.pin===String(b.pin));
       if(b.action==="whoami") return ok(m ? {owner:false,name:m.name,tabs:m.manager ? ALL.filter(t=>t!=="staff") : m.tabs} : {owner:true,name:"Owner",tabs:ALL});
       if(m) return ok({error:"Your PIN doesn't have access to that. Ask the owner."},403);
-      if((b.action==="add" || b.newPin) && S.some(x=>x.pin===String(b.newPin) && x.id!==b.id)) return ok({error:"That PIN is already used. Pick another."},400);
-      if(b.action==="add") S.push({id:"s"+Date.now().toString(36),name:b.name,pin:String(b.newPin),tabs:b.tabs,on:true,color:b.color,manager:b.manager===true});
-      if(b.action==="update"){ const x = S.find(y=>y.id===b.id); if(b.tabs) x.tabs = b.tabs; if(b.on!==undefined) x.on = b.on; if(b.newPin) x.pin = String(b.newPin); if(b.color) x.color = b.color; if(b.manager !== undefined) x.manager = !!b.manager; }
+      if(b.action==="add" && S.some(x=>(x.username||x.name.toLowerCase().split(" ")[0])===String(b.username).toLowerCase())) return ok({error:"That username is taken. Pick another."},400);
+      if(b.action==="add") S.push({id:"s"+Date.now().toString(36),name:b.name,username:String(b.username).toLowerCase(),pin:String(b.password),tabs:b.tabs,on:true,color:b.color,manager:b.manager===true});
+      if(b.action==="update"){ const x = S.find(y=>y.id===b.id); if(b.tabs) x.tabs = b.tabs; if(b.on!==undefined) x.on = b.on; if(b.newPassword!==undefined) x.pin = String(b.newPassword); if(b.username!==undefined) x.username = String(b.username).toLowerCase(); if(b.color) x.color = b.color; if(b.manager !== undefined) x.manager = !!b.manager; }
       if(b.action==="remove") DB.staff = S.filter(x=>x.id!==b.id);
-      return ok({ok:true,members:DB.staff,activity:DB.activity}); }
+      return ok({ok:true,members:DB.staff.map(x=>({...x,pin:undefined,username:x.username||x.name.toLowerCase().split(" ")[0],hasPassword:true})),activity:DB.activity}); }
     if(url.startsWith("/api/products")){ const R = DB.rules;
       if(b.action==="hide"){ R.hide[b.name] = true; delete R.move[b.name]; } if(b.action==="unhide") delete R.hide[b.name];
       if(b.action==="move") R.move[b.name] = b.section; if(b.action==="unmove") delete R.move[b.name];
@@ -127,7 +138,7 @@ function menuPhoto(f, key){
       return ok({day:c.day==null?4:c.day,time:c.time||"17:00",email:Object.assign({},DEF,c.email),defaults:DEF,sending:c.sending,count:c.members.length,members:c.members,last:{date:"2026-11-05",sent:2,bottles:4},ready:true}); }
     return realFetch(url,opt);
   };
-  try{ sessionStorage.setItem("bd-pin","demo"); }catch(e){}
+  try{ localStorage.setItem("bd-pin","demo"); }catch(e){}
 })();
 """.replace("SAMPLE_ITEMS", json.dumps(json.loads((here / "sample-stock.json").read_text())["items"])) % json.dumps(photos)
 
@@ -144,7 +155,7 @@ sched_demo = r"""
   const SCH = {};
   const staffList = () => window.__DEMO_STAFF || [];
   const getStore = () => ({ async get(k){ if(k==="staff") return { members: staffList().map(s=>({id:s.id,name:s.name,on:s.on,color:s.color,manager:s.manager})) }; return SCH[k] ? JSON.parse(JSON.stringify(SCH[k])) : null; }, async setJSON(k,v){ SCH[k] = JSON.parse(JSON.stringify(v)); } });
-  const pinUser = async (st, pin) => { const m = staffList().find(x => x.on && x.pin === String(pin)); return m ? { staff:true, id:m.id, name:m.name, boss:!!m.manager, tabs:m.manager ? ["schedule","food","sales","seasonal","hours","notify","layout","banners","drinks","nofind","top","requests","club"] : (m.tabs||[]) } : { owner:true, name:"Owner", tabs:[] }; };
+  const pinUser = async (st, pin) => { const m = staffList().find(x => x.on && x.pin === String(pin)); return m ? { staff:true, id:m.id, name:m.name, boss:!!m.manager, tabs:m.manager ? ["schedule","food","sales","seasonal","hours","notify","layout","banners","drinks","nofind","top","requests","club","officeview"] : (m.tabs||[]) } : { owner:true, name:"Owner", tabs:[] }; };
   const checkPin = async (st, pin, area) => { if(area){ const w = await pinUser(st, pin); if(!w.owner && !w.tabs.includes(area)) return { error:"Your PIN doesn't have access to that. Ask the owner.", status:403 }; } return null; };
   const json = (b, s) => Response.json(b, { status: s || 200 });
   const randomBytes = n => ({ toString: () => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => x.toString(16).padStart(2,"0")).join("") });

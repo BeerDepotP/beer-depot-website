@@ -8,7 +8,7 @@ import { officeStore, pinStore, setJobMeta, getJobPiece, putJobResult, okId } fr
 
 export default async (req) => {
   let b; try { b = await req.json(); } catch { return; }
-  const bad = await checkPin(pinStore(), b.pin, "owner");
+  const bad = await checkPin(pinStore(), b.pin, ["boss"]);
   if (bad || !okId(b.id)) return;
   const st = officeStore(), id = b.id;
   await setJobMeta(st, id, { state: "running", inN: b.inN || 0 });

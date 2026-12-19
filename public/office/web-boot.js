@@ -6,12 +6,11 @@
   var pin = ''; try { pin = localStorage.getItem(PIN_KEY) || ''; var seen = parseInt(localStorage.getItem(PIN_KEY + '-at') || '0', 10); /* the saved PIN is forgotten after 7 days of not opening the Back Office */ if (pin && (!seen || Date.now() - seen > 7 * 86400000)) { localStorage.removeItem(PIN_KEY); pin = ''; } if (pin) localStorage.setItem(PIN_KEY + '-at', String(Date.now())); } catch (e) { /* none */ }
 
   function login(msg) {
+    var save = "try{localStorage.setItem('" + PIN_KEY + "',v);localStorage.setItem('" + PIN_KEY + "-at',String(Date.now()))}catch(e){};location.reload();";
     document.write('<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">' +
-      '<style>body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#1D1B16}.bdo-l{max-width:360px;margin:12vh auto 0;padding:24px;background:#fff;border-radius:16px;box-shadow:0 2px 14px rgba(0,0,0,.08)}' +
-      '.bdo-l h1{font-size:22px;margin:0 0 6px}.bdo-l p{margin:0 0 14px;color:#6B6558;font-size:14px}.bdo-l input{width:100%;box-sizing:border-box;font:inherit;font-size:22px;text-align:center;letter-spacing:.2em;padding:12px;border:1px solid #CFC7B4;border-radius:10px}' +
-      '.bdo-l button{margin-top:12px;width:100%;min-height:50px;font:inherit;font-size:17px;font-weight:700;border:0;border-radius:10px;background:#F26B1D;color:#fff;cursor:pointer}.bdo-e{color:#8C1D14;font-size:14px;margin-top:10px;min-height:18px}</style>' +
-      '<form class="bdo-l" onsubmit="try{localStorage.setItem(\'' + PIN_KEY + '\',this.p.value.trim());localStorage.setItem(\'' + PIN_KEY + '-at\',String(Date.now()))}catch(e){};location.reload();return false"><h1>The Beer Depot</h1><p>Back Office. Enter the owner PIN.</p>' +
-      '<input name="p" type="password" inputmode="numeric" autocomplete="current-password" autofocus><button type="submit">Open</button><div class="bdo-e">' + (msg || '') + '</div></form><!--');
+      '<style>body{margin:0;background:#F5F3EE;font-family:Inter,system-ui,sans-serif;color:#1D1B16}#bdo-box{margin:10vh auto 0;padding:0 14px}</style>' +
+      '<div id="bdo-box"></div><scr' + 'ipt src="/signin.js"></scr' + 'ipt>' +
+      '<scr' + 'ipt>BDSignIn.mount(document.getElementById("bdo-box"),{title:"Back Office",sub:"The Beer Depot. Sign in with your username and password.",allowPin:true,message:' + JSON.stringify(msg || '') + ',onToken:function(i){var v=i.token;' + save + '},onPin:function(v){' + save + '}});</scr' + 'ipt><!--');
   }
   if (!pin) { login(''); return; }
 
@@ -28,7 +27,7 @@
 
   // ---- load the POS data (blocks, so the screens start with everything in place) ----
   var first = post({ action: 'load' });
-  if (first.status === 401 || first.status === 403 || first.status === 429) { try { localStorage.removeItem(PIN_KEY); } catch (e) { /* none */ } login(first.data.error || 'Wrong PIN.'); return; }
+  if (first.status === 401 || first.status === 403 || first.status === 429) { try { localStorage.removeItem(PIN_KEY); } catch (e) { /* none */ } login(first.data.error || 'Please sign in again.'); return; }
   if (first.status !== 200) { login('Could not load: ' + (first.data.error || first.status)); return; }
   var cache = first.data.keys || {}, ver = first.data.at || {}, loadFailed = '';
   var lazy = {}, isSalesKey = function (k) { return /^sales:\d{4}-\d{2}$/.test(k); };
@@ -108,7 +107,7 @@
   // Waits until everything is saved to the server (used before a page reload so a sync is not thrown away)
   function whenSaved() { return new Promise(function (res) { var t0 = Date.now(); (function chk() { if (Object.keys(pending).length && !busy && !timer) flush(); if ((!Object.keys(pending).length && !busy) || Date.now() - t0 > 120000) return res(); setTimeout(chk, 250); })(); }); }
   window.BDPrintCall = { call: function (body) { var o = body || {}; if (!/^print-(add|status|clear)$/.test(String(o.action))) return Promise.resolve({ ok: false, error: 'Not allowed.' }); return post(o, true).then(function (r) { return r.status === 200 ? Object.assign({ ok: true }, r.data) : { ok: false, error: (r.data && r.data.error) || 'Could not reach the website.' }; }).catch(function () { return { ok: false, error: 'Could not reach the website.' }; }); } };
-  window.BDWeb = { whenSaved: whenSaved, reloadWhenSaved: function () { clearTimeout(timer); timer = null; flush(); whenSaved().then(function () { var note = ''; try { var v = post({ action: 'versions' }); var m = v.data && v.data.v && v.data.v.products; note = m ? 'The website holds ' + (m.len / 1048576).toFixed(1) + ' MB of products (' + m.n + ' piece' + (m.n === 1 ? '' : 's') + ').' : 'The website holds NO products. The save did not reach the server.'; if (failed) note += ' Some saves failed.'; sessionStorage.setItem('bdo-note', note); } catch (e) { /* none */ } location.reload(); }); }, signOut: function () { try { localStorage.removeItem(PIN_KEY); } catch (e) { /* none */ } location.reload(); } };
+  window.BDWeb = { whenSaved: whenSaved, reloadWhenSaved: function () { clearTimeout(timer); timer = null; flush(); whenSaved().then(function () { var note = ''; try { var v = post({ action: 'versions' }); var m = v.data && v.data.v && v.data.v.products; note = m ? 'The website holds ' + (m.len / 1048576).toFixed(1) + ' MB of products (' + m.n + ' piece' + (m.n === 1 ? '' : 's') + ').' : 'The website holds NO products. The save did not reach the server.'; if (failed) note += ' Some saves failed.'; sessionStorage.setItem('bdo-note', note); } catch (e) { /* none */ } location.reload(); }); }, signOut: function () { try { if (/^bd\./.test(pin)) fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout', token: pin }) }); localStorage.removeItem(PIN_KEY); } catch (e) { /* none */ } setTimeout(function () { location.reload(); }, 200); } };
   window.BDDisk = {
     get: function (k) {
       if (Object.prototype.hasOwnProperty.call(cache, k)) return cache[k];
