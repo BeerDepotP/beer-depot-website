@@ -44,6 +44,8 @@ export default async (req) => {
       if (a === "print-done") { const j = q.jobs.find((x) => x.id === b.id); if (j) { j.done = true; j.status = b.ok ? "printed" : "failed"; j.error = b.ok ? "" : String(b.error || "").slice(0, 200); await save(); } return json({ ok: true }); }
       return json({ error: "Unknown print action." }, 400);
     }
+    if (a === "rc-status") { const m = (await getStore({ name: "receipts-sync", consistency: "strong" }).get("meta", { type: "json" })) || {}; return json({ ok: true, meta: m }); }
+    if (a === "rc-run") { const base = process.env.URL || process.env.DEPLOY_PRIME_URL || "https://beerdepotpewaukee.com"; await fetch(base + "/.netlify/functions/receipts-refresh-background", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: b.pin }) }); return json({ ok: true }); }
     if (a === "update-send") { await sendUpdate("Back Office"); return json(await cmdView()); }
     if (a === "update-status") return json(await cmdView());
     if (a === "update-ack") { await ack(b.device, b.id, b.ok, b.msg, b.ver); return json({ ok: true }); }
