@@ -45,6 +45,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 
 <nav class="noprint" aria-label="Back office" style="flex: 1 1 220px; max-width: 240px; background: #2A2118; color: #E9DFCC; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow-y: auto; box-sizing: border-box">
 <div class="bdlogo" role="img" aria-label="The Beer Depot POS" style="width: 150px; height: 87px; margin: 0 10px 14px"></div>
+<div class="noprint" style="display: flex; gap: 6px; margin: 0 0 6px"><input id="navFind" type="text" autocomplete="off" aria-label="Search settings" placeholder="Search settings" style="flex: 1 1 auto; min-width: 0; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid #6B5A3E; border-radius: 8px; background: #FFFFFF; color: #1D1B16; min-height: 40px; box-sizing: border-box"><button id="navFindGo" type="button" aria-label="Search" style="min-height: 40px; padding: 0 10px; font-size: 14px; font-weight: 700; border: 0; border-radius: 8px; background: #8A5A14; color: #FFFFFF">Go</button></div>
 <div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Stock</div>
 <a href="Order.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Ordering</a>
 <button onClick="{{ goReceive }}" style="{{ navReceive }}">Receive stock</button>

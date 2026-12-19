@@ -145,6 +145,17 @@
     logs: function () { return BD.get('pricelog', []); }
   };
 
+  // The cash drawer starting float (cents): one value for Settings, Cash Drawer, Analytics, Reports and the register.
+  BD.floatC = function () { var a = BD.get('drawerStart', null); if (a != null && isFinite(a)) return a; var b = BD.get('prop:float', null); return b != null && isFinite(b) ? b : 20000; };
+  BD.setFloat = function (c) { BD.set('drawerStart', c); BD.set('prop:float', c); };
+
+  // Search box at the top of the left menu: opens Settings with the search filled in.
+  (function () {
+    var go = function () { var el = document.getElementById('navFind'); if (!el) return; var q = String(el.value || '').trim(); var cur = String(location.pathname || ''); location.href = 'Settings.dc.html' + (q ? '#find=' + encodeURIComponent(q) : ''); if (/Settings\.dc/i.test(cur) || /\/settings/i.test(cur)) setTimeout(function () { location.reload(); }, 50); };
+    document.addEventListener('keydown', function (e) { if (e.target && e.target.id === 'navFind' && e.key === 'Enter') { e.preventDefault(); go(); } });
+    document.addEventListener('click', function (e) { var t = e.target; if (t && t.id === 'navFindGo') go(); });
+  })();
+
   BD.gc = {
     norm: function (v) { return String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, ''); },
     all: function () { return BD.get('giftcards', {}) || {}; },

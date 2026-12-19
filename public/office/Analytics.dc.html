@@ -25,6 +25,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #1D1B16">
 <nav class="noprint" aria-label="Back office" style="flex: 1 1 220px; max-width: 240px; background: #2A2118; color: #E9DFCC; padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; position: sticky; top: 0; align-self: flex-start; max-height: 100vh; overflow-y: auto; box-sizing: border-box">
 <div class="bdlogo" role="img" aria-label="The Beer Depot POS" style="width: 150px; height: 87px; margin: 0 10px 14px"></div>
+<div class="noprint" style="display: flex; gap: 6px; margin: 0 0 6px"><input id="navFind" type="text" autocomplete="off" aria-label="Search settings" placeholder="Search settings" style="flex: 1 1 auto; min-width: 0; font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid #6B5A3E; border-radius: 8px; background: #FFFFFF; color: #1D1B16; min-height: 40px; box-sizing: border-box"><button id="navFindGo" type="button" aria-label="Search" style="min-height: 40px; padding: 0 10px; font-size: 14px; font-weight: 700; border: 0; border-radius: 8px; background: #8A5A14; color: #FFFFFF">Go</button></div>
 <div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Stock</div>
 <a href="Order.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Ordering</a>
 <a href="Receive.dc.html#receive" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Receive stock</a>
@@ -316,7 +317,7 @@ const aggDay = (n) => {
 const aggRange = (a, b) => { const A = emptyAgg(); for (let n = a; n <= b; n++) addAgg(A, aggDay(n)); return A; };
 const drawer = (n) => {
   const A = aggDay(n), r = mulberry(n * 31 + 7), float = 20000;
-  if (REAL) { const fl = window.BD.get('prop:float', 20000), exp = fl + A.cashTotal + A.lotCash - A.lotPaid; return { float: fl, cash: A.cashTotal, lotCash: A.lotCash, lotPaid: A.lotPaid, drops: 0, dropAmt: 0, paidOut: 0, expected: exp, counted: exp, over: 0 }; }
+  if (REAL) { const fl = window.BD.floatC(), exp = fl + A.cashTotal + A.lotCash - A.lotPaid; return { float: fl, cash: A.cashTotal, lotCash: A.lotCash, lotPaid: A.lotPaid, drops: 0, dropAmt: 0, paidOut: 0, expected: exp, counted: exp, over: 0 }; }
   const drops = Math.floor(A.cashTotal / 55000), dropAmt = drops * 50000;
   const paidOut = r() < 0.25 ? [8100, 2500, 4000][Math.floor(r() * 3)] : 0;
   const expected = float + A.cashTotal + A.lotCash - A.lotPaid - dropAmt - paidOut;
@@ -564,7 +565,8 @@ return EXPORTS;
   _drawer() {
     const G = this.G, A = G.aggDay(G.TODAY_N), s = this.state; let drops = 0, paidOut = 0, paidIn = 0;
     s.log.forEach((l) => { if (l.kind === 'Safe drop') drops += l.amt; else if (l.kind === 'Paid out') paidOut += l.amt; else paidIn += l.amt; });
-    return { float: 20000, cash: A.cashTotal, drops, paidOut, paidIn, lotCash: A.lotCash, lotPaid: A.lotPaid, expected: 20000 + A.cashTotal + A.lotCash - A.lotPaid + paidIn - drops - paidOut };
+    const fl0 = (typeof window !== 'undefined' && window.BD && window.BD.floatC) ? window.BD.floatC() : 20000;
+    return { float: fl0, cash: A.cashTotal, drops, paidOut, paidIn, lotCash: A.lotCash, lotPaid: A.lotPaid, expected: fl0 + A.cashTotal + A.lotCash - A.lotPaid + paidIn - drops - paidOut };
   }
 }
 
