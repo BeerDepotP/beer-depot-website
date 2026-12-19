@@ -38,7 +38,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 .rcvrow > div:nth-child(n+11) input{width:100% !important;flex:1 1 100%}
 }
 @media print{.noprint{display:none !important} body{background:#fff} main{padding:0 !important}}
-.pgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.6fr);gap:14px;align-items:start}.pg-mid{display:flex;flex-direction:column;gap:14px}@media (max-width:1100px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+.pgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.6fr);gap:14px;align-items:start}.pg-mid{display:flex;flex-direction:column;gap:14px;grid-column:2;grid-row:1}.pg-prod{grid-column:1;grid-row:1 / span 4}.pg-stock{grid-column:3;grid-row:1}.pg-wide{grid-column:2 / 4}@media (max-width:1100px){.pgrid{grid-template-columns:minmax(0,1fr)}.pg-prod,.pg-mid,.pg-stock,.pg-wide{grid-column:1;grid-row:auto}}
 </style>
 </helmet>
 <div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #1D1B16">
@@ -354,7 +354,6 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <div class="pg-prod" style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
 <div style="font-size: 16px; font-weight: 800">Product</div>
 <div style="display: flex; flex-direction: column; gap: 4px"><label style="font-size: 13px; font-weight: 600; color: #4A453A">Name</label><input id="dName" type="text" autocomplete="off" value="{{ dName }}" onInput="{{ onDName }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%; background: #FFFFFF"></div>
-<div style="display: flex; flex-direction: column; gap: 4px"><label style="font-size: 13px; font-weight: 600; color: #4A453A">UPC</label><input id="dUpc" type="text" inputmode="numeric" autocomplete="off" value="{{ dUpc }}" onInput="{{ onDUpc }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%; background: #FFFFFF"><div style="font-size: 12px; font-weight: 600; color: #B3261E">{{ dUpcWarn }}</div></div>
 <div style="display: flex; flex-direction: column; gap: 4px"><label style="font-size: 13px; font-weight: 600; color: #4A453A">Commodity group</label><select id="dGroup" value="{{ dGroup }}" onChange="{{ onDGroup }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%; background: #FFFFFF"><option value="Beer">Beer</option><option value="Seltzer">Seltzer</option><option value="Cider">Cider</option><option value="Wine">Wine</option><option value="Vodka">Vodka</option><option value="Gin">Gin</option><option value="Whiskey">Whiskey</option><option value="Bourbon">Bourbon</option><option value="Scotch">Scotch</option><option value="Rum">Rum</option><option value="Tequila">Tequila</option><option value="Brandy">Brandy</option><option value="Liqueur">Liqueur</option><option value="Non-alcoholic">Non-alcoholic</option><option value="Mixers">Mixers</option><option value="Energy drinks">Energy drinks</option><option value="Snacks">Snacks</option><option value="Food">Food</option><option value="Ice and supplies">Ice and supplies</option><option value="Other">Other</option></select></div>
 <div style="display: flex; flex-direction: column; gap: 4px"><label style="font-size: 13px; font-weight: 600; color: #4A453A">Tax</label>
 <div style="display: flex; gap: 8px"><button onClick="{{ setTaxable }}" style="{{ taxableStyle }}">Taxable</button><button onClick="{{ setTaxFree }}" style="{{ taxFreeStyle }}">Tax free</button></div></div>
@@ -387,18 +386,15 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <div style="font-size: 16px; font-weight: 800">Stock</div>
 <div style="display: flex; flex-direction: column; gap: 4px"><label style="font-size: 13px; font-weight: 600; color: #4A453A">Stock on hand</label><input id="dStock" type="text" inputmode="numeric" autocomplete="off" value="{{ dStock }}" onInput="{{ onDStock }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%; background: #FFFFFF; text-align: right; font-weight: 700"></div>
 </div>
-</div>
-</sc-if>
-
 <sc-if value="{{ inUpcs }}" hint-placeholder-val="{{ false }}">
-<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-x: auto">
+<div class="pg-wide" style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-x: auto">
 <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px"><div><div style="font-size: 16px; font-weight: 800">UPCs and prices</div><div style="font-size: 13px; color: #4A453A">Each UPC has its own price and takes its own amount out of stock. {{ upcCountText }}</div></div>
 <button onClick="{{ addUpc }}" style="{{ addUpcStyle }}">Add UPC</button></div>
-<div style="min-width: 860px; display: flex; flex-direction: column; gap: 8px">
-<div style="display: grid; grid-template-columns: 1.3fr 1.5fr .9fr .9fr .9fr 90px; gap: 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6B6558; font-weight: 600"><div>Name (30-pack, 6-pack)</div><div>UPC</div><div style="text-align: right">Price</div><div style="text-align: right">Takes from stock</div><div style="text-align: right">Margin</div><div></div></div>
+<div style="min-width: 560px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: grid; grid-template-columns: 1.1fr 1.4fr .8fr .8fr .7fr 80px; gap: 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #6B6558; font-weight: 600"><div>Name (30-pack, 6-pack)</div><div>UPC</div><div style="text-align: right">Price</div><div style="text-align: right">Takes from stock</div><div style="text-align: right">Margin</div><div></div></div>
 <sc-for list="{{ upcRows }}" as="u" hint-placeholder-count="3">
 <div style="display: flex; flex-direction: column; gap: 2px">
-<div style="display: grid; grid-template-columns: 1.3fr 1.5fr .9fr .9fr .9fr 90px; gap: 10px; align-items: center">
+<div style="display: grid; grid-template-columns: 1.1fr 1.4fr .8fr .8fr .7fr 80px; gap: 8px; align-items: center">
 <input type="text" autocomplete="off" value="{{ u.label }}" onInput="{{ u.onLabel }}" style="font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%; background: #FFFFFF">
 <input type="text" inputmode="numeric" autocomplete="off" value="{{ u.code }}" onInput="{{ u.onCode }}" style="font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%; background: #FFFFFF">
 <input type="text" inputmode="decimal" autocomplete="off" value="{{ u.price }}" onInput="{{ u.onPrice }}" style="font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%; background: #FFFFFF; text-align: right; font-weight: 700">
@@ -415,7 +411,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 </sc-if>
 
 <sc-if value="{{ inPromos }}" hint-placeholder-val="{{ false }}">
-<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+<div class="pg-wide" style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
 <div style="font-size: 16px; font-weight: 800">Sales history</div>
 <div style="font-size: 13px; color: #4A453A">{{ saleNote }}</div>
 <div style="max-height: 360px; overflow-y: auto; display: flex; flex-direction: column">
@@ -424,7 +420,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 </div>
 </sc-if>
 <sc-if value="{{ inPromos }}" hint-placeholder-val="{{ false }}">
-<div style="display: flex; flex-direction: column; gap: 14px">
+<div class="pg-wide" style="display: flex; flex-direction: column; gap: 14px">
 <div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
 <div style="font-size: 16px; font-weight: 800">Promotions for this product</div>
 <div style="font-size: 13px; color: #4A453A">Link or unlink promotions. A linked promotion applies at the register when this product is scanned.</div>
@@ -442,6 +438,9 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 </div>
 </div>
 </sc-if>
+</div>
+</sc-if>
+
 
 </div>
 </sc-if>
