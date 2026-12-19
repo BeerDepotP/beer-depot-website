@@ -152,36 +152,7 @@ class Component extends DCLogic {
   _fresh() {
     return { hist: [], redo: [], pq: '', screen: 'home', sel: null, warn: '', msg: '', newName: '', rows: {}, kv: 2, screens: this._korona(), next: 1000 };
   }
-  _korona() {
-    // The register buttons exactly as they are in KORONA (read from KORONA 2026-12-19). kno = the KORONA product number, kn = the KORONA product name.
-    const T = (n, k, c, r, h, o) => Object.assign({ id: 't' + (T.n = (T.n || 0) + 1), name: n, k, c, r, h, w: 1 }, o || {});
-    const P = (kno, kn, extra) => Object.assign({ kno, kn, price: 0 }, extra || {});
-    return {
-      home: { title: 'Change', tiles: [T('CHEESE', 'blue', 1, 1, 1, P('A3137', 'CHEESE')), T('BACON', 'blue', 1, 2, 1, P('A5851', 'BACON')), T('5 YEAR\nCHEDDAR', 'blue', 2, 1, 1, P('B1809', '5 YEAR CHEDDAR')), T('LEMON /\nLIME', 'blue', 3, 1, 1, P('B1810', 'LEMON/LIME')), T('CRULLER', 'blue', 3, 2, 1, P('A6303', 'CRULLER')),
-        T('KOOZIE', 'teal', 2, 3, 1, P('B1932', 'Koozie')), T('T SHIRT', 'teal', 2, 4, 1, P('A3638', 'TSHIRT')), T('WINE BAG', 'teal', 2, 5, 1, P('A3021', 'BAG 1')), T('NORTHERN TRAILS\nBEEF STICK', 'blue', 1, 4, 2, P('B1807', 'NORTHERN TRAILS BEEF STICK')), T('PERNATS\nBEEF STICK', 'blue', 3, 4, 2, P('B1808', 'PERNATS BEEF STICK')),
-        T('LOTTERY\nTICKET', 'green', 1, 6, 2, { fn: 'lotto-buy' }), T('LOTTERY\nWIN', 'green', 3, 6, 2, { fn: 'lotto-win' }), T('BARREL MENU', 'yellow', 2, 6, 1, { go: 'barrel' }), T('7 LB\nICE', 'red', 2, 7, 2, P('A7013', '7# ICE')),
-        T('Misc Item', 'purple', 1, 8, 1, { fn: 'misc', kno: 'B1931', kn: 'Misc Product' }), T('Misc Item\nNo Tax', 'purple', 3, 8, 1, { fn: 'misc-nt', kno: 'B1933', kn: 'Misc Item no tax' }), T('WATER\n24 PACK', 'teal', 1, 9, 2, P('A2144', 'NATURES CRYSTAL WATER24')), T('Gift Card', 'teal', 3, 9, 2, { fn: 'gift' }),
-        T('Food\n<-----', 'orange', 1, 11, 2, { go: 'food' }), T('20 LB\nICE', 'red', 2, 11, 2, P('A7012', '20# ICE')), T('OUTSIDE\nITEMS', 'orange', 3, 11, 2, { go: 'outside' }), T('REMOVE ITEM', 'red', 1, 13, 1, { fn: 'remove' })] },
-      food: { title: 'Beer Depot Food', tiles: [T('RIBEYE', 'red', 1, 1, 2, P('B1803', 'RIBEYE', { weighed: true })), T('BRATS', 'red', 2, 1, 1, P('A8247', 'BRATS ITALIANS HUNGARIANS', { weighed: true })), T('DOG BONE', 'red', 2, 2, 1, P('B1804', 'DOG BONE')), T('PULLED PORK', 'red', 3, 1, 1, P('A3503', 'PULLED PORK')), T('RIBS', 'red', 3, 2, 1, P('A3521', 'RIBS', { weighed: true })),
-        T('GYRO MENU', 'purple', 1, 3, 2, { go: 'gyro' }), T('HAM MENU', 'purple', 2, 3, 2, { go: 'ham' }), T('SANDWICH MENU', 'purple', 3, 3, 1, { go: 'sandwich' }), T('PIZZA MENU', 'purple', 3, 4, 1, { go: 'pizza' }),
-        T('PULLED CHICKEN', 'blue', 1, 5, 2, P('B1805', 'PULLED CHICKEN')), T('MAC & CHEESE', 'blue', 2, 5, 1, P('B1806', 'MAC & CHEESE')), T('BACON JALO MAC', 'blue', 2, 6, 1, P('C1011', 'SPECIALTY MAC & CHEESE')), T('BURGER PATTY', 'blue', 3, 5, 2, P('A3117', '1/2 LB BURGER PATTY')),
-        T('DOUBLE BAKED\nPOTATO', 'blue', 1, 7, 2, P('A3497', 'DOUBLE BAKED POTATO')), T('LASAGNA', 'blue', 2, 7, 2, P('A3371', 'LASAGNA')), T('CHICKEN BREAST', 'blue', 3, 7, 2, P('A3144', 'CHICKEN BREAST')),
-        T('BEANS LARGE', 'yellow', 1, 9, 1, P('A3040', 'BEANS LG')), T('BEANS SMALL', 'yellow', 2, 9, 1, P('A3041', 'BEANS SM')), T('MEATLOAF', 'blue', 3, 9, 1, P('A7480', 'MEATLOAF')),
-        T('POTATO SALAD LARGE', 'yellow', 1, 10, 1, P('A3498', 'POTATO SALAD LG')), T('POTATO SALAD SMALL', 'yellow', 2, 10, 1, P('A3499', 'POTATO SALAD SM')), T('CHICKEN WINGS', 'blue', 3, 10, 1, P('A3148', 'CHICKEN WINGS')),
-        T('PASTA SALAD LARGE', 'yellow', 1, 11, 1, P('A3470', 'PASTA SALAD LARGE')), T('PASTA SALAD SMALL', 'yellow', 2, 11, 1, P('A3471', 'PASTA SALAD SMALL')), T('Next Page\n---->', 'orange', 3, 11, 2, { go: 'home' }),
-        T('CHICKEN SALAD LARGE', 'yellow', 1, 12, 1, P('A7440', 'CHICKEN SALAD LG')), T('CHICKEN SALAD SMALL', 'yellow', 2, 12, 1, P('A3147', 'CHICKEN SALAD SM'))] },
-      barrel: { title: 'Barrel Menu', tiles: [T('TAPPER DEPOSIT', 'teal', 1, 1, 2, P('00049849', 'TAPPER DEPOSIT')), T('BARREL DEPOSIT', 'teal', 2, 1, 2, P('C1010', 'BARREL DEPOSIT')), T('TUB DEPOSIT', 'teal', 3, 1, 2, P('00049850', 'BARREL TUB DEPOSIT')),
-        T('TAPPER DEPOSIT\nRETURN', 'red', 1, 3, 2, P('00049849', 'TAPPER DEPOSIT', { ret: true })), T('BARREL DEPOSIT\nRETURN', 'red', 2, 3, 2, P('C1010', 'BARREL DEPOSIT', { ret: true })), T('TUB DEPOSIT\nRETURN', 'red', 3, 3, 2, P('00049850', 'BARREL TUB DEPOSIT', { ret: true }))] },
-      gyro: { title: 'Gyro Menu', tiles: [T('ONION /\nTOMATO', 'purple', 1, 1, 2, P('B1816', 'ONION/TOMATO', { w: 2 })), T('PITA', 'orange', 1, 3, 2, P('A3485', 'PITA', { w: 2 })), T('GYRO LB', 'red', 1, 5, 2, P('B1812', 'GYRO LB', { w: 2, weighed: true })), T('CHICKEN GYRO', 'red', 1, 7, 2, P('00049912', 'CHICKEN GYRO', { w: 2 })),
-        T('TZATZIKI LARGE', 'blue', 3, 1, 2, P('B1813', 'TZATZIKI LARGE')), T('TZATZIKI SMALL', 'blue', 3, 3, 2, P('B1814', 'TZATZIKI SMALL')), T('TZATZIKI\nSINGLE SERVING', 'blue', 3, 5, 2, P('B1815', 'TZATZIKI SINGLE')), T('Feta Small', 'teal', 3, 7, 2, P('00049869', 'Feta'))] },
-      ham: { title: 'Ham', tiles: [T('HAM LB', 'blue', 2, 1, 2, P('A3299', 'HAM 1LB', { w: 2, weighed: true })), T('HAM LB\nWITH BUNS', 'red', 2, 3, 2, P('B1811', 'BUNS DISCOUNTED', { w: 2 })), T('BUNS', 'orange', 2, 5, 2, P('A6998', 'GREBE BUTTER ROLLS', { w: 2 }))] },
-      sandwich: { title: 'Sandwich Menu', tiles: [T('GYRO SANDWICH', 'red', 2, 1, 2, P('A8502', 'GYRO SANDWITCH', { w: 2 })), T('PULLED PORK SANDWICH', 'blue', 2, 3, 2, P('A3504', 'PULLED PORK SANDWICH', { w: 2 })), T('HAM SANDWICH', 'green', 2, 5, 2, P('A3300', 'HAM SANDWICH', { w: 2 }))] },
-      pizza: { title: 'Pizza', tiles: [T('14" PIZZA', 'red', 2, 1, 2, P('A3489', 'PIZZA 14"', { w: 2 })), T('12" PIZZA', 'purple', 2, 3, 2, P('A3488', 'PIZZA 12"', { w: 2 })), T('GLUTEN FREE PIZZA', 'orange', 2, 5, 2, P('A3282', 'GLUTEN FREE PIZZA', { w: 2 }))] },
-      outside: { title: 'Outside Items', tiles: [T('PROPANE REFILL', 'purple', 1, 1, 2, P('B1817', 'PROPANE REFILL')), T('PROPANE WITH TANK', 'purple', 2, 1, 2, P('B1819', 'PROPANE WITH TANK')), T('CINDER\nLIGHTER FLUID', 'orange', 3, 1, 2, P('A7433', 'CHARCOAL LIGHTER')),
-        T('GROVE CHARCOAL\n10 LB', 'orange', 1, 3, 2, P('A7364', 'GROVE CHARCOAL 10LB')), T('KINGSFORD CHARCOAL\n16 LB', 'orange', 2, 3, 2, P('A3363', 'KINSFORD 16LB')), T('CHARKING CHARCOAL\n6.2 LB', 'orange', 3, 3, 2, P('A7431', 'CHARKING 6.2 LB')),
-        T('FIREWOOD', 'green', 1, 5, 2, P('A3251', 'FIREWOOD BUNDLE')), T('PELLETS 40 LB', 'yellow', 2, 5, 2, P('A8730', 'PELLETS 40 LB WOOD', { w: 2 })), T('CASE WATER\n24 PACK', 'teal', 2, 7, 2, P('A2144', 'NATURES CRYSTAL WATER24'))] }
-    };
-  }
+  _korona() { return window.BD.koronaLayout(); }
   _link(screens) {
     // Link every button that has a KORONA product number to the POS product with the same number (kno), and take its price.
     const RP = window.BD && window.BD.get ? window.BD.get('products', null) : null;
