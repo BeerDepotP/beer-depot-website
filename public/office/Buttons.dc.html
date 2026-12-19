@@ -110,6 +110,13 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <sc-if value="{{ pqNone }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; color: #6B6558">No product matches.</div></sc-if>
 <sc-if value="{{ e.hasLinked }}" hint-placeholder-val="{{ false }}"><button onClick="{{ e.unlink }}" style="min-height: 40px; font-size: 13px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF">Unlink product</button></sc-if>
 </div>
+<div style="display: flex; flex-direction: column; gap: 6px"><label for="bprodq2" style="font-size: 13px; font-weight: 600; color: #4A453A">Also add these products (every tap adds the product above and all of these)</label>
+<sc-for list="{{ e.extras }}" as="x" hint-placeholder-count="1"><div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; font-weight: 700; color: #14572D; background: #EAF6EE; border-radius: 8px; padding: 6px 10px"><span>{{ x.name }}</span><button onClick="{{ x.remove }}" style="min-height: 36px; padding: 0 10px; font-size: 13px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF">Remove</button></div></sc-for>
+<input id="bprodq2" type="text" autocomplete="off" placeholder="Search to add another product" value="{{ pq2 }}" onInput="{{ onPq2 }}" style="font: inherit; font-size: 15px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%">
+<sc-if value="{{ hasPq2Results }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; max-height: 260px; overflow-y: auto; border: 1px solid #DED8C8; border-radius: 8px">
+<sc-for list="{{ pq2Results }}" as="r" hint-placeholder-count="4"><button onClick="{{ r.pick }}" style="display: flex; justify-content: space-between; gap: 8px; text-align: left; min-height: 40px; padding: 6px 10px; border: 0; border-top: 1px solid #EFE7D6; background: #FFFFFF; font: inherit; font-size: 14px"><span>{{ r.name }}</span><b>{{ r.price }}</b></button></sc-for>
+</div></sc-if>
+</div>
 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px"><div style="display: flex; flex-direction: column; gap: 4px"><label for="bprice" style="font-size: 13px; font-weight: 600; color: #4A453A">Cash price</label><input id="bprice" type="text" inputmode="decimal" autocomplete="off" value="{{ e.price }}" onInput="{{ e.onPrice }}" style="font: inherit; font-size: 15px; padding: 8px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%; text-align: right"></div>
 <div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 13px; font-weight: 600; color: #4A453A">Sold by</span><button onClick="{{ e.flipWeighed }}" style="{{ e.weighedStyle }}">{{ e.weighedText }}</button></div></div>
 </sc-if>
@@ -163,6 +170,7 @@ class Component extends DCLogic {
     return changed ? out : null;
   }
   afterLoad() {
+    try { const s0 = this.state; let ch = false; const ns = {}; Object.keys(s0.screens || {}).forEach((k) => { ns[k] = Object.assign({}, s0.screens[k], { tiles: (s0.screens[k].tiles || []).map((x) => { if (x && x.kno === 'B1811' && !x.extra && !x.fn && !x.go) { ch = true; return Object.assign({}, x, { kno: 'A3299', kn: 'HAM 1LB', prod: '', weighed: true, extra: [{ kno: 'B1811', kn: 'BUNS DISCOUNTED' }] }); } return x; }) }); }); if (ch) this.state = Object.assign({}, s0, { screens: ns, kv: 2 }); } catch (e) { /* ignore */ }
     // One time: put the KORONA buttons in (the old layout stays available under Undo), then link them to the POS products.
     const s = this.state;
     if (s.kv !== 2) { this.state = Object.assign({}, s, { hist: (s.hist || []).concat([s.screens]).slice(-20), redo: [], kv: 2, screens: this._korona(), screen: 'home', sel: null, msg: 'KORONA buttons loaded' }); }
@@ -199,7 +207,11 @@ class Component extends DCLogic {
     const pqWords = String(s.pq || '').toLowerCase().split(/\s+/).filter(Boolean);
     const pqRes = pqWords.length ? SRC.filter((x) => window.BD.hit(x.hay, pqWords)).slice(0, 40) : [];
     const pqResults = pqRes.map((x) => ({ name: x.name, price: '$' + d2(x.price), pick: () => { upd(sel.id, { prod: x.id, kno: (RP && RP[x.id] && RP[x.id].kno) || '', kn: x.name, name: x.name.toUpperCase(), price: x.price }); this.setState({ pq: '' }); } }));
-    const e = sel ? { label: sel.name, onLabel: (ev) => upd(sel.id, { name: String(ev.target.value) }), prod: sel.prod || '', price: d2(sel.price || 0), fn: sel.fn || 'misc',
+    const pq2Words = String(s.pq2 || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const pq2Res = pq2Words.length ? SRC.filter((x) => window.BD.hit(x.hay, pq2Words)).slice(0, 40) : [];
+    const pq2Results = pq2Res.map((x) => ({ name: x.name, price: '$' + d2(x.price), pick: () => { upd(sel.id, { extra: (sel.extra || []).concat([{ prod: x.id, kno: (RP && RP[x.id] && RP[x.id].kno) || '', kn: x.name }]) }); this.setState({ pq2: '' }); } }));
+    const extras = sel ? (sel.extra || []).map((x, xi) => ({ name: (x.prod && (SRC.find((y) => y.id === x.prod) || {}).name) || x.kn || 'Product', remove: () => upd(sel.id, { extra: (sel.extra || []).filter((_, j) => j !== xi) }) })) : [];
+    const e = sel ? { extras, label: sel.name, onLabel: (ev) => upd(sel.id, { name: String(ev.target.value) }), prod: sel.prod || '', price: d2(sel.price || 0), fn: sel.fn || 'misc',
       hasLinked: !!sel.prod || !!sel.kno, linkedName: (sel.prod ? ((SRC.find((x) => x.id === sel.prod) || {}).name) || sel.prod : 'not found in the POS yet') + (sel.kno ? '  (KORONA ' + sel.kno + ' - ' + (sel.kn || '') + ')' : ''), unlink: () => upd(sel.id, { prod: '', kno: '', kn: '' }),
       onPrice: (ev) => upd(sel.id, { price: toC(ev.target.value) }), onFn: (ev) => { const f = String(ev.target.value); upd(sel.id, { fn: f, name: !sel.name || sel.name === 'NEW BUTTON' || FN[sel.fn] && sel.name === FN[sel.fn].toUpperCase() ? FN[f].toUpperCase() : sel.name }); },
       flipWeighed: () => upd(sel.id, { weighed: !sel.weighed }), weighedText: sel.weighed ? 'By weight (asks for weight)' : 'Each', weighedStyle: seg(!!sel.weighed),
@@ -216,7 +228,7 @@ class Component extends DCLogic {
       delScreen: () => { const ns = Object.assign({}, s.screens); delete ns[s.screen]; Object.keys(ns).forEach((k) => { ns[k] = Object.assign({}, ns[k], { tiles: ns[k].tiles.filter((t) => t.go !== s.screen) }); }); this.setState({ screens: ns, screen: 'home', sel: null }); },
       gridHelp: sc.title + ': ' + tiles.length + ' buttons. Click a button to change it. Click a + space to add one.', cells, gridStyle: 'display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(' + rows + ', 44px); gap: 6px',
       addRow: () => this.setState({ rows: Object.assign({}, s.rows, { [s.screen]: rows + 2 }) }), trimRows: () => this.setState({ rows: Object.assign({}, s.rows, { [s.screen]: 0 }) }),
-      pq: s.pq || '', onPq: (ev) => this.setState({ pq: String(ev.target.value) }), pqResults, hasPqResults: pqResults.length > 0, pqNone: pqWords.length > 0 && pqResults.length === 0,
+      pq2: s.pq2 || '', onPq2: (ev) => this.setState({ pq2: String(ev.target.value) }), pq2Results, hasPq2Results: pq2Results.length > 0, pq: s.pq || '', onPq: (ev) => this.setState({ pq: String(ev.target.value) }), pqResults, hasPqResults: pqResults.length > 0, pqNone: pqWords.length > 0 && pqResults.length === 0,
       noSel: !sel, hasSel: !!sel, warn: s.warn, e, isProduct: !!sel && kindOf(sel) === 'product', isFunction: !!sel && kindOf(sel) === 'function', isScreen: !!sel && kindOf(sel) === 'screen',
       colors: Object.keys(PAL).map((k) => ({ name: k, mark: sel && sel.k === k ? '✓' : '', go: () => sel && upd(sel.id, { k }), style: 'width: 44px; height: 44px; border-radius: 8px; font-size: 18px; font-weight: 800; border: 2px solid ' + (sel && sel.k === k ? '#1D1B16' : 'transparent') + '; background: ' + PAL[k][0] + '; color: ' + PAL[k][1] })),
       kinds: [['product', 'Product'], ['function', 'Function'], ['screen', 'Opens a screen']].map((k) => ({ label: k[1], go: () => setKind(k[0]), style: seg(!!sel && kindOf(sel) === k[0]) })),
