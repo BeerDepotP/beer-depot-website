@@ -62,7 +62,6 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <span style="font-size: 13px; color: #4A453A">Changes save by themselves</span>
 <button onClick="{{ undo }}" style="{{ undoStyle }}">{{ undoText }}</button>
 <button onClick="{{ redo }}" style="{{ redoStyle }}">Redo</button>
-<button onClick="{{ resetAll }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF">Back to Standard Buttons</button>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
 
@@ -235,8 +234,7 @@ class Component extends DCLogic {
       targets: Object.keys(s.screens).filter((k) => k !== s.screen).map((k) => ({ label: s.screens[k].title, go: () => sel && upd(sel.id, { go: k }), style: seg(!!sel && sel.go === k) })),
       steppers: sel ? [st('Column (1 to 3)', sel.c, 'c', 1, 3), st('Row', sel.r, 'r', 1, 40), st('Width in columns', sel.w, 'w', 1, 3), st('Height in rows', sel.h, 'h', 1, 8)] : [],
       undo: () => this._go('hist', 'redo'), redo: () => this._go('redo', 'hist'),
-      undoText: 'Undo' + ((s.hist || []).length ? ' (' + s.hist.length + ')' : ''), undoStyle: btnSt((s.hist || []).length), redoStyle: btnSt((s.redo || []).length),
-      resetAll: () => { const f = this._fresh(); this.setState({ screens: f.screens, next: f.next, screen: 'home', sel: null, warn: '' }); } };
+      undoText: 'Undo' + ((s.hist || []).length ? ' (' + s.hist.length + ')' : ''), undoStyle: btnSt((s.hist || []).length), redoStyle: btnSt((s.redo || []).length) };
   }
 }
 
