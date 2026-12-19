@@ -196,6 +196,8 @@ class Component extends DCLogic {
     const s = this.state;
     if (s.kv !== 2) { this.state = Object.assign({}, s, { hist: (s.hist || []).concat([s.screens]).slice(-20), redo: [], kv: 2, screens: this._korona(), screen: 'home', sel: null, msg: 'KORONA buttons loaded' }); }
     const l = this._link(this.state.screens); if (l) this.state = Object.assign({}, this.state, { screens: l });
+    // Save it now (setting this.state directly does not save), so the register can read the layout without a button being touched first.
+    setTimeout(() => { try { const n = this.state; this.setState({ kv: n.kv, screens: n.screens, hist: n.hist, next: n.next }); } catch (e) {} }, 50);
   }
   renderVals() {
     const s = this.state;
