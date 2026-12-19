@@ -9,7 +9,7 @@
 // POST /api/staff { pin, action:"whoami" }   (anyone signed in)             -> { owner, name, tabs }
 import { getStore } from "@netlify/blobs";
 import { randomBytes } from "node:crypto";
-import { checkPin, pinUser, hashPin, hashPw, okUsername, cleanUsername, json, AREAS, needsCode, CODE_MSG } from "../lib/pin.mjs";
+import { checkPin, pinUser, setStockPin, hashPin, hashPw, okUsername, cleanUsername, json, AREAS, needsCode, CODE_MSG } from "../lib/pin.mjs";
 
 const one = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const okColor = c => /^#[0-9A-Fa-f]{6}$/.test(String(c || ""));
@@ -35,6 +35,13 @@ export default async (req) => {
   const tabs = t => [...new Set((Array.isArray(t) ? t : []).filter(x => AREAS.includes(x) && x !== "schedule"))];
   const pinTaken = (p, exceptId) => p === process.env.FOOD_PIN || d.members.some(m => m.id !== exceptId && hashPin(p, m.salt) === m.hash);
 
+  if (b.action === "stockPinGet") { const sp = await store.get("stock-pin", { type: "json" }); return json({ ok: true, pin: sp && sp.pin ? sp.pin : "" }); }
+  if (b.action === "stockPinSet") {
+    const np = String(b.newPin || "");
+    if (np && !okPin(np)) return json({ error: "The PIN is 6 to 12 numbers." }, 400);
+    if (np && pinTaken(np, "")) return json({ error: "That PIN is already used. Pick another." }, 400);
+    await setStockPin(store, np); return json({ ok: true, pin: np });
+  }
   if (b.action === "update" && b.newPin) {
     if (!okPin(b.newPin)) return json({ error: "PINs are 6 to 12 numbers." }, 400);
     if (pinTaken(String(b.newPin), b.id)) return json({ error: "That PIN is already used. Pick another." }, 400);

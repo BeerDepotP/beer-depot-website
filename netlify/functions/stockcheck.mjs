@@ -1,7 +1,7 @@
 // Stock Check (beerdepotpewaukee.com/stock): scan a UPC or type a name, see stock, cost, retail and item info.
 // POST /api/stockcheck { pin, upc? , q? }. Any good PIN works (owner, manager or any staff login).
 // Own product list: stockcheck-refresh pulls KORONA by itself every 10 minutes (no Mac needed). Until that first list exists it falls back to the Mac's copy. Read only.
-import { checkPin, json, pinUser } from "../lib/pin.mjs";
+import { checkStockPin, json, pinUser } from "../lib/pin.mjs";
 import { sendUpdate, view as cmdView } from "../lib/remote-cmd.mjs";
 import { officeStore, pinStore, readIdx, getChunk } from "../lib/office-store.mjs";
 import { scStore } from "../lib/stockcheck-sync.mjs";
@@ -57,7 +57,7 @@ const out = p => ({ id: p.id, name: p.name, stock: p.stock, per: p.per, retail: 
 export default async (req) => {
   if (req.method !== "POST") return json({ error: "Not allowed." }, 405);
   let b; try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
-  const bad = await checkPin(pinStore(), b.pin);
+  const bad = await checkStockPin(pinStore(), b.pin);
   if (bad) return json({ error: bad.error }, bad.status);
   if (b.who || b.update) {   // owner and managers only: "Update the Back Office apps"
     const u = await pinUser(pinStore(), b.pin), ok = !!(u && (u.owner || u.boss));

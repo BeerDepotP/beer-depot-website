@@ -3,7 +3,7 @@
 // Sales come from the Mac register (Blobs "beer-depot-office" keys sales:YYYY-MM, uploaded by the Mac within about 5 minutes).
 // Every sold item (not beer, RTD, soda, mixers, energy) is listed with how many sold since someone last tapped Stocked.
 // Tapping Stocked saves the time in Blob "restock" {done:{pid:iso}} (store "stockcheck"); only sales after that time count again.
-import { checkPin, json } from "../lib/pin.mjs";
+import { checkStockPin, json } from "../lib/pin.mjs";
 import { officeStore, pinStore, readIdx, getChunk } from "../lib/office-store.mjs";
 import { scStore } from "../lib/stockcheck-sync.mjs";
 
@@ -28,7 +28,7 @@ export default async (req) => {
   if (req.method !== "POST") return json({ error: "Not allowed." }, 405);
   let b; try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
   b = b || {};
-  const bad = await checkPin(pinStore(), b.pin);
+  const bad = await checkStockPin(pinStore(), b.pin);
   if (bad) return json({ error: bad.error }, bad.status);
   try {
     const sc = scStore();

@@ -130,3 +130,23 @@ export const json = (body, status = 200) =>
 // The Back Office wants the phone code: an owner sign-in made without the code (Store Tools, Stock Check) is not allowed in there.
 export const needsCode = who => !!(who && who.owner && who.login && !who.full);
 export const CODE_MSG = "Sign in again on the Back Office with your phone code.";
+
+// STOCK CHECK PIN (2026-12-19): one shared PIN (6-12 numbers, saved scrambled in "stock-pin") that opens ONLY Stock Check and To Stock.
+// It is never accepted anywhere else. Anything that is not this PIN goes through the normal checkPin (so wrong guesses still count toward the lockout).
+export async function checkStockPin(store, pin) {
+  pin = String(pin || "");
+  if (pin && !isToken(pin)) {
+    let sp = null; try { sp = await store.get("stock-pin", { type: "json" }); } catch {}
+    if (sp && sp.hash && sp.salt) {
+      const g = await guardIp(store);
+      if (g.blocked) return g.blocked;
+      if (samePin(hashPin(pin, sp.salt), sp.hash)) { await g.clear(); return null; }
+    }
+  }
+  return await checkPin(store, pin);
+}
+export async function setStockPin(store, pin) {
+  if (!pin) { await store.delete("stock-pin"); return; }
+  const salt = randomBytes(8).toString("hex");
+  await store.setJSON("stock-pin", { salt, hash: hashPin(pin, salt), pin: String(pin), at: Date.now() });
+}

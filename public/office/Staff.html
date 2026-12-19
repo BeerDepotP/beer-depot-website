@@ -371,6 +371,12 @@
       <button class="btn" type="button" id="me-save">Save My Sign-In</button>
       <div id="me-totp" style="margin-top:10px"></div>
     </div>
+    <div class="card sp-card bt-card" id="sp-card">
+      <h3 class="grp" style="margin:0">Stock Check PIN</h3>
+      <p class="help" style="margin:0">One PIN for everyone who uses the Stock Check phone page. It opens only Stock Check, nothing else. Change it any time.</p>
+      <label class="help" for="sp-pin">PIN (6 to 12 Numbers)</label><input id="sp-pin" type="text" inputmode="numeric" maxlength="12" autocomplete="off">
+      <button class="btn" type="button" id="sp-save">Save Stock Check PIN</button>
+    </div>
     <div class="card sp-card bt-card">
       <h3 class="grp" style="margin:0">Add a Staff Member</h3>
       <label class="help" for="stf-name">Name</label><input id="stf-name" maxlength="40" autocomplete="off" placeholder="Example: Jake">
@@ -456,7 +462,7 @@ function renderActivity(){
 $("#act-who").onchange = () => { actShown = 5; renderActivity(); };
 $("#act-list").addEventListener("click", e => { if(e.target.closest("#act-more")){ actShown += 10; renderActivity(); } });
 async function staffCall(body, msg){ try{ staff = await api("/api/staff", body); renderStaff(); if(msg) toast(msg); }catch(err){ toast(err.message,true); } }
-const loadStaff = () => { $("#stf-tabs").innerHTML = tabBoxes(["food"], 'data-newtab'); staffCall({action:"list"}); meLoad(); };
+const loadStaff = () => { $("#stf-tabs").innerHTML = tabBoxes(["food"], 'data-newtab'); staffCall({action:"list"}); meLoad(); spLoad(); };
 /* ---- the owner's own username, password and phone code ---- */
 async function meLoad(){
   if(!me || !me.owner){ return; }
@@ -470,6 +476,13 @@ async function meLoad(){
     else { t.innerHTML = '<button class="btn" type="button" id="me-totp-on">Turn On Phone Code</button>'; }
   }catch(err){ $("#me-st").textContent = err.message; }
 }
+
+async function spLoad(){ try{ const r = await api("/api/staff",{action:"stockPinGet"}); $("#sp-pin").value = r.pin || ""; }catch(err){} }
+$("#sp-save").onclick = async ()=>{
+  const v = $("#sp-pin").value.trim();
+  if(!/^\d{6,12}$/.test(v)){ toast("The PIN is 6 to 12 numbers.",true); return; }
+  try{ await api("/api/staff",{action:"stockPinSet", newPin:v}); toast("Stock Check PIN Saved"); }catch(err){ toast(err.message,true); }
+};
 $("#me-save").onclick = async ()=>{
   const u = $("#me-user").value.trim(), pw = $("#me-pw").value;
   if(!/^[a-zA-Z0-9._-]{3,30}$/.test(u)){ toast("Username: 3 to 30 letters or numbers, no spaces.",true); return; }
