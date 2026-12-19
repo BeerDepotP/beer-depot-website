@@ -9,7 +9,7 @@
 // The owner has a phone code (authenticator app) once turned on. Managers and staff use just a username and password.
 import { getStore } from "@netlify/blobs";
 import { randomBytes } from "node:crypto";
-import { checkPin, json, guardIp, hashPw, pwOk, okUsername, cleanUsername, newSession, endSession, pinUser } from "../lib/pin.mjs";
+import { checkPin, json, guardIp, hashPw, pwOk, okUsername, cleanUsername, newSession, endSession, pinUser, needsCode, CODE_MSG } from "../lib/pin.mjs";
 import { newSecret, checkCode, otpUri } from "../lib/totp.mjs";
 
 const DAYS_OWNER = 14, DAYS_STAFF = 30;
@@ -53,6 +53,7 @@ export default async (req) => {
   // everything below is owner only
   const bad = await checkPin(store, b.pin, "owner");
   if (bad) return json({ error: bad.error }, bad.status);
+  if (needsCode(await pinUser(store, b.pin))) return json({ error: CODE_MSG }, 403);   // sign-in settings need the phone code
   const cur = acc || {};
   if (a === "account") return json({ ok: true, username: cur.username || "", set: !!cur.pwHash, totp: !!(cur.totp && cur.totp.secret) });
   if (a === "ownerSet") {
@@ -63,7 +64,7 @@ export default async (req) => {
     const salt = randomBytes(16).toString("hex");
     const n = Object.assign({}, cur, { username: u, name: String(b.name || cur.name || "Tyler").slice(0, 40), pwSalt: salt, pwHash: hashPw(pw, salt), pwAt: Date.now(), on: true });
     await store.setJSON("owner-account", n);
-    const s = await newSession("owner", n.pwAt, DAYS_OWNER);   // changing the password ends every other sign-in; this one stays
+    const s = await newSession("owner", n.pwAt, DAYS_OWNER, true);   // changing the password ends every other sign-in; this one stays
     return json({ ok: true, token: s.token });
   }
   if (!cur.pwHash) return json({ error: "Set your username and password first." }, 400);

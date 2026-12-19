@@ -172,6 +172,9 @@
     var b = document.createElement('button'); b.textContent = 'Sign out'; b.className = 'noprint';
     b.style.cssText = 'position:fixed;right:10px;bottom:10px;z-index:99999;font:600 12px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:99px;border:1px solid #CFC7B4;background:#fff;color:#1D1B16;cursor:pointer';
     b.onclick = function () { window.BDWeb.signOut(); }; document.body.appendChild(b);
+    var sb = document.createElement('a'); sb.textContent = 'Staff Logins'; sb.href = '/office/Staff.html'; sb.className = 'noprint';
+    sb.style.cssText = 'position:fixed;right:196px;bottom:10px;z-index:99999;font:600 12px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:99px;border:1px solid #CFC7B4;background:#fff;color:#1D1B16;text-decoration:none';
+    document.body.appendChild(sb);
     /* Update Apps: makes the Mac / Windows POS fetch the newest back-office screens (never reloads the register) */
     var ub = document.createElement('button'); ub.textContent = 'Update Apps'; ub.className = 'noprint';
     ub.style.cssText = 'position:fixed;right:96px;bottom:10px;z-index:99999;font:600 12px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:99px;border:1px solid #CFC7B4;background:#fff;color:#1D1B16;cursor:pointer';

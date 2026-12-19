@@ -377,7 +377,6 @@
     <button class="tab" role="tab" data-tab="layout" aria-selected="false">Layout</button>
     <button class="tab" role="tab" data-tab="banners" aria-selected="false">Banners &amp; Text</button>
     <button class="tab" role="tab" data-tab="drinks" aria-selected="false">Drinks</button>
-    <button class="tab" role="tab" data-tab="staff" aria-selected="false" hidden>Staff</button>
     <button class="tab" role="tab" data-tab="nofind" aria-selected="false">Couldn't Find It<span class="badge" data-badge="nofind" hidden></span></button>
     <button class="tab" role="tab" data-tab="top" aria-selected="false">Top Searches<span class="badge" data-badge="top" hidden></span></button>
     <button class="tab" role="tab" data-tab="requests" aria-selected="false">Requests<span class="badge" data-badge="requests" hidden></span></button>
@@ -678,33 +677,6 @@
     <h3 class="grp">Moved to Another Section</h3><div id="dk-moved"></div>
   </section>
 
-  <section id="p-staff" hidden>
-    <h2 class="sec">Staff Sign-Ins</h2>
-    <p class="help">Only you see this tab. Give each person their own username and password. <b>Staff</b> can only use the tabs you tick, and can only look at the Back Office. A <b>Manager</b> can use every tab and can send receipts and stock changes to KORONA. Only you can add people, reset passwords and turn people off.</p>
-    <div class="card sp-card bt-card" id="me-card">
-      <h3 class="grp" style="margin:0">Your Own Sign-In</h3>
-      <p class="help" id="me-st" style="margin:0">Loading...</p>
-      <label class="help" for="me-user">Your Username</label><input id="me-user" maxlength="30" autocomplete="off" autocapitalize="none" placeholder="Example: tyler">
-      <label class="help" for="me-pw">Your Password (At Least 12 Characters, A Few Words In A Row Works)</label><input id="me-pw" type="password" autocomplete="new-password" maxlength="100">
-      <button class="btn" type="button" id="me-save">Save My Sign-In</button>
-      <div id="me-totp" style="margin-top:10px"></div>
-    </div>
-    <div class="card sp-card bt-card">
-      <h3 class="grp" style="margin:0">Add a Staff Member</h3>
-      <label class="help" for="stf-name">Name</label><input id="stf-name" maxlength="40" autocomplete="off" placeholder="Example: Jake">
-      <label class="help" for="stf-user">Their Username</label><input id="stf-user" maxlength="30" autocomplete="off" autocapitalize="none" placeholder="Example: jake">
-      <label class="help" for="stf-pin">Their Starting Password (At Least 8 Characters)</label><input id="stf-pin" type="text" maxlength="100" autocomplete="off">
-      <span class="help" style="margin:0">Their Color on the Schedule</span><div class="sch-cols" id="stf-cols"></div>
-      <ul class="sw-list"><li><span><span class="nm">Manager</span><span class="st" id="stf-mgr-st">Off: only the tabs ticked below</span></span><button class="sw" id="stf-mgr" role="switch" aria-checked="false" aria-label="Manager"></button></li></ul>
-      <span class="help" style="margin:0">Tabs They Can Use</span><div class="stf-tabs" id="stf-tabs"></div>
-      <button class="btn" type="button" id="stf-add">Add Staff Member</button>
-    </div>
-    <h3 class="grp">Staff Members</h3>
-    <div id="stf-list"></div>
-    <h3 class="grp">Changes</h3>
-    <div class="card sp-card bt-card"><label class="help" for="act-who">Show Changes By</label><select id="act-who"></select><div id="act-list"></div></div>
-  </section>
-
   <section id="p-nofind" hidden>
     <h2 class="sec">Couldn't Find It</h2>
     <p class="help">Searches that showed nothing on the website: things customers want that you may not carry.</p>
@@ -802,7 +774,7 @@ const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&g
 const norm = s => (s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[’']/g,"").replace(/&/g," and ").replace(/[^a-z0-9]+/g," ").trim();
 const ls = { get(k){ try{return localStorage.getItem(k)||""}catch(e){return ""} }, set(k,v){ try{ v?localStorage.setItem(k,v):localStorage.removeItem(k) }catch(e){} } };
 const ss = { get(k){ try{return sessionStorage.getItem(k)||""}catch(e){return ""} }, set(k,v){ try{ v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k) }catch(e){} } };
-const TABS = ["schedule","food","sales","seasonal","hours","notify","layout","banners","drinks","nofind","top","requests","club","staff"];
+const TABS = ["schedule","food","sales","seasonal","hours","notify","layout","banners","drinks","nofind","top","requests","club"];
 let toppingsOpen = false;
 let swPrices = {};
 let pin = "", switches = {}, stock = [], tab = "food", week = "", rep = null, seenBefore = {};
@@ -1517,121 +1489,10 @@ $("#lg-reset").onclick = async ()=>{ if(await askYes("Go back to the standard Be
 $("#ic-reset").onclick = async ()=>{ if(await askYes("Go back to the standard tab icon?")){ try{ site = await api("/api/site",{action:"image", kind:"icon", reset:true}); renderSite(); toast("Standard Tab Icon"); }catch(err){ toast(err.message,true); } } };
 async function loadSite(){ try{ site = await api("/api/site",{action:"list"}); renderSite(); }catch(err){ if(err.status===401||err.status===429) lockPage(err.message); else toast(err.message,true); } }
 
-/* ---------- staff (owner only) ---------- */
-let me = null, staff = null;
-const AREA_NAMES = { food:"Food Stock", sales:"Sales", seasonal:"Seasonal", hours:"Hours", notify:"Back in Stock", layout:"Layout", banners:"Banners & Text", drinks:"Drinks", nofind:"Couldn't Find It", top:"Top Searches", requests:"Requests", club:"Bourbon Club", officeview:"Back Office (View Only)" };
-const tabBoxes = (sel, attr) => Object.entries(AREA_NAMES).map(([k,n])=>`<label><input type="checkbox" ${attr} value="${k}"${sel.includes(k)?" checked":""}> ${esc(n)}</label>`).join("");
-let stfNewCol = "";
-function stfTaken(id){            // colors other people already have (staff colors + what the schedule shows)
-  const t = new Set((staff ? staff.members : []).filter(m => m.id !== id && m.color).map(m => m.color.toLowerCase()));
-  if(sch.data) sch.data.team.filter(p => p.id !== id && !(id && p.staffId === id)).forEach(p => t.add(empColor(p.id).toLowerCase()));
-  return t;
-}
-const stfCols = (cur, attr, id) => { const t = stfTaken(id); return SCH_PAL.map(c => { const off = t.has(c.toLowerCase()) && c.toLowerCase() !== String(cur).toLowerCase(); return `<button type="button" class="sch-col${c.toLowerCase() === String(cur).toLowerCase() ? " on" : ""}${off ? " off" : ""}"${off ? " disabled" : ""} style="background:${c}" ${attr}="${c}" aria-label="Color"></button>`; }).join(""); };
-function stfFreeCol(){ const t = stfTaken(""); return SCH_PAL.find(c => !t.has(c.toLowerCase())) || SCH_PAL[0]; }
-function stfPaintNew(){ if(stfTaken("").has(stfNewCol.toLowerCase())) stfNewCol = stfFreeCol(); $("#stf-cols").innerHTML = stfCols(stfNewCol, 'data-stfnew', ""); }
-$("#stf-mgr").addEventListener("click", () => { const on = $("#stf-mgr").getAttribute("aria-checked") !== "true"; $("#stf-mgr").setAttribute("aria-checked", on); $("#stf-mgr-st").textContent = on ? "On: can edit the schedule, use every tab, change presets and OK schedule requests (not the Staff tab)" : "Off: only the tabs ticked below"; $("#stf-mgr-st").classList.toggle("on", on); });
-$("#stf-cols").addEventListener("click", e => { const b = e.target.closest("[data-stfnew]"); if(b){ stfNewCol = b.dataset.stfnew; stfPaintNew(); } });
-function renderStaff(){ if(!stfNewCol) stfNewCol = stfFreeCol(); stfPaintNew();
-  $("#stf-list").innerHTML = staff.members.length ? staff.members.map(m=>`<div class="card stf-card" data-id="${esc(m.id)}">
-    <div class="stf-head"><span><b>${esc(m.name)}</b><br><span class="help" style="margin:0">${m.on?"Sign-in works":"Sign-in turned off"} · ${m.hasPassword ? "Username: <b>" + esc(m.username || "") + "</b>" : "Only has a PIN: tap Set Password" }</span></span>
-      <button class="sw stf-sw" role="switch" aria-checked="${m.on}" aria-label="${esc(m.name)}'s sign-in on" data-stfon="${esc(m.id)}"></button></div>
-    <ul class="sw-list"><li><span><span class="nm">Manager</span><span class="st${m.manager ? " on" : ""}">${m.manager ? "On: can edit the schedule, use every tab, change presets and OK schedule requests (not this Staff tab)" : "Off: only the tabs ticked below"}</span></span><button class="sw" role="switch" aria-checked="${!!m.manager}" aria-label="${esc(m.name)} is a manager" data-stfmgr></button></li></ul>
-    <span class="help" style="margin:0">Color on the Schedule</span><div class="sch-cols">${stfCols(m.color || "", 'data-stfcol', m.id)}</div>
-    <div class="stf-tabs">${tabBoxes(m.tabs, 'data-stftab')}</div>
-    ${stfChanges(m)}
-    <div class="stf-btns"><button class="btn" type="button" data-stfsave>Save Tabs</button><button class="btn ghost" type="button" data-stfact>See Their Changes</button><button class="btn ghost" type="button" data-stfpin>${m.hasPassword ? "Reset Password" : "Set Password"}</button><button class="btn ghost rm-site" type="button" data-stfrm>Remove</button></div></div>`).join("")
-    : '<p class="help">No staff PINs yet.</p>';
-  const cur = $("#act-who").value || "";
-  $("#act-who").innerHTML = `<option value="">Everyone</option><option value="owner">Owner (You)</option>` + staff.members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
-  $("#act-who").value = [...$("#act-who").options].some(o=>o.value===cur) ? cur : "";
-  renderActivity();
-}
-const actWhen = d => new Date(d).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
-const stfShown = {};
-function stfChanges(m){
-  const all = (staff.activity||[]).filter(a => a.staff === m.id), list = all.slice(0, stfShown[m.id] || 3);
-  return list.length ? `<div class="stf-ch">${list.map(a => `<div class="help" style="margin:0 0 4px">${esc(a.text)} · ${esc(actWhen(a.at))}</div>`).join("")}${all.length > list.length ? `<button class="btn ghost" type="button" data-stfmore style="margin-top:2px">Show More (${all.length - list.length} Left)</button>` : ""}</div>` : '<span class="help" style="margin:0">No changes yet.</span>';
-}
-let actShown = 5;
-function renderActivity(){
-  const f = $("#act-who").value, all = (staff.activity||[]).filter(a=> !f || (f==="owner" ? !a.staff : a.staff===f)).slice(0,150), list = all.slice(0, actShown);
-  $("#act-list").innerHTML = list.length ? `<table>${list.map(a=>`<tr><td>${esc(a.text)}<br><span class="help">${esc(a.who)} · ${esc(actWhen(a.at))}</span></td></tr>`).join("")}</table>` + (all.length > list.length ? `<button class="btn ghost" type="button" id="act-more" style="margin-top:8px">Show More (${all.length - list.length} Left)</button>` : "") : '<p class="help" style="margin:0">No changes yet.</p>';
-}
-$("#act-who").onchange = () => { actShown = 5; renderActivity(); };
-$("#act-list").addEventListener("click", e => { if(e.target.closest("#act-more")){ actShown += 10; renderActivity(); } });
-async function staffCall(body, msg){ try{ staff = await api("/api/staff", body); renderStaff(); if(msg) toast(msg); }catch(err){ toast(err.message,true); } }
-const loadStaff = () => { $("#stf-tabs").innerHTML = tabBoxes(["food"], 'data-newtab'); staffCall({action:"list"}); meLoad(); if(!sch.data) schCall({action:"get"}).then(() => { if(staff) renderStaff(); }).catch(()=>{}); };
-/* ---- the owner's own username, password and phone code ---- */
-async function meLoad(){
-  if(!me || !me.owner){ return; }
-  try{
-    const a = await api("/api/login",{action:"account"});
-    $("#me-user").value = a.username || "";
-    $("#me-st").innerHTML = a.set ? ("You sign in as <b>" + esc(a.username) + "</b>. Phone code: <b>" + (a.totp ? "On" : "Off") + "</b>. The code is only asked for on the Back Office.") : "You still open this with the PIN from Netlify. Set a username and password below. After that, also turn on the phone code.";
-    const t = $("#me-totp");
-    if(!a.set){ t.innerHTML = ""; }
-    else if(a.totp){ t.innerHTML = '<button class="btn ghost" type="button" id="me-totp-off">Turn Off Phone Code</button>'; }
-    else { t.innerHTML = '<button class="btn" type="button" id="me-totp-on">Turn On Phone Code</button>'; }
-  }catch(err){ $("#me-st").textContent = err.message; }
-}
-$("#me-save").onclick = async ()=>{
-  const u = $("#me-user").value.trim(), pw = $("#me-pw").value;
-  if(!/^[a-zA-Z0-9._-]{3,30}$/.test(u)){ toast("Username: 3 to 30 letters or numbers, no spaces.",true); return; }
-  if(pw.length < 12){ toast("Your password needs at least 12 characters.",true); return; }
-  try{ const r = await api("/api/login",{action:"ownerSet", username:u, password:pw}); if(r.token){ pin = r.token; ls.set("bd-pin", pin); } $("#me-pw").value = ""; toast("Your Sign-In Is Saved"); meLoad(); }
-  catch(err){ toast(err.message,true); }
-};
-$("#me-totp").addEventListener("click", async e=>{
-  const t = $("#me-totp");
-  if(e.target.closest("#me-totp-on")){
-    try{ const r = await api("/api/login",{action:"totpStart"});
-      t.innerHTML = '<p class="help" style="margin:0 0 6px">1. Open an authenticator app on your phone (Google Authenticator, Microsoft Authenticator, Authy or 1Password). 2. Add a new account and type this setup key: <b style="letter-spacing:2px;word-break:break-all">' + esc(r.secret) + '</b>. On your phone you can also <a href="' + esc(r.uri) + '">tap here to add it</a>. 3. Type the 6 numbers the app shows:</p><input id="me-code" inputmode="numeric" maxlength="7" autocomplete="off" style="max-width:200px"> <button class="btn" type="button" id="me-totp-ok">Turn It On</button>';
-    }catch(err){ toast(err.message,true); }
-  } else if(e.target.closest("#me-totp-ok")){
-    try{ await api("/api/login",{action:"totpConfirm", code:$("#me-code").value}); toast("Phone Code Is On"); meLoad(); }catch(err){ toast(err.message,true); }
-  } else if(e.target.closest("#me-totp-off")){
-    const c = await askText("Type the newest 6 numbers from your authenticator app to turn the phone code off.", "Turn Off", "", false); if(!c) return;
-    try{ await api("/api/login",{action:"totpOff", code:c}); toast("Phone Code Is Off"); meLoad(); }catch(err){ toast(err.message,true); }
-  }
-});
-$("#stf-add").onclick = async ()=>{
-  const name = $("#stf-name").value.trim(), np = $("#stf-pin").value.trim(), un = $("#stf-user").value.trim(), tabs = $$("[data-newtab]:checked").map(i=>i.value);
-  if(!name){ toast("Type the person's name.",true); return; }
-  if(!/^[a-zA-Z0-9._-]{3,30}$/.test(un)){ toast("Username: 3 to 30 letters or numbers, no spaces.",true); return; }
-  if(np.length < 8){ toast("The starting password needs at least 8 characters.",true); return; }
-  if(!tabs.length){ toast("Pick at least one tab.",true); return; }
-  await staffCall({action:"add", name, username:un, password:np, tabs, color: stfNewCol, manager: $("#stf-mgr").getAttribute("aria-checked") === "true"}, name + ": Added");
-  $("#stf-mgr").setAttribute("aria-checked","false"); $("#stf-mgr-st").textContent = "Off: only the tabs ticked below"; $("#stf-mgr-st").classList.remove("on");
-  stfNewCol = ""; stfPaintNew(); $("#stf-name").value = ""; $("#stf-pin").value = ""; $("#stf-user").value = ""; $("#stf-tabs").innerHTML = tabBoxes(["food"], "data-newtab");
-};
-$("#stf-list").addEventListener("click", async e=>{
-  const card = e.target.closest(".stf-card"); if(!card) return; const id = card.dataset.id, m = staff.members.find(x=>x.id===id);
-  if(e.target.closest("[data-stfmgr]")){ const on = !m.manager; if(on && !(await askYes(m.name + " will be able to edit the schedule, use every tab (except Staff), change preset times and OK schedule requests. Make " + m.name + " a manager?", "Make Manager"))) return; staffCall({action:"update", id, manager: on}, m.name + (on ? ": Is a Manager" : ": Manager Turned Off")); return; }
-  if(e.target.closest("[data-stfmore]")){ stfShown[id] = (stfShown[id] || 3) + 5; renderStaff(); return; }
-  if(e.target.closest("[data-stfact]")){ $("#act-who").value = id; actShown = 5; renderActivity(); $("#act-who").scrollIntoView({block:"center"}); return; }
-  const sc = e.target.closest("[data-stfcol]"); if(sc){ staffCall({action:"update", id, color: sc.dataset.stfcol}, m.name + ": Color Changed"); return; }
-  if(e.target.closest("[data-stfon]")){ staffCall({action:"update", id, on: !m.on}, m.name + (m.on ? ": Sign-In Turned Off" : ": Sign-In Turned On")); return; }
-  if(e.target.closest("[data-stfsave]")){ staffCall({action:"update", id, tabs: [...card.querySelectorAll("[data-stftab]:checked")].map(i=>i.value)}, m.name + ": Saved"); return; }
-  if(e.target.closest("[data-stfrm]")){ if(await askYes("Remove " + m.name + "? Their sign-in stops working right away.", "Remove", true)) staffCall({action:"remove", id}, m.name + ": Removed"); return; }
-  if(e.target.closest("[data-stfpin]")){
-    let un = m.username || "";
-    if(!un){ un = await askText("Username for " + m.name + " (letters and numbers, no spaces)", "Next", "", false); if(!un) return; if(!/^[a-zA-Z0-9._-]{3,30}$/.test(un)){ toast("Username: 3 to 30 letters or numbers.",true); return; } }
-    const np = await askText("New password for " + m.name + " (at least 8 characters). Tell them the password; they stay signed in nowhere else after this.", "Save Password", "", true); if(!np) return;
-    if(np.length < 8){ toast("Passwords are at least 8 characters.",true); return; }
-    staffCall({action:"update", id, ...(m.username ? {} : {username: un}), newPassword: np}, m.name + ": Password Saved"); }
-});
-// small pop-up that asks for one line of text
-function askText(msg, yesText, start, isPw){
-  return new Promise(res=>{ const box=$("#ask"); $("#ask-msg").innerHTML = esc(msg) + '<input id="ask-in" ' + (isPw ? 'type="text" autocomplete="off"' : 'autocapitalize="none" autocomplete="off"') + ' maxlength="100" style="display:block;width:100%;box-sizing:border-box;margin-top:10px;font:700 20px var(--body);padding:10px;border:2px solid #CFC6BE;border-radius:10px">';
-    const y=$("#ask-yes"), n=$("#ask-no"); y.textContent = yesText; y.classList.remove("ask-yes-red"); box.hidden = false; $("#ask-in").value = start || ""; $("#ask-in").focus();
-    const done = v => { box.hidden = true; y.onclick = n.onclick = null; res(v); };
-    y.onclick = ()=>{ const v = $("#ask-in").value.trim(); if(!v){ toast("Type something first.",true); return; } done(v); };
-    n.onclick = ()=>done(null); });
-}
+let me = null;
 // show only the tabs this PIN may use
 function applyAccess(){
-  const can = t => t==="schedule" || (t==="staff" ? me.owner : me.tabs.includes(t));
+  const can = t => t==="schedule" || me.tabs.includes(t);
   $$(".tab").forEach(b=>{ b.hidden = !can(b.dataset.tab); });
   $("#who").hidden = false; $("#who").textContent = me.owner ? "Tyler" : me.name;
 }
@@ -1671,7 +1532,6 @@ const FIND_WORDS = [
   ["Hide or Move a Drink", "hide drink product korona move section beer wine liquor", "drinks", "#dk-q"],
   ["Website Buttons and Sections", "layout buttons menu bar sections order rename korona group", "layout", "#ly-list"],
   ["Schedule", "schedule shifts employees work swap give away open shift presets week hours who works", "schedule", "#sch-body"],
-  ["Staff PINs", "staff employee pin password access worker changes log", "staff", "#stf-list"],
   ["Back in Stock Emails", "back in stock email notify waiting", "notify", "#nt-list"],
   ["Bourbon Club Email Wording", "bourbon club email wording weekly send day time allocated", "club", "#club-wording"],
   ["Pizza Toppings", "pizza toppings", "food", "details.toppings"],
@@ -1681,7 +1541,7 @@ const FIND_WORDS = [
 ];
 let findIndex = [];
 function buildFind(){
-  const can = t => me && (t==="schedule" || (t==="staff" ? me.owner : me.tabs.includes(t))), tabName = t => (document.querySelector(`.tab[data-tab="${t}"]`)||{}).textContent || t;
+  const can = t => me && (t==="schedule" || me.tabs.includes(t)), tabName = t => (document.querySelector(`.tab[data-tab="${t}"]`)||{}).textContent || t;
   const out = FIND_WORDS.filter(x=>can(x[2])).map(([title, words, tab, sel])=>({ title, words: norm(title + " " + words), tab, sel, where: tabName(tab) }));
   // every heading and box label on every tab
   TABS.filter(can).forEach(t=>{ $$(`#p-${t} h2.sec, #p-${t} h3.grp, #p-${t} label.help`).forEach(el=>{ const tx = el.textContent.replace(/\s+/g," ").trim(); if(tx.length < 3 || tx.length > 90) return;
@@ -1731,7 +1591,7 @@ document.addEventListener("click", e=>{ if(!e.target.closest("#find")) $("#find-
 function setAllTabs(open){ $("#tabs").classList.toggle("open", open); $("#all-tabs").setAttribute("aria-expanded", open); $("#all-tabs").textContent = open ? "Less ▴" : "All ▾"; }
 $("#all-tabs").onclick = ()=>setAllTabs(!$("#tabs").classList.contains("open"));
 async function openTab(name){
-  const can = t => me && (t==="schedule" || (t==="staff" ? me.owner : me.tabs.includes(t)));
+  const can = t => me && (t==="schedule" || me.tabs.includes(t));
   if(!TABS.includes(name) || !can(name)) name = TABS.find(can) || "food";
   tab = name;
   $$(".tab").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===name));
@@ -1748,7 +1608,6 @@ async function openTab(name){
   if(name==="notify"){ loadNotify(); return; }
   if(name==="layout"){ loadLayout(); return; }
   if(name==="banners"){ loadSite(); return; }
-  if(name==="staff"){ loadStaff(); return; }
   if(name==="drinks"){ loadDrinks(); return; }
   if(name==="club"){ loadClub(); return; }
   try{
@@ -2300,7 +2159,7 @@ function viewSetup(){
     ${alertsBlock()}
     ${safetyBlock()}
     <h3 class="grp">Employee Colors</h3><p class="help">Each person's shifts show in their color on the calendar.</p>
-    ${d.team.map(p => `<div class="card sch-pr"><b>${esc(p.name)}</b>${p.color ? `<span class="help" style="margin:0">Color is set in the Staff tab (owner).</span>` : ""}<div class="sch-cols"${p.color ? " hidden" : ""}>${SCH_PAL.map(c => `<button type="button" class="sch-col${c === empColor(p.id) ? " on" : ""}${colorsUsed([p.id]).has(c.toLowerCase()) ? " off" : ""}"${colorsUsed([p.id]).has(c.toLowerCase()) ? " disabled" : ""} style="background:${c}" data-ecol="${esc(p.id)}|${c}" aria-label="Color"></button>`).join("")}</div></div>`).join("")}
+    ${d.team.map(p => `<div class="card sch-pr"><b>${esc(p.name)}</b>${p.color ? `<span class="help" style="margin:0">Color is set in the Back Office, Staff Logins (owner).</span>` : ""}<div class="sch-cols"${p.color ? " hidden" : ""}>${SCH_PAL.map(c => `<button type="button" class="sch-col${c === empColor(p.id) ? " on" : ""}${colorsUsed([p.id]).has(c.toLowerCase()) ? " off" : ""}"${colorsUsed([p.id]).has(c.toLowerCase()) ? " disabled" : ""} style="background:${c}" data-ecol="${esc(p.id)}|${c}" aria-label="Color"></button>`).join("")}</div></div>`).join("")}
     <h3 class="grp">Day and Night</h3>
     <div class="card sp-card"><label class="help" for="sch-night" style="margin:0">Night Shifts Start At (Or Later)</label><input id="sch-night" type="time" value="${esc(nightFrom())}"><span class="help" style="margin:0">Shifts that start before this time show on the Day row of the calendar.</span><button class="btn ghost" type="button" id="sch-nsave">Save</button></div>
     <h3 class="grp">Who Is on the Schedule</h3>

@@ -9,7 +9,7 @@
 // POST /api/staff { pin, action:"whoami" }   (anyone signed in)             -> { owner, name, tabs }
 import { getStore } from "@netlify/blobs";
 import { randomBytes } from "node:crypto";
-import { checkPin, pinUser, hashPin, hashPw, okUsername, cleanUsername, json, AREAS } from "../lib/pin.mjs";
+import { checkPin, pinUser, hashPin, hashPw, okUsername, cleanUsername, json, AREAS, needsCode, CODE_MSG } from "../lib/pin.mjs";
 
 const one = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const okColor = c => /^#[0-9A-Fa-f]{6}$/.test(String(c || ""));
@@ -30,6 +30,7 @@ export default async (req) => {
 
   const bad = await checkPin(store, b.pin, "owner", b, "staff");
   if (bad) return json({ error: bad.error }, bad.status);
+  if (needsCode(await pinUser(store, b.pin))) return json({ error: CODE_MSG }, 403);   // managing logins needs the phone code (Back Office only)
   const d = (await store.get("staff", { type: "json" })) || { members: [] };
   const tabs = t => [...new Set((Array.isArray(t) ? t : []).filter(x => AREAS.includes(x) && x !== "schedule"))];
   const pinTaken = (p, exceptId) => p === process.env.FOOD_PIN || d.members.some(m => m.id !== exceptId && hashPin(p, m.salt) === m.hash);
