@@ -95,6 +95,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <button onClick="{{ addMoney }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; border: 0; border-radius: 8px; background: #1F7A3F; color: #FFFFFF">Add money</button>
 <button onClick="{{ takeMoney }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; border: 0; border-radius: 8px; background: #B3261E; color: #FFFFFF">Take money out</button>
 </div>
+<sc-if value="{{ canDel }}" hint-placeholder-val="{{ false }}"><button onClick="{{ delCard }}" style="min-height: 48px; font-size: 16px; font-weight: 700; border: 2px solid #B3261E; border-radius: 8px; background: #FDE3E1; color: #8C1A13">{{ delLabel }}</button></sc-if>
 <sc-if value="{{ hasSelMsg }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; font-weight: 600; color: {{ selMsgColor }}">{{ selMsg }}</div></sc-if>
 <div style="font-size: 15px; font-weight: 800; padding-top: 6px">History</div>
 <div style="display: flex; flex-direction: column">
@@ -144,13 +145,20 @@ class Component extends DCLogic {
       this.setState({ addNo: '', addAmt: '', sel: no, msg: (had ? 'Card already existed, added ' : 'Card added with ') + $(c) + '.', msgOk: true, tick: s.tick + 1 });
     };
     return {
+      canDel: !!sel && sel.bal === 0, delLabel: s.delAsk === (sel && sel.no) ? 'Tap Again to Remove This Card for Good' : 'Remove This Card',
+      delCard: () => {
+        if (!sel || sel.bal !== 0) return;
+        if (s.delAsk !== sel.no) { this.setState({ delAsk: sel.no }); return; }
+        const A = BD.gc.all(); delete A[sel.no]; BD.set('giftcards', A);
+        this.setState({ sel: null, delAsk: '', selMsg: '', msg: 'Card ' + sel.no + ' removed. You can add it again as a new card.', msgOk: true, tick: s.tick + 1 });
+      },
       liability: $(BD.gc.liability()), activeCount: String(all.filter((c) => c.bal > 0).length), totalCount: String(all.length),
       addNo: s.addNo, addAmt: s.addAmt, onAddNo: (e) => this.setState({ addNo: String(e.target.value), msg: '' }), onAddAmt: (e) => this.setState({ addAmt: String(e.target.value), msg: '' }),
       onAddKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); addCard(); } }, addCard,
       hasMsg: !!s.msg, msg: s.msg, msgColor: s.msgOk ? '#1F7A3F' : '#B3261E',
       q: s.q, onQ: (e) => this.setState({ q: String(e.target.value) }), onlyBal: s.onlyBal, toggleBal: () => this.setState({ onlyBal: !s.onlyBal }),
       countText: list.length + (list.length === 1 ? ' card' : ' cards'),
-      rows: list.slice(0, 200).map((c) => ({ no: c.no, bal: $(c.bal), pick: () => this.setState({ sel: c.no, selMsg: '', adjAmt: '', adjNote: '' }),
+      rows: list.slice(0, 200).map((c) => ({ no: c.no, bal: $(c.bal), pick: () => this.setState({ sel: c.no, delAsk: '', selMsg: '', adjAmt: '', adjNote: '' }),
         style: 'display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; border: 0; border-top: 1px solid #EFE7D6; text-align: left; background: ' + (sel && sel.no === c.no ? '#FFF0D6' : '#FFFFFF') + '; color: ' + (c.bal > 0 ? '#1D1B16' : '#8A8472') }) ),
       none: list.length === 0, noSel: !sel, hasSel: !!sel,
       d: sel ? { no: sel.no, bal: $(sel.bal) } : { no: '', bal: '' },
