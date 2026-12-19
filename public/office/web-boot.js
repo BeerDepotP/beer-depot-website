@@ -197,7 +197,10 @@
     sb.style.cssText = 'position:fixed;left:10px;bottom:56px;z-index:99999;font:700 12px Inter,system-ui,sans-serif;padding:6px 10px;border-radius:99px;border:1px solid #CFC7B4;background:#fff;color:#1D1B16;cursor:pointer';
     for (var si = 1; si <= 9; si++) { var op = document.createElement('option'); op.value = String(si); op.textContent = 'Store ' + si; if (String(si) === store) op.selected = true; sb.appendChild(op); }
     sb.onchange = function () { try { localStorage.setItem('bdo-store', sb.value); } catch (e) { /* none */ } location.reload(); };
-    document.body.appendChild(sb);
+    /* hidden until a second store exists: open the Back Office once with ?stores=on to turn the switch on */
+    try { if (/[?&]stores=on/.test(location.search)) localStorage.setItem('bdo-multi', '1'); if (/[?&]stores=off/.test(location.search) && store === '1') localStorage.removeItem('bdo-multi'); } catch (e) { /* none */ }
+    var multi = store !== '1'; try { multi = multi || localStorage.getItem('bdo-multi') === '1'; } catch (e) { /* none */ }
+    if (multi) document.body.appendChild(sb);
     if (store !== '1') { var bar = document.createElement('div'); bar.className = 'noprint'; bar.textContent = 'STORE ' + store; bar.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#F26B1D;color:#fff;font:800 12px Inter,system-ui,sans-serif;padding:3px 16px;border-radius:0 0 10px 10px;letter-spacing:.08em'; document.body.appendChild(bar); }
     var m = document.createElement('button'); m.id = 'bdo-menu'; m.className = 'noprint'; m.textContent = '\u2630  Menu'; document.body.appendChild(m);
     var navEl = function () { return document.querySelector('nav[aria-label="Back office"]'); };
