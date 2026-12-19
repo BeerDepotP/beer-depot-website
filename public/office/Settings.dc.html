@@ -145,6 +145,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <button onClick="{{ bkRun }}" style="min-height: 52px; padding: 0 18px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #1F7A3F; color: #FFFFFF">Back up now</button>
 <button onClick="{{ bkChoose }}" style="min-height: 52px; padding: 0 18px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #8A5A14; color: #FFFFFF">Choose second folder</button>
 <sc-if value="{{ bkHasExtra }}" hint-placeholder-val="{{ false }}"><button onClick="{{ bkClear }}" style="min-height: 52px; padding: 0 14px; font-size: 14px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF; color: #1D1B16">Stop using second folder</button></sc-if>
+<sc-if value="{{ bkHasExtra }}" hint-placeholder-val="{{ false }}"><button onClick="{{ bkWeb }}" style="min-height: 52px; padding: 0 18px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #1F4E8A; color: #FFFFFF">Save website copy now</button></sc-if>
 <button onClick="{{ bkOpen }}" style="min-height: 52px; padding: 0 14px; font-size: 14px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF; color: #1D1B16">Show backups</button>
 </div>
 <div style="font-size: 15px; font-weight: 700">{{ bkMsg }}</div>
@@ -298,6 +299,7 @@ class Component extends DCLogic {
       bkChoose: () => window.BDBackup.choose().then((i) => this.setState({ bk: i, bkMsg: i.extraDir ? 'Second folder set. A backup was saved there.' : '' })),
       bkKeepOpts: [[1, '1 day'], [3, '3 days'], [7, '7 days'], [30, '30 days']].map((o) => ({ label: o[1], go: () => window.BDBackup.keep(o[0]).then((i) => this.setState({ bk: i, bkMsg: 'Keeping the last ' + o[1] + ' of backups. Older ones were removed.' })), style: 'min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; border-radius: 10px; border: ' + ((s.bk ? s.bk.keep : 7) === o[0] ? '2px solid #2A2118' : '1px solid #DED8C8') + '; background: ' + ((s.bk ? s.bk.keep : 7) === o[0] ? '#EFE7D6' : '#FFFFFF') + '; color: #1D1B16' })),
       bkClear: () => window.BDBackup.clear().then((i) => this.setState({ bk: i, bkMsg: 'Second folder removed.' })),
+      bkWeb: () => { this.setState({ bkMsg: 'Saving a copy of the website data...' }); window.BDBackup.web().then((i) => this.setState({ bk: i, bkMsg: i.web && i.web.ok ? 'Website copy saved (' + i.web.keys + ' items). It also saves by itself every night.' : 'Website copy failed: ' + ((i.web && i.web.error) || 'unknown') })); },
       bkOpen: () => window.BDBackup.open(),
       bkFiles: (s.bk ? s.bk.files : []).slice(0, 12).map((f) => ({ name: f.name, info: Math.round(f.size / 1024) + ' KB', restore: () => window.BDBackup.restore(f.name).then((r) => { if (!r.ok && r.error !== 'Cancelled.') this.setState({ bkMsg: r.error }); }) })),
       updShow: typeof window !== 'undefined' && !!window.BDUpdate, updHasToken: !!(s.updInfo && s.updInfo.hasToken), updNeedToken: !(s.updInfo && s.updInfo.hasToken),
