@@ -38,7 +38,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 .rcvrow > div:nth-child(n+11) input{width:100% !important;flex:1 1 100%}
 }
 @media print{.noprint{display:none !important} body{background:#fff} main{padding:0 !important}}
-.pgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.6fr);gap:14px;align-items:start}.pg-mid{display:flex;flex-direction:column;gap:14px;grid-column:2;grid-row:1}.pg-prod{grid-column:1;grid-row:1 / span 2}.pg-full{grid-column:1 / -1}.pg-stock{grid-column:3;grid-row:1}.pg-wide{grid-column:2 / 4}@media (max-width:1100px){.pgrid{grid-template-columns:minmax(0,1fr)}.pg-prod,.pg-mid,.pg-stock,.pg-wide,.pg-full{grid-column:1;grid-row:auto}}
+.pgrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.6fr);gap:14px;align-items:start}.pg-mid{display:flex;flex-direction:column;gap:14px;grid-column:2;grid-row:1}.pg-prod{grid-column:1;grid-row:1 / span 2;align-self:stretch}.pg-full{grid-column:1 / -1}.pg-stock{grid-column:3;grid-row:1}.pg-wide{grid-column:2 / 4}@media (max-width:1100px){.pgrid{grid-template-columns:minmax(0,1fr)}.pg-prod,.pg-mid,.pg-stock,.pg-wide,.pg-full{grid-column:1;grid-row:auto}}
 </style>
 </helmet>
 <div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #F5F3EE; font-family: Inter, system-ui, sans-serif; color: #1D1B16">
