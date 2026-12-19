@@ -17,6 +17,18 @@
     del: function (k) { if (DISK) DISK.del(k); else LS.removeItem('bd:' + k); }
   };
   var BD = window.BD = {
+    sideLayout: function () {
+      // The buttons in the right-hand panel of the register (2 columns). fn names are handled by Main.dc.html.
+      var n = 0, T = function (name, k, c, r, w, fn) { return { id: 'sd' + (++n), name: name, k: k, c: c, r: r, h: 1, w: w, fn: fn }; };
+      return { title: 'Right Side Buttons', side: true, cols: 2, tiles: [
+        T('REMOVE ITEM', 'red', 1, 1, 2, 'remove'),
+        T('Cash In / Out', 'teal', 1, 2, 1, 'cash'), T('End of Day', 'teal', 2, 2, 1, 'eod'),
+        T('Manager', 'purple', 1, 3, 2, 'manager'),
+        T('Archive Receipt', 'orange', 1, 4, 1, 'archive'), T('Archived Receipts', 'orange', 2, 4, 1, 'shelf'),
+        T('Park Receipt', 'orange', 1, 5, 1, 'park'), T('Previous Transactions', 'blue', 2, 5, 1, 'prev'),
+        T('Print Last Receipt', 'blue', 1, 6, 2, 'reprint'),
+        T('Open Cash Drawer', 'gray', 1, 7, 1, 'drawer'), T('Receipt Printing', 'gray', 2, 7, 1, 'printtoggle')] };
+    },
     koronaLayout: function () {
     // The register buttons exactly as they are in KORONA (read from KORONA 2026-12-19). kno = the KORONA product number, kn = the KORONA product name.
     const T = (n, k, c, r, h, o) => Object.assign({ id: 't' + (T.n = (T.n || 0) + 1), name: n, k, c, r, h, w: 1 }, o || {});
