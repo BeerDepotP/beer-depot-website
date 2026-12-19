@@ -223,15 +223,15 @@
 
   /* Left menu: everything one tap away, as icon tiles that fill the whole left side top to bottom. */
   (function () {
-    var BIG = { 'Ordering': 1, 'Receive stock': 1, 'Products': 1, 'Analytics': 1, 'Settings': 1 };
+    var BIG = { 'Ordering': 1, 'Receive stock': 1, 'Products': 1, 'Analytics': 1 };
     var NAMES = { 'Stock': 'Stock', 'Business': 'Business', 'Setup': 'Setup' };
     var IC = { 'Ordering': '\uD83D\uDCCB', 'Receive stock': '\uD83D\uDCE6', 'Products': '\uD83C\uDFF7\uFE0F', 'Analytics': '\uD83D\uDCCA', 'Invoices': '\uD83E\uDDFE', 'Warehouse': '\uD83C\uDFED', 'Stock adjustments': '\u00B1', 'Inventories': '\uD83D\uDCDD', 'Price tags': '\uD83C\uDFF7\uFE0F', 'Product lists': '\uD83D\uDCD1', 'Promotions': '\uD83C\uDF81', 'Import from KORONA': '\u2B07\uFE0F', 'Reports': '\uD83D\uDCC8', 'Tax report': '\uD83C\uDFDB\uFE0F', 'Receipts': '\uD83E\uDDFE', 'Transactions': '\uD83D\uDCB5', 'Customers': '\uD83D\uDC65', 'Gift cards': '\uD83C\uDF9F\uFE0F', 'Managers & price log': '\uD83D\uDD11', 'Cash drawer': '\uD83D\uDCB0', 'Settings': '\u2699\uFE0F', 'Card machine': '\uD83D\uDCB3', 'Receipt designer': '\uD83D\uDDA8\uFE0F', 'Button editor': '\uD83D\uDD18' };
     var css = '@media (min-width:821px){nav.bdnav2{flex:0 0 280px !important;width:280px !important;max-width:280px !important}}' +
       'nav.bdnav2{height:100vh !important;max-height:100vh !important;overflow-y:auto !important;box-sizing:border-box !important;padding:14px 12px !important;gap:8px !important}' +
       'nav.bdnav2 .bdbig{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:auto;gap:8px;flex:0 0 auto}' +
       'nav.bdnav2 .bdbig>a,nav.bdnav2 .bdbig>button{display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;line-height:1.15;padding:4px !important;aspect-ratio:1 / 1;border-radius:14px !important;border:2px solid rgba(242,107,29,.6) !important;font-size:13.5px !important;font-weight:800;cursor:pointer;min-width:0;box-sizing:border-box;background:rgba(242,107,29,.14)}' +
-      'nav.bdnav2 .bdbig>a[href="Settings.dc.html"]{grid-column:1 / span 2;aspect-ratio:auto !important;flex-direction:row !important;min-height:48px;gap:10px !important;font-size:15px !important}' +
-      'nav.bdnav2 .bdbig>a[href="Settings.dc.html"]::before{font-size:20px !important}' +
+      'nav.bdnav2>a.bdset{display:flex !important;align-items:center;justify-content:center;gap:10px;min-height:48px;border-radius:14px !important;border:2px solid rgba(242,107,29,.6) !important;background:rgba(242,107,29,.14);font-size:15px !important;font-weight:800;cursor:pointer;flex:0 0 auto}' +
+      'nav.bdnav2>a.bdset::before{content:attr(data-ic);font-size:20px}' +
       'nav.bdnav2 .bdbig>a:hover,nav.bdnav2 .bdbig>button:hover{border-color:#F26B1D !important}' +
       'nav.bdnav2 [data-ic]::before{content:attr(data-ic);font-size:26px;line-height:1}' +
       'nav.bdnav2 details.bdgrp{flex:0 0 auto;border:1px solid rgba(233,223,204,.22);border-radius:14px;background:rgba(255,255,255,.04);overflow:hidden}' +
@@ -249,14 +249,14 @@
       var kids = Array.prototype.slice.call(nav.children), heads = kids.filter(function (k) { return k.tagName === 'DIV' && NAMES[(k.textContent || '').trim()]; });
       if (!heads.length) return;
       nav.classList.add('bdnav2');
-      var big = [], secs = [];
+      var big = [], secs = [], settingsEl = null;
       heads.forEach(function (h, i) {
         var items = [], x = h.nextElementSibling, end = heads[i + 1] || null;
         while (x && x !== end) { items.push(x); x = x.nextElementSibling; }
-        var rest = []; items.forEach(function (it) { if (BIG[(it.textContent || '').trim()]) big.push(it); else rest.push(it); });
+        var rest = []; items.forEach(function (it) { var tx = (it.textContent || '').trim(); if (BIG[tx]) big.push(it); else if (tx === 'Settings') settingsEl = it; else rest.push(it); });
         secs.push({ h: h, name: (h.textContent || '').trim(), rest: rest });
       });
-      var order = ['Ordering', 'Receive stock', 'Products', 'Analytics', 'Settings']; big.sort(function (a, b) { return order.indexOf((a.textContent || '').trim()) - order.indexOf((b.textContent || '').trim()); });
+      var order = ['Analytics', 'Products', 'Ordering', 'Receive stock']; big.sort(function (a, b) { return order.indexOf((a.textContent || '').trim()) - order.indexOf((b.textContent || '').trim()); });
       var bg = document.createElement('div'); bg.className = 'bdbig';
       big.forEach(function (it) { it.setAttribute('data-ic', IC[(it.textContent || '').trim()] || '\u25AA'); bg.appendChild(it); });
       var file = String(location.pathname || '').split('/').pop().toLowerCase(), first = heads[0], groups = [];
@@ -269,9 +269,12 @@
         groups.push(d); nav.removeChild(sc.h);
       });
       nav.appendChild(bg); groups.forEach(function (g) { nav.appendChild(g); });
+      if (settingsEl) { settingsEl.setAttribute('data-ic', IC['Settings']); settingsEl.className = 'bdset'; nav.appendChild(settingsEl); }
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(build, 50); }); else setTimeout(build, 50);
     setInterval(build, 400);
+    /* Rebuild at once (before the screen paints) whenever a screen redraw puts the old menu back: no flicker while typing. */
+    try { new MutationObserver(function () { build(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) { /* older browser: the timer still works */ }
   })();
 
   BD.gc = {
