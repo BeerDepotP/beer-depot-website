@@ -94,8 +94,8 @@
       });
     }).then(function () { looking = false; }, function () { looking = false; });
   }
-  setInterval(look, 6000); document.addEventListener('visibilitychange', function () { if (!document.hidden) look(); });
-  function queue(k) { pending[k] = true; clearTimeout(timer); timer = setTimeout(flush, 700); }
+  setInterval(look, 3000); document.addEventListener('visibilitychange', function () { if (!document.hidden) look(); });
+  function queue(k) { pending[k] = true; clearTimeout(timer); timer = setTimeout(flush, 400); }
   window.addEventListener('beforeunload', function (e) { if (Object.keys(pending).length || busy) { e.preventDefault(); e.returnValue = 'Your last change is still being saved.'; } });
 
   // A fresh web copy starts LIVE and EMPTY (no sample products); the first Sync now fills it from KORONA.
