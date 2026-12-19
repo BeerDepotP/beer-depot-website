@@ -5,11 +5,12 @@
 // POST /api/staff { pin, action:"update", id, name?, tabs?, on?, username?, newPassword? }   (old newPin still accepted for people who only have a PIN)
 // Roles: Manager = the manager switch (every tab, can send receipts and stock changes to KORONA); Staff = only the ticked tabs, and the Back Office is view-only.
 // A new password or turning the person off signs them out everywhere (their saved sign-ins stop working).
+// scPin = the person's own Stock Check PIN (6-12 numbers; opens only Stock Check). add: scPin optional; update: scPin "" removes it.
 // POST /api/staff { pin, action:"remove", id }
 // POST /api/staff { pin, action:"whoami" }   (anyone signed in)             -> { owner, name, tabs }
 import { getStore } from "@netlify/blobs";
 import { randomBytes } from "node:crypto";
-import { checkPin, pinUser, setStockPin, hashPin, hashPw, okUsername, cleanUsername, json, AREAS, needsCode, CODE_MSG } from "../lib/pin.mjs";
+import { checkPin, pinUser, hashPin, hashPw, okUsername, cleanUsername, json, AREAS, needsCode, CODE_MSG } from "../lib/pin.mjs";
 
 const one = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const okColor = c => /^#[0-9A-Fa-f]{6}$/.test(String(c || ""));
@@ -33,18 +34,15 @@ export default async (req) => {
   if (needsCode(await pinUser(store, b.pin))) return json({ error: CODE_MSG }, 403);   // managing logins needs the phone code (Back Office only)
   const d = (await store.get("staff", { type: "json" })) || { members: [] };
   const tabs = t => [...new Set((Array.isArray(t) ? t : []).filter(x => AREAS.includes(x) && x !== "schedule"))];
-  const pinTaken = (p, exceptId) => p === process.env.FOOD_PIN || d.members.some(m => m.id !== exceptId && hashPin(p, m.salt) === m.hash);
+  const pinTaken = (p, exceptId) => p === process.env.FOOD_PIN || d.members.some(m => m.id !== exceptId && ((m.hash && hashPin(p, m.salt) === m.hash) || (m.scHash && hashPin(p, m.scSalt) === m.scHash)));
 
-  if (b.action === "stockPinGet") { const sp = await store.get("stock-pin", { type: "json" }); return json({ ok: true, pin: sp && sp.pin ? sp.pin : "" }); }
-  if (b.action === "stockPinSet") {
-    const np = String(b.newPin || "");
-    if (np && !okPin(np)) return json({ error: "The PIN is 6 to 12 numbers." }, 400);
-    if (np && pinTaken(np, "")) return json({ error: "That PIN is already used. Pick another." }, 400);
-    await setStockPin(store, np); return json({ ok: true, pin: np });
-  }
   if (b.action === "update" && b.newPin) {
     if (!okPin(b.newPin)) return json({ error: "PINs are 6 to 12 numbers." }, 400);
     if (pinTaken(String(b.newPin), b.id)) return json({ error: "That PIN is already used. Pick another." }, 400);
+  }
+  if ((b.action === "add" || b.action === "update") && b.scPin) {
+    if (!okPin(b.scPin)) return json({ error: "The Stock Check PIN is 6 to 12 numbers." }, 400);
+    if (pinTaken(String(b.scPin), b.id)) return json({ error: "That PIN is already used. Pick another." }, 400);
   }
   const acct = (await store.get("owner-account", { type: "json" })) || {};
   const nameTaken = (u, exceptId) => (acct.username === u) || d.members.some(m => m.id !== exceptId && m.username === u);
@@ -72,7 +70,7 @@ export default async (req) => {
     if (!name) return json({ error: "Type the person's name." }, 400);
     if (d.members.length >= 30) return json({ error: "That's the limit of staff PINs." }, 400);
     const pwSalt = randomBytes(16).toString("hex");
-    d.members.push({ id: randomBytes(6).toString("hex"), name, username: cleanUsername(b.username), pwSalt, pwHash: hashPw(String(b.password), pwSalt), pwAt: Date.now(), tabs: tabs(b.tabs), on: true, ...(b.manager === true ? { manager: true } : {}), added: new Date().toISOString(), ...(okColor(b.color) ? { color: String(b.color) } : {}) });
+    d.members.push({ id: randomBytes(6).toString("hex"), name, username: cleanUsername(b.username), pwSalt, pwHash: hashPw(String(b.password), pwSalt), pwAt: Date.now(), tabs: tabs(b.tabs), on: true, ...(b.scPin ? (() => { const scSalt = randomBytes(8).toString("hex"); return { scSalt, scHash: hashPin(String(b.scPin), scSalt), scPin: String(b.scPin) }; })() : {}), ...(b.manager === true ? { manager: true } : {}), added: new Date().toISOString(), ...(okColor(b.color) ? { color: String(b.color) } : {}) });
   } else if (b.action === "update") {
     const m = d.members.find(x => x.id === b.id);
     if (!m) return json({ error: "Not found." }, 404);
@@ -83,13 +81,14 @@ export default async (req) => {
     if (b.color !== undefined) { if (okColor(b.color)) m.color = String(b.color); else if (!b.color) delete m.color; }
     if (b.username !== undefined) m.username = cleanUsername(b.username);
     if (b.newPassword !== undefined) { m.pwSalt = randomBytes(16).toString("hex"); m.pwHash = hashPw(String(b.newPassword), m.pwSalt); m.pwAt = Date.now(); delete m.pin; delete m.hash; delete m.salt; }
+    if (b.scPin !== undefined) { if (b.scPin) { m.scSalt = randomBytes(8).toString("hex"); m.scHash = hashPin(String(b.scPin), m.scSalt); m.scPin = String(b.scPin); } else { delete m.scSalt; delete m.scHash; delete m.scPin; } }
     if (b.newPin) { m.salt = randomBytes(8).toString("hex"); m.hash = hashPin(String(b.newPin), m.salt); m.pin = String(b.newPin); }
   } else if (b.action === "remove") {
     d.members = d.members.filter(x => x.id !== b.id);
   }
   if (b.action !== "list") await store.setJSON("staff", d);
   const activity = ((await store.get("activity", { type: "json" })) || []).slice(0, 300);
-  return json({ ok: true, areas: AREAS, members: d.members.map(({ salt, hash, pwSalt, pwHash, ...m }) => ({ ...m, hasPassword: !!pwHash })), activity });
+  return json({ ok: true, areas: AREAS, members: d.members.map(({ salt, hash, pwSalt, pwHash, scSalt, scHash, ...m }) => ({ ...m, hasPassword: !!pwHash })), activity });
 };
 
 export const config = { path: "/api/staff" };

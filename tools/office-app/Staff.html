@@ -371,17 +371,12 @@
       <button class="btn" type="button" id="me-save">Save My Sign-In</button>
       <div id="me-totp" style="margin-top:10px"></div>
     </div>
-    <div class="card sp-card bt-card" id="sp-card">
-      <h3 class="grp" style="margin:0">Stock Check PIN</h3>
-      <p class="help" style="margin:0">One PIN for everyone who uses the Stock Check phone page. It opens only Stock Check, nothing else. Change it any time.</p>
-      <label class="help" for="sp-pin">PIN (6 to 12 Numbers)</label><input id="sp-pin" type="text" inputmode="numeric" maxlength="12" autocomplete="off">
-      <button class="btn" type="button" id="sp-save">Save Stock Check PIN</button>
-    </div>
     <div class="card sp-card bt-card">
       <h3 class="grp" style="margin:0">Add a Staff Member</h3>
       <label class="help" for="stf-name">Name</label><input id="stf-name" maxlength="40" autocomplete="off" placeholder="Example: Jake">
       <label class="help" for="stf-user">Their Username</label><input id="stf-user" maxlength="30" autocomplete="off" autocapitalize="none" placeholder="Example: jake">
       <label class="help" for="stf-pin">Their Starting Password (At Least 8 Characters)</label><input id="stf-pin" type="text" maxlength="100" autocomplete="off">
+      <label class="help" for="stf-scpin">Their Stock Check PIN (6 to 12 Numbers, Opens Only the Stock Check Page)</label><input id="stf-scpin" type="text" inputmode="numeric" maxlength="12" autocomplete="off">
       <span class="help" style="margin:0">Their Color on the Schedule</span><div class="sch-cols" id="stf-cols"></div>
       <ul class="sw-list"><li><span><span class="nm">Manager</span><span class="st" id="stf-mgr-st">Off: only the tabs ticked below</span></span><button class="sw" id="stf-mgr" role="switch" aria-checked="false" aria-label="Manager"></button></li></ul>
       <span class="help" style="margin:0">Tabs They Can Use</span><div class="stf-tabs" id="stf-tabs"></div>
@@ -435,13 +430,13 @@ $("#stf-mgr").addEventListener("click", () => { const on = $("#stf-mgr").getAttr
 $("#stf-cols").addEventListener("click", e => { const b = e.target.closest("[data-stfnew]"); if(b){ stfNewCol = b.dataset.stfnew; stfPaintNew(); } });
 function renderStaff(){ if(!stfNewCol) stfNewCol = stfFreeCol(); stfPaintNew();
   $("#stf-list").innerHTML = staff.members.length ? staff.members.map(m=>`<div class="card stf-card" data-id="${esc(m.id)}">
-    <div class="stf-head"><span><b>${esc(m.name)}</b><br><span class="help" style="margin:0">${m.on?"Sign-in works":"Sign-in turned off"} · ${m.hasPassword ? "Username: <b>" + esc(m.username || "") + "</b>" : "Only has a PIN: tap Set Password" }</span></span>
+    <div class="stf-head"><span><b>${esc(m.name)}</b><br><span class="help" style="margin:0">${m.on?"Sign-in works":"Sign-in turned off"} · ${m.hasPassword ? "Username: <b>" + esc(m.username || "") + "</b>" : "Only has a PIN: tap Set Password" }<br>${m.scPin ? "Stock Check PIN: <b>" + esc(m.scPin) + "</b>" : "No Stock Check PIN yet"}</span></span>
       <button class="sw stf-sw" role="switch" aria-checked="${m.on}" aria-label="${esc(m.name)}'s sign-in on" data-stfon="${esc(m.id)}"></button></div>
     <ul class="sw-list"><li><span><span class="nm">Manager</span><span class="st${m.manager ? " on" : ""}">${m.manager ? "On: can edit the schedule, use every tab, change presets and OK schedule requests (not this Staff tab)" : "Off: only the tabs ticked below"}</span></span><button class="sw" role="switch" aria-checked="${!!m.manager}" aria-label="${esc(m.name)} is a manager" data-stfmgr></button></li></ul>
     <span class="help" style="margin:0">Color on the Schedule</span><div class="sch-cols">${stfCols(m.color || "", 'data-stfcol', m.id)}</div>
     <div class="stf-tabs">${tabBoxes(m.tabs, 'data-stftab')}</div>
     ${stfChanges(m)}
-    <div class="stf-btns"><button class="btn" type="button" data-stfsave>Save Tabs</button><button class="btn ghost" type="button" data-stfact>See Their Changes</button><button class="btn ghost" type="button" data-stfpin>${m.hasPassword ? "Reset Password" : "Set Password"}</button><button class="btn ghost rm-site" type="button" data-stfrm>Remove</button></div></div>`).join("")
+    <div class="stf-btns"><button class="btn" type="button" data-stfsave>Save Tabs</button><button class="btn ghost" type="button" data-stfact>See Their Changes</button><button class="btn ghost" type="button" data-stfpin>${m.hasPassword ? "Reset Password" : "Set Password"}</button><button class="btn ghost" type="button" data-stfsc>${m.scPin ? "Change Stock Check PIN" : "Set Stock Check PIN"}</button><button class="btn ghost rm-site" type="button" data-stfrm>Remove</button></div></div>`).join("")
     : '<p class="help">No staff PINs yet.</p>';
   const cur = $("#act-who").value || "";
   $("#act-who").innerHTML = `<option value="">Everyone</option><option value="owner">Owner (You)</option>` + staff.members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
@@ -462,7 +457,7 @@ function renderActivity(){
 $("#act-who").onchange = () => { actShown = 5; renderActivity(); };
 $("#act-list").addEventListener("click", e => { if(e.target.closest("#act-more")){ actShown += 10; renderActivity(); } });
 async function staffCall(body, msg){ try{ staff = await api("/api/staff", body); renderStaff(); if(msg) toast(msg); }catch(err){ toast(err.message,true); } }
-const loadStaff = () => { $("#stf-tabs").innerHTML = tabBoxes(["food"], 'data-newtab'); staffCall({action:"list"}); meLoad(); spLoad(); };
+const loadStaff = () => { $("#stf-tabs").innerHTML = tabBoxes(["food"], 'data-newtab'); staffCall({action:"list"}); meLoad(); };
 /* ---- the owner's own username, password and phone code ---- */
 async function meLoad(){
   if(!me || !me.owner){ return; }
@@ -477,12 +472,6 @@ async function meLoad(){
   }catch(err){ $("#me-st").textContent = err.message; }
 }
 
-async function spLoad(){ try{ const r = await api("/api/staff",{action:"stockPinGet"}); $("#sp-pin").value = r.pin || ""; }catch(err){} }
-$("#sp-save").onclick = async ()=>{
-  const v = $("#sp-pin").value.trim();
-  if(!/^\d{6,12}$/.test(v)){ toast("The PIN is 6 to 12 numbers.",true); return; }
-  try{ await api("/api/staff",{action:"stockPinSet", newPin:v}); toast("Stock Check PIN Saved"); }catch(err){ toast(err.message,true); }
-};
 $("#me-save").onclick = async ()=>{
   const u = $("#me-user").value.trim(), pw = $("#me-pw").value;
   if(!/^[a-zA-Z0-9._-]{3,30}$/.test(u)){ toast("Username: 3 to 30 letters or numbers, no spaces.",true); return; }
@@ -508,10 +497,12 @@ $("#stf-add").onclick = async ()=>{
   if(!name){ toast("Type the person's name.",true); return; }
   if(!/^[a-zA-Z0-9._-]{3,30}$/.test(un)){ toast("Username: 3 to 30 letters or numbers, no spaces.",true); return; }
   if(np.length < 8){ toast("The starting password needs at least 8 characters.",true); return; }
-  if(!tabs.length){ toast("Pick at least one tab.",true); return; }
-  await staffCall({action:"add", name, username:un, password:np, tabs, color: stfNewCol, manager: $("#stf-mgr").getAttribute("aria-checked") === "true"}, name + ": Added");
+  const sc = $("#stf-scpin").value.trim();
+  if(sc && !/^\d{6,12}$/.test(sc)){ toast("The Stock Check PIN is 6 to 12 numbers.",true); return; }
+  if(!tabs.length && !sc){ toast("Pick at least one tab or give a Stock Check PIN.",true); return; }
+  await staffCall({action:"add", name, username:un, password:np, scPin:sc, tabs, color: stfNewCol, manager: $("#stf-mgr").getAttribute("aria-checked") === "true"}, name + ": Added");
   $("#stf-mgr").setAttribute("aria-checked","false"); $("#stf-mgr-st").textContent = "Off: only the tabs ticked below"; $("#stf-mgr-st").classList.remove("on");
-  stfNewCol = ""; stfPaintNew(); $("#stf-name").value = ""; $("#stf-pin").value = ""; $("#stf-user").value = ""; $("#stf-tabs").innerHTML = tabBoxes(["food"], "data-newtab");
+  stfNewCol = ""; stfPaintNew(); $("#stf-name").value = ""; $("#stf-scpin").value = ""; $("#stf-pin").value = ""; $("#stf-user").value = ""; $("#stf-tabs").innerHTML = tabBoxes(["food"], "data-newtab");
 };
 $("#stf-list").addEventListener("click", async e=>{
   const card = e.target.closest(".stf-card"); if(!card) return; const id = card.dataset.id, m = staff.members.find(x=>x.id===id);
@@ -522,6 +513,11 @@ $("#stf-list").addEventListener("click", async e=>{
   if(e.target.closest("[data-stfon]")){ staffCall({action:"update", id, on: !m.on}, m.name + (m.on ? ": Sign-In Turned Off" : ": Sign-In Turned On")); return; }
   if(e.target.closest("[data-stfsave]")){ staffCall({action:"update", id, tabs: [...card.querySelectorAll("[data-stftab]:checked")].map(i=>i.value)}, m.name + ": Saved"); return; }
   if(e.target.closest("[data-stfrm]")){ if(await askYes("Remove " + m.name + "? Their sign-in stops working right away.", "Remove", true)) staffCall({action:"remove", id}, m.name + ": Removed"); return; }
+  if(e.target.closest("[data-stfsc]")){
+    const v = await askText("Stock Check PIN for " + m.name + " (6 to 12 numbers). It opens only the Stock Check page.", "Save PIN", m.scPin || "", false);
+    if(v === null || v === undefined) return;
+    if(v && !/^\d{6,12}$/.test(v.trim())){ toast("The PIN is 6 to 12 numbers.",true); return; }
+    staffCall({action:"update", id, scPin: v.trim()}, m.name + ": Stock Check PIN Saved"); return; }
   if(e.target.closest("[data-stfpin]")){
     let un = m.username || "";
     if(!un){ un = await askText("Username for " + m.name + " (letters and numbers, no spaces)", "Next", "", false); if(!un) return; if(!/^[a-zA-Z0-9._-]{3,30}$/.test(un)){ toast("Username: 3 to 30 letters or numbers.",true); return; } }

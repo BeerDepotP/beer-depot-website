@@ -131,22 +131,19 @@ export const json = (body, status = 200) =>
 export const needsCode = who => !!(who && who.owner && who.login && !who.full);
 export const CODE_MSG = "Sign in again on the Back Office with your phone code.";
 
-// STOCK CHECK PIN (2026-12-19): one shared PIN (6-12 numbers, saved scrambled in "stock-pin") that opens ONLY Stock Check and To Stock.
-// It is never accepted anywhere else. Anything that is not this PIN goes through the normal checkPin (so wrong guesses still count toward the lockout).
+// STOCK CHECK PIN (2026-12-19): every staff member can have their OWN Stock Check PIN (6-12 numbers, scSalt/scHash/scPin on the staff record).
+// It opens ONLY Stock Check and To Stock; it is never accepted anywhere else. Anything that is not a Stock Check PIN goes through the normal
+// checkPin, so wrong guesses still count toward the lockout. A person who is turned off or removed loses it at once.
 export async function checkStockPin(store, pin) {
   pin = String(pin || "");
   if (pin && !isToken(pin)) {
-    let sp = null; try { sp = await store.get("stock-pin", { type: "json" }); } catch {}
-    if (sp && sp.hash && sp.salt) {
+    const list = ((await store.get("staff", { type: "json" })) || { members: [] }).members || [];
+    const mem = list.filter(x => x.on !== false && x.scHash && x.scSalt);
+    if (mem.length) {
       const g = await guardIp(store);
       if (g.blocked) return g.blocked;
-      if (samePin(hashPin(pin, sp.salt), sp.hash)) { await g.clear(); return null; }
+      if (mem.some(x => samePin(hashPin(pin, x.scSalt), x.scHash))) { await g.clear(); return null; }
     }
   }
   return await checkPin(store, pin);
-}
-export async function setStockPin(store, pin) {
-  if (!pin) { await store.delete("stock-pin"); return; }
-  const salt = randomBytes(8).toString("hex");
-  await store.setJSON("stock-pin", { salt, hash: hashPin(pin, salt), pin: String(pin), at: Date.now() });
 }
