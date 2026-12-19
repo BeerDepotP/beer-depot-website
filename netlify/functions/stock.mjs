@@ -70,6 +70,7 @@ const SECTION_BY_PRODUCT = [
 // On the very first run every product that already has stock history is recorded
 // as "old", so only products that arrive after launch count as new.
 import { getStore } from "@netlify/blobs";
+import { officeStore, readIdx, getChunk } from "../lib/office-store.mjs";
 const NEW_DAYS = 14;     // default; Store Tools → Banners & Text → Settings can change it (Blob "site".settings.newDays)
 
 async function markNewArrivals(items) {
@@ -172,13 +173,27 @@ function sectionFor(groupId, groups, links = {}) {
 
 export async function buildStock() {
   const links = await groupLinks();
-  let sodaAlwaysIn = true;   // Store Tools → Banners & Text → Settings can turn this off
-  try { const st = (((await getStore({ name: "beer-depot", consistency: "strong" }).get("site", { type: "json" })) || {}).settings || {}); if (st.sodaAlwaysIn === false) sodaAlwaysIn = false; } catch {}
+  let sodaAlwaysIn = true, fromPos = false;   // Store Tools → Banners & Text → Settings can turn this off
+  try { const st = (((await getStore({ name: "beer-depot", consistency: "strong" }).get("site", { type: "json" })) || {}).settings || {}); if (st.sodaAlwaysIn === false) sodaAlwaysIn = false; if (st.stockFrom === "pos") fromPos = true; } catch {}
   let rules = { hide: {}, move: {} };     // Store Tools → Drinks: hide a product or move it to another section
   try { rules = { hide: {}, move: {}, ...((await getStore({ name: "beer-depot", consistency: "strong" }).get("product-rules", { type: "json" })) || {}) }; } catch {}
+  let groups = {}, stockByProduct = new Map(), tagNames = {}, products = [];
+  if (fromPos) {
+    // Own POS copy (the shared "products" key): same shape as KORONA's lists, so everything below works unchanged
+    const st = officeStore(), e = (await readIdx(st)).products;
+    if (!e) throw new Error("The POS product list is not on the website yet.");
+    let text = ""; for (let i = 0; i < e.n; i++) text += await getChunk(st, "products", i);
+    const P = JSON.parse(text) || {};
+    for (const id of Object.keys(P)) {
+      const q = P[id]; if (!q || typeof q !== "object" || !q.name) continue;
+      const g = String(q.group || "").trim();
+      if (g && !groups[g]) groups[g] = { name: g };
+      stockByProduct.set(id, Number(q.stock) || 0);
+      products.push({ id, name: q.name, active: q.active !== false, commodityGroup: g ? { id: g } : undefined, tags: (Array.isArray(q.tags) ? q.tags : []).map(t => ({ name: String(t) })), lastPurchasePrice: Number(q.cost) || 0 });
+    }
+  } else {
   // 1. Commodity groups (for sections)
   const groupList = await getAll("/commodityGroups");
-  const groups = {};
   for (const g of groupList) groups[g.id] = { name: g.name, parent: g.parentCommodityGroup?.id };
 
   // 2. Stock levels from every location that has a warehouse (or just one, if set)
@@ -187,7 +202,6 @@ export async function buildStock() {
     const want = process.env.KORONA_ORG_UNIT.toLowerCase();
     units = units.filter(u => u.id === process.env.KORONA_ORG_UNIT || (u.name || "").toLowerCase() === want || String(u.number) === process.env.KORONA_ORG_UNIT);
   }
-  const stockByProduct = new Map(); // productId -> total on hand
   for (const u of units) {
     let rows;
     try { rows = await getAll(`/organizationalUnits/${u.id}/productStocks`); }
@@ -200,9 +214,9 @@ export async function buildStock() {
   }
 
   // 3. Tags (names), then products
-  let tagNames = {};
   try { for (const t of await getAll("/tags")) tagNames[t.id] = t.name; } catch (e) { console.error("tags", e.status || e); }
-  const products = await getAll("/products");
+  products = await getAll("/products");
+  }
   const items = [];
   const report = { products: products.length, withStockRecord: stockByProduct.size, shown: 0, skippedNeverStocked: 0, skippedNoSection: 0, unmatchedGroups: {}, sections: {}, groups: {} };
   const tally = (gname, section, key) => {
@@ -298,7 +312,8 @@ const headers = {
 
 export default async (req, context) => {
   const missing = ["KORONA_ACCOUNT_ID", "KORONA_USER", "KORONA_PASSWORD"].filter(k => !process.env[k]);
-  if (missing.length) {
+  let usePos = false; try { usePos = ((((await getStore({ name: "beer-depot", consistency: "strong" }).get("site", { type: "json" })) || {}).settings || {}).stockFrom === "pos"); } catch {}
+  if (missing.length && !usePos) {
     return Response.json({ error: "KORONA login is not set up yet.", missing }, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
   const url = new URL(req.url);
