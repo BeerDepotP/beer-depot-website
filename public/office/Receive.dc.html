@@ -53,6 +53,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <button onClick="{{ goProducts }}" style="{{ navProducts }}">Products</button>
 <button onClick="{{ goWarehouse }}" style="{{ navWarehouse }}">Warehouse</button>
 <button onClick="{{ goAdjust }}" style="{{ navAdjust }}">Stock adjustments</button>
+<button onClick="{{ goInv }}" style="{{ navInv }}">Inventories</button>
 <button onClick="{{ goTags }}" style="{{ navTags }}">Price tags</button>
 <button onClick="{{ goLists }}" style="{{ navLists }}">Product lists</button>
 <button onClick="{{ goPromotions }}" style="{{ navPromotions }}">Promotions</button>
@@ -86,6 +87,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <button role="tab" onClick="{{ goProducts }}" style="{{ tabProducts }}">Products</button>
 <button role="tab" onClick="{{ goWarehouse }}" style="{{ tabWarehouse }}">Warehouse</button>
 <button role="tab" onClick="{{ goAdjust }}" style="{{ tabAdjust }}">Stock adjustments</button>
+<button role="tab" onClick="{{ goInv }}" style="{{ tabInv }}">Inventories</button>
 <button role="tab" onClick="{{ goTags }}" style="{{ tabTags }}">Price tags</button>
 <button role="tab" onClick="{{ goLists }}" style="{{ tabLists }}">Product lists</button>
 <button role="tab" onClick="{{ goPromotions }}" style="{{ tabPromotions }}">Promotions</button>
@@ -466,22 +468,28 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 </div></div>
 </div>
 </sc-if>
-<sc-if value="{{ showAdjust }}" hint-placeholder-val="{{ false }}">
-<div style="background: #FFFFFF; border: 2px solid #8A5A14; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px"><div style="font-size: 18px; font-weight: 800">Sales to Send to KORONA</div><div style="font-size: 14px; color: #4A453A">{{ saSub }}</div><sc-for list="{{ saRows }}" as="r" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #EDE7D8; font-size: 15px"><div>{{ r.name }}</div><div style="font-weight: 800">{{ r.q }}</div></div></sc-for><div><button onClick="{{ onSaSend }}" style="{{ saBtn }}">Send to KORONA</button></div><div role="status" style="font-size: 14px; font-weight: 700; white-space: pre-wrap; color: #14572D">{{ kaMsg }}</div></div>
+<sc-if value="{{ showInv }}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-direction: column; gap: 14px">
 <div style="background: #FFFFFF; border: 3px solid #2A2118; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
-<div style="font-size: 17px; font-weight: 800">Scan to count</div>
-<div style="font-size: 14px; color: #4A453A">Scan a product as many times as you have of it, then just scan the next one. Every scan counts as 1. No buttons between products. Stock does not change until you Book the count.</div>
-<div style="display: flex; gap: 6px"><sc-for list="{{ sModes }}" as="d" hint-placeholder-count="2"><button onClick="{{ d.go }}" style="{{ d.style }}">{{ d.label }}</button></sc-for></div>
+<div style="font-size: 17px; font-weight: 800">Take an inventory</div>
+<div style="font-size: 14px; color: #4A453A">Scan a product as many times as you have of it, then just scan the next one. Every scan counts as 1, or fix the number with the buttons. Stock does not change until you Book the inventory. Anything in the area you chose that you did not scan is counted as zero.</div>
+<div style="display: flex; flex-direction: column; gap: 4px"><label for="invg" style="font-size: 13px; color: #6B6558">What are you counting?</label><select id="invg" value="{{ invGroup }}" onChange="{{ onInvGroup }}" style="font: inherit; font-size: 16px; min-height: 48px; padding: 0 10px; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF"><sc-for list="{{ invGroups }}" as="g" hint-placeholder-count="3"><option value="{{ g.v }}">{{ g.t }}</option></sc-for></select></div>
+<label style="display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600"><input type="checkbox" checked="{{ invZero }}" onChange="{{ onInvZero }}" style="width: 22px; height: 22px"> Count what I did not scan as zero</label>
 <label for="sscan" style="font-size: 13px; color: #6B6558">Click here, then scan</label>
 <input id="sscan" type="text" autocomplete="off" value="{{ sQ }}" onInput="{{ onSQ }}" onKeyDown="{{ onSKey }}" style="font: inherit; font-size: 22px; padding: 12px 14px; border: 3px solid #1F7A3F; border-radius: 10px; min-height: 60px; box-sizing: border-box; width: 100%">
 <sc-if value="{{ sHasLast }}" hint-placeholder-val="{{ false }}"><div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; background: #1D1B16; color: #FFFFFF; border-radius: 10px; padding: 8px 16px"><span style="font-size: 18px; font-weight: 800; overflow-wrap: anywhere">{{ sLastName }}</span><span style="font-size: 56px; font-weight: 900; line-height: 1; color: #F5C518">{{ sLastCount }}</span></div></sc-if>
 <div role="status" style="font-size: 14px; font-weight: 700; color: {{ sMsgColor }}">{{ sMsg }}</div>
 <sc-for list="{{ sRows }}" as="t" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: minmax(0, 1fr) 52px 70px 52px 44px; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px solid #EDE7D8"><div style="min-width: 0"><div style="font-size: 15px; font-weight: 700; overflow-wrap: anywhere">{{ t.name }}</div><div style="font-size: 12px; color: #6B6558">{{ t.sub }}</div></div><button onClick="{{ t.minus }}" aria-label="One fewer" style="min-height: 48px; font-size: 22px; font-weight: 800; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF">&minus;</button><div style="text-align: center; font-size: 26px; font-weight: 800">{{ t.n }}</div><button onClick="{{ t.plus }}" aria-label="One more" style="min-height: 48px; font-size: 22px; font-weight: 800; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF">+</button><button onClick="{{ t.remove }}" aria-label="Remove" style="min-height: 48px; font-size: 18px; font-weight: 700; border: 1px solid #B3261E; border-radius: 8px; background: #FFFFFF; color: #B3261E">&times;</button></div></sc-for>
 <sc-if value="{{ hasCounts }}" hint-placeholder-val="{{ false }}"><div style="font-size: 13px; font-weight: 700; color: #6B6558; padding-top: 4px">Saved and booked counts</div><sc-for list="{{ countRows }}" as="k" hint-placeholder-count="2"><div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid #EDE7D8"><div><div style="font-size: 14px; font-weight: 700">{{ k.name }}</div><div style="font-size: 12px; color: #6B6558">{{ k.sub }}</div></div><div style="display: flex; gap: 6px"><sc-if value="{{ k.draft }}" hint-placeholder-val="{{ false }}"><button onClick="{{ k.open }}" style="min-height: 44px; padding: 0 12px; font-size: 13px; font-weight: 700; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF">Open</button><button onClick="{{ k.remove }}" style="min-height: 44px; padding: 0 12px; font-size: 13px; font-weight: 700; border: 1px solid #B3261E; border-radius: 8px; background: #FFFFFF; color: #B3261E">Delete</button></sc-if></div></div></sc-for></sc-if>
+<sc-if value="{{ sHasRows }}" hint-placeholder-val="{{ false }}"><div style="background: #F6EBD2; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px"><div style="font-size: 15px; font-weight: 800">{{ invSummary }}</div><sc-for list="{{ invDiff }}" as="d" hint-placeholder-count="3"><div style="display: grid; grid-template-columns: minmax(0, 1fr) 60px 60px 80px; gap: 6px; font-size: 13px; padding: 3px 0; border-bottom: 1px solid #E5DCC0"><div style="overflow-wrap: anywhere; font-weight: 600">{{ d.name }}</div><div style="text-align: right">{{ d.was }}</div><div style="text-align: right; font-weight: 700">{{ d.now }}</div><div style="text-align: right; color: {{ d.color }}; font-weight: 700">{{ d.gap }}</div></div></sc-for><div style="font-size: 12px; color: #6B6558">Columns: system said, you counted, value of the difference at cost.</div></div></sc-if>
 <sc-if value="{{ sHasRows }}" hint-placeholder-val="{{ false }}"><div style="display: flex; gap: 8px"><button onClick="{{ sSave }}" style="flex: 1 1 0; min-height: 56px; font-size: 16px; font-weight: 700; border: 2px solid #1F7A3F; border-radius: 12px; background: #FFFFFF; color: #14572D">Save count (stock not changed)</button><button onClick="{{ sBook }}" style="flex: 1 1 0; min-height: 56px; font-size: 16px; font-weight: 800; border: 0; border-radius: 12px; background: #1F7A3F; color: #FFFFFF">{{ sBookText }}</button><button onClick="{{ sClear }}" style="min-height: 56px; padding: 0 16px; font-size: 15px; font-weight: 700; border: 1px solid #DED8C8; border-radius: 12px; background: #FFFFFF">Clear</button></div>
 <div style="{{ tpStyle }}">{{ tpText }}</div></sc-if>
 </div>
+</div>
+</sc-if>
+<sc-if value="{{ showAdjust }}" hint-placeholder-val="{{ false }}">
+<div style="background: #FFFFFF; border: 2px solid #8A5A14; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px"><div style="font-size: 18px; font-weight: 800">Sales to Send to KORONA</div><div style="font-size: 14px; color: #4A453A">{{ saSub }}</div><sc-for list="{{ saRows }}" as="r" hint-placeholder-count="3"><div style="display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #EDE7D8; font-size: 15px"><div>{{ r.name }}</div><div style="font-weight: 800">{{ r.q }}</div></div></sc-for><div><button onClick="{{ onSaSend }}" style="{{ saBtn }}">Send to KORONA</button></div><div role="status" style="font-size: 14px; font-weight: 700; white-space: pre-wrap; color: #14572D">{{ kaMsg }}</div></div>
+<div style="display: flex; flex-direction: column; gap: 14px">
 <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start">
 <div style="flex: 1 1 380px; max-width: 560px; display: flex; flex-direction: column; gap: 10px; background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px">
 <div style="font-size: 17px; font-weight: 800">Add or subtract stock</div>
@@ -773,7 +781,7 @@ class Component extends DCLogic {
       ],
       tQ: '', tcN: '', tcC: '', tcP: '', tcMsg: '', tQueue: [], savedTags: [], tSaveGroup: '', tStyle: 'PRICE', tCredit: false, tDist: true, tSize: 'STD', tSmW: '1.5', tSmH: '1.25', tBar: true,
       lists: [{ id: 'l1', name: 'Badger beer', pids: ['p1', 'p2', 'p3', 'p9'] }], lSel: 'l1', lScan: '', lMsg: '', lOk: true, lQ: '', lNew: '', lConfirm: false, checked: {}, bulkField: 'retail_pct', bulkVal: '',
-      wq: '', wgroup: 'All', wsort: 'value', sQ: '', sMode: 'add', sTally: [], sLast: null, sMsg: '', sOk: true, imText: '', imMode: 'both', imMap: {}, imMsg: '', pmName: '', pmTerms: '',
+      wq: '', wgroup: 'All', wsort: 'value', sQ: '', sMode: 'set', invGroup: '', invZero: true, invAsk: false, sTally: [], sLast: null, sMsg: '', sOk: true, imText: '', imMode: 'both', imMap: {}, imMsg: '', pmName: '', pmTerms: '',
       promotions: [
         { id: 'm1', name: 'Mix and match 4-packs', terms: '4 for $40', start: '2026-11-01', end: '2026-11-30', note: '' },
         { id: 'm2', name: 'Holiday case discount', terms: '10% off 2 or more cases', start: '2026-11-20', end: '2026-12-31', note: '' },
@@ -819,7 +827,7 @@ class Component extends DCLogic {
   }
   afterLoad() {
     try { const j = window.BD && window.BD.get('invJob', null), BDI = window.BDInvoice; if (j && j.id && BDI && BDI.job) { if (Date.now() - (j.at || 0) > 40 * 60000) window.BD.set('invJob', null); else { this.setState({ phBusy: true, phMsg: 'Still reading the invoice you added before you left this screen... if you added several photos, add the rest again after this one.', phLines: [] }); BDI.job(j.id).then((r) => { if (r && r.lost) { try { window.BD.set('invJob', null); } catch (e) { /* ignore */ } this.setState({ phBusy: false, phWarn: true, phMsg: r.error }); return; } return this.finishRead(r, j.tag, j.pid); }).catch((e) => this.setState({ phBusy: false, phMsg: 'Problem: ' + (e.message || e) })); } } } catch (e) { /* resuming is optional */ }
-    try { const hv = String((typeof location !== 'undefined' && location.hash) || '').replace('#', ''); if (['receive', 'invoices', 'products', 'warehouse', 'adjust', 'tags', 'lists'].indexOf(hv) >= 0 && this.state.view !== hv) this.setState({ view: hv, txt: {}, prodSel: null }); } catch (e) { /* ignore */ }
+    try { const hv = String((typeof location !== 'undefined' && location.hash) || '').replace('#', ''); if (['receive', 'invoices', 'products', 'warehouse', 'adjust', 'inv', 'tags', 'lists'].indexOf(hv) >= 0 && this.state.view !== hv) this.setState({ view: hv, txt: {}, prodSel: null }); } catch (e) { /* ignore */ }
     if (!this._tick) this._tick = setInterval(() => { if (!document.hidden) this.setState({ tick: Date.now() }); }, 30000);
     this.pinHead();
     if (!this._tps && typeof window !== 'undefined') { const tps = () => { try { if (this.state.view !== 'tags') return; const B = (window.BDOffice && window.BDOffice.call) ? window.BDOffice : window.BDPrintCall; if (B) B.call({ action: 'print-status' }).then((r) => { if (r && r.ok) this.setState({ tpStat: r }); }); } catch (e) { /* ignore */ } }; this._tps = setInterval(tps, 15000); setTimeout(tps, 1500); }
@@ -1464,6 +1472,14 @@ class Component extends DCLogic {
       const setN = (n) => { const l = sRowsRaw.slice(); if (n <= 0) l.splice(i, 1); else l[i] = Object.assign({}, t, { n }); this.setState({ sTally: l }); };
       return { name: pr.name, sub: (u.label || 'Main') + ' · ' + u.code + ' · ' + (s.sMode === 'add' ? 'adds ' : 'counts ') + r1(t.n * sUnits(t)) + ' to stock (now ' + r1(pr.stock) + ')', n: String(t.n), minus: () => setN(t.n - 1), plus: () => setN(t.n + 1), remove: () => setN(0) }; });
     const sLastT = s.sLast ? sRowsRaw.find((t) => t.pid + ':' + t.idx === s.sLast) : null;
+    const invAllGroups = Array.from(new Set(Object.keys(s.products).map((k) => String(s.products[k].group || '').trim()).filter(Boolean))).sort();
+    const invScope = Object.keys(s.products).filter((k) => { const pr = s.products[k]; if (!pr || pr.pending || pr.active === false || pr.lottery || pr.track === false) return false; return !s.invGroup || String(pr.group || '').trim() === s.invGroup; });
+    const invCounted = {}; sRowsRaw.forEach((t) => { invCounted[t.pid] = (invCounted[t.pid] || 0) + t.n * sUnits(t); });
+    const invDiffAll = []; let invZeroN = 0;
+    if (sRowsRaw.length) { const ids = new Set(Object.keys(invCounted)); if (s.invZero) invScope.forEach((k) => ids.add(k));
+      ids.forEach((k) => { const pr = s.products[k]; if (!pr) return; const now = invCounted[k] === undefined ? 0 : Math.round(invCounted[k] * 1000) / 1000; const was = Number(pr.stock) || 0; if (invCounted[k] === undefined) invZeroN++; const d = Math.round((now - was) * 1000) / 1000; if (d !== 0) invDiffAll.push({ name: pr.name, was: r1(was), now: r1(now), gapN: d * (Number(pr.cost) || 0) }); }); }
+    invDiffAll.sort((a, b) => Math.abs(b.gapN) - Math.abs(a.gapN));
+    const invNet = invDiffAll.reduce((a, x) => a + x.gapN, 0);
     const sRun = (book) => {
       if (!sRowsRaw.length) return;
       const id = s.countId || ('ct' + (s.counts.length + 1) + '-' + Date.now());
@@ -1473,9 +1489,11 @@ class Component extends DCLogic {
       if (!book) { this.setState({ counts, countId: id, sMsg: 'Count saved. Stock has NOT changed yet. Press Book to update stock.', sOk: true }); return; }
       const prods = Object.assign({}, s.products); const eff = {}; const log = [];
       sRowsRaw.forEach((t) => { eff[t.pid] = (eff[t.pid] || 0) + t.n * sUnits(t); });
+      invScope.forEach((k) => { if (s.invZero && eff[k] === undefined) eff[k] = 0; });
       Object.keys(eff).forEach((k) => { const before = prods[k].stock; const after = Math.round((s.sMode === 'add' ? before + eff[k] : eff[k]) * 1000) / 1000;
-        prods[k] = Object.assign({}, prods[k], { stock: after }); log.unshift({ t: NOWTXT, name: prods[k].name, delta: Math.round((after - before) * 1000) / 1000, before, after, reason: 'Count correction', note: (s.sMode === 'add' ? 'Booked scan count, added' : 'Booked scan count, set to counted') }); });
-      this.setState({ products: prods, counts, adjLog: log.concat(s.adjLog), sTally: [], sLast: null, countId: null, txt: {}, sMsg: 'Booked. Stock updated for ' + Object.keys(eff).length + (Object.keys(eff).length === 1 ? ' product.' : ' products.'), sOk: true });
+        if (after === before) return;
+        prods[k] = Object.assign({}, prods[k], { stock: after }); log.unshift({ t: NOWTXT, name: prods[k].name, delta: Math.round((after - before) * 1000) / 1000, before, after, reason: 'Inventory count', note: (s.sMode === 'add' ? 'Booked scan count, added' : 'Booked inventory, set to counted') }); });
+      this.setState({ products: prods, counts, adjLog: log.concat(s.adjLog), sTally: [], sLast: null, countId: null, txt: {}, sMsg: 'Booked. Stock updated for ' + log.length + (log.length === 1 ? ' product.' : ' products.'), sOk: true });
     };
     const countRows = s.counts.map((c) => { const draft = c.status === 'saved';
       return { name: c.name, sub: (draft ? 'SAVED, NOT BOOKED' : 'Booked') + ' · ' + c.rows.length + (c.rows.length === 1 ? ' line' : ' lines') + ' · ' + (c.mode === 'add' ? 'adds to stock' : 'sets stock'), draft,
@@ -1731,9 +1749,9 @@ class Component extends DCLogic {
       pmOnText: pm && pm.on === false ? 'Inactive. Not applied and hidden from Current. Press to activate' : 'Active (when its dates allow). Press to deactivate', pmOnStyle: 'min-height: 48px; padding: 0 14px; font-size: 14px; font-weight: 700; border-radius: 10px; text-align: left; border: 2px solid ' + (pm && pm.on === false ? '#B3261E' : '#1F7A3F') + '; background: ' + (pm && pm.on === false ? '#FDE3E1' : '#DFF3E5') + '; color: #1D1B16', pmFlipOn: () => pm && pmEdit({ on: pm.on === false }),
       pmDelText: s.pmDelArm ? 'Press again to delete this promotion' : 'Delete promotion', pmDel: () => { if (!pm) return; if (!s.pmDelArm) { this.setState({ pmDelArm: true }); return; } const prods = Object.assign({}, s.products); Object.keys(prods).forEach((k) => { if ((prods[k].promos || []).indexOf(pm.id) >= 0) prods[k] = Object.assign({}, prods[k], { promos: prods[k].promos.filter((x) => x !== pm.id) }); }); this.setState({ promotions: s.promotions.filter((m) => m.id !== pm.id), products: prods, pmSel: null, pmDelArm: false }); },
       pmNote2: 'Everything in the Terms box is what staff see. The register still applies its built-in discount (2 flagged Good Boy 8-packs for $2 off); other terms are not calculated yet.' };
-    const TITLES = { receive: 'Receive stock', invoices: 'Invoices', products: 'Products', warehouse: 'Warehouse', adjust: 'Stock adjustments', tags: 'Price tags', lists: 'Product lists', promos: 'Promotions', import: 'Import from KORONA' };
+    const TITLES = { receive: 'Receive stock', invoices: 'Invoices', products: 'Products', warehouse: 'Warehouse', adjust: 'Stock adjustments', inv: 'Inventories', tags: 'Price tags', lists: 'Product lists', promos: 'Promotions', import: 'Import from KORONA' };
     const EXTRA = Object.assign({}, pmV, {
-      showWarehouse: s.view === 'warehouse', showAdjust: s.view === 'adjust', showTags: s.view === 'tags', showLists: s.view === 'lists', showPromos: s.view === 'promos', showImport: s.view === 'import',
+      showWarehouse: s.view === 'warehouse', showAdjust: s.view === 'adjust', showInv: s.view === 'inv', showTags: s.view === 'tags', showLists: s.view === 'lists', showPromos: s.view === 'promos', showImport: s.view === 'import',
       wCards, wChips, wSorts, wq: s.wq, onWq: (e) => this.setState({ wq: String(e.target.value) }), doPrint, wGroupTitle: 'By commodity group', wTitle: wps.length > WLIM ? 'Showing the first ' + WLIM + ' of ' + wps.length + ' products. Search or pick a group to narrow it.' : 'Every product (' + wps.length + ')',
       wgh: { h1: 'Group', h2: 'Products', h3: 'Units', h4: 'At cost', h5: 'At retail' }, wph: { h1: 'Product', h2: 'Supplier', h3: 'Group', h4: 'On hand', h5: 'Unit cost', h6: 'Total cost', h7: 'Retail value' }, wGroupRows, wRows,
       aQ: s.aQ, onAQ: (e) => this.setState({ aQ: String(e.target.value) }), aResults, aHasSel: !!ap, aName: ap ? ap.name : '', aStockText: ap ? 'On hand: ' + r1(ap.stock) + '. Cost ' + $(costOf(ap)) + ', retail ' + $(retOf(ap)) + '.' : '',
@@ -1757,7 +1775,15 @@ class Component extends DCLogic {
         const l = sRowsRaw.slice(); const f = l.findIndex((x) => x.pid === o.pid && x.idx === o.idx); if (f >= 0) l[f] = Object.assign({}, l[f], { n: l[f].n + 1 }); else l.push({ pid: o.pid, idx: o.idx, n: 1 });
         this.setState({ sTally: l, sQ: '', sLast: o.pid + ':' + o.idx, sMsg: '', sOk: true }); },
       sHasLast: !!sLastT, sLastName: sLastT ? s.products[sLastT.pid].name : '', sLastCount: sLastT ? String(sLastT.n) : '', sMsg: s.sMsg, sMsgColor: s.sOk ? '#14572D' : '#B3261E',
-      sRows, sHasRows: sRows.length > 0, sSave: () => sRun(false), sBook: () => sRun(true), sBookText: s.sMode === 'add' ? 'Book: add these counts to stock' : 'Book: set stock to these counts', sClear: () => this.setState({ sTally: [], sLast: null, countId: null }), countRows, hasCounts: countRows.length > 0,
+      sRows, sHasRows: sRows.length > 0, sSave: () => sRun(false),
+      sBook: () => { if (!s.invAsk) { this.setState({ invAsk: true }); return; } this.setState({ invAsk: false }); sRun(true); },
+      sBookText: s.invAsk ? 'Tap again: this changes stock for ' + invDiffAll.length + ' products' : 'Book this inventory',
+      invGroup: s.invGroup, invGroups: [{ v: '', t: 'The whole store (' + invScope.length + ' products)' }].concat(invAllGroups.map((g) => ({ v: g, t: g }))),
+      onInvGroup: (e) => this.setState({ invGroup: String(e.target.value), invAsk: false }),
+      invZero: !!s.invZero, onInvZero: (e) => this.setState({ invZero: !!e.target.checked, invAsk: false }),
+      invSummary: invDiffAll.length + ' product' + (invDiffAll.length === 1 ? '' : 's') + ' would change' + (s.invZero && invZeroN ? ' (' + invZeroN + ' not scanned, set to 0)' : '') + '. Net difference at cost: ' + (invNet < 0 ? '-' : '+') + $(Math.abs(invNet)),
+      invDiff: invDiffAll.slice(0, 40).map((d) => ({ name: d.name, was: d.was, now: d.now, gap: (d.gapN < 0 ? '-' : '+') + $(Math.abs(d.gapN)), color: d.gapN < 0 ? '#B3261E' : '#14572D' })),
+      sClear: () => this.setState({ sTally: [], sLast: null, countId: null, invAsk: false }), countRows, hasCounts: countRows.length > 0,
       tQ: s.tQ, onTQ: (e) => this.setState({ tQ: String(e.target.value) }),
       onTKey: (e) => { if (e.key !== 'Enter') return; const code = s.tQ.trim(); if (!code) return; const o = findUpcOwner(code, null, -1); if (o) this.setState({ tQueue: addTag(o.pid, o.idx), tQ: '' }); else if (tRes.length) this.setState({ tQueue: addTag(tRes[0].pid, tRes[0].idx), tQ: '' }); },
       tpText: s.tpMsg || (s.tpStat ? (s.tpStat.agent ? (s.tpStat.agent.found ? 'Store printer: ' + (Date.now() - s.tpStat.agent.at < 120000 ? 'online' : 'last seen ' + Math.round((Date.now() - s.tpStat.agent.at) / 60000) + ' min ago') + (s.tpStat.agent.printer ? ' (' + s.tpStat.agent.printer + ')' : '') : 'Store printer: the label printer was NOT FOUND on the store computer.') : 'Store printer: not set up yet.') + ((s.tpStat.jobs || []).filter((j) => j.status === 'waiting' || j.status === 'sent').length ? ' ' + (s.tpStat.jobs || []).filter((j) => j.status === 'waiting' || j.status === 'sent').reduce((t, j) => t + j.n, 0) + ' tags waiting.' : '') : ''),
@@ -1821,7 +1847,7 @@ class Component extends DCLogic {
       flipNoFee: () => this.setState({ products: setProd(sel, { noFee: !(dp && dp.noFee) }) }), noFeeText: dp && dp.noFee ? 'No credit card fee (lottery). Same price for cash and card' : 'Normal. Credit price is higher than cash', noFeeStyle: 'min-height: 44px; font-size: 15px; font-weight: 700; border-radius: 8px; text-align: left; padding: 0 12px; border: ' + (dp && dp.noFee ? '2px solid #1F7A3F' : '1px solid #DED8C8') + '; background: ' + (dp && dp.noFee ? '#DFF3E5' : '#FFFFFF') + '; color: #1D1B16',
       dInfo: dp ? dt('info', dp.info || '') : '', onDInfo: dset('info', (v) => ({ info: v }))
     });
-    ['warehouse:Warehouse', 'adjust:Adjust', 'tags:Tags', 'lists:Lists', 'promos:Promotions', 'import:Import'].forEach((a) => { const p2 = a.split(':'); EXTRA['go' + p2[1]] = goto(p2[0]); EXTRA['tab' + p2[1]] = tabStyle(s.view === p2[0]); EXTRA['nav' + p2[1]] = navStyle(s.view === p2[0]); });
+    ['warehouse:Warehouse', 'adjust:Adjust', 'inv:Inv', 'tags:Tags', 'lists:Lists', 'promos:Promotions', 'import:Import'].forEach((a) => { const p2 = a.split(':'); EXTRA['go' + p2[1]] = goto(p2[0]); EXTRA['tab' + p2[1]] = tabStyle(s.view === p2[0]); EXTRA['nav' + p2[1]] = navStyle(s.view === p2[0]); });
 
     // Price tags: what changed on this receipt (retail price changed, or a new product)
     const tagItemsFor = (lines, prods, orig) => { const seen = {}; const out2 = [];
