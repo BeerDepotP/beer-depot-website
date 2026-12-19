@@ -14,8 +14,9 @@
   }
   if (!pin) { login(''); return; }
 
+  var store = '1'; try { store = localStorage.getItem('bdo-store') || '1'; } catch (e) { /* none */ } if (!/^[1-9]$/.test(store)) store = '1';
   function post(body, async_) {
-    body.pin = pin;
+    body.pin = pin; body.store = store;
     if (!async_) {
       var x = new XMLHttpRequest(); x.open('POST', URL_API, false); x.setRequestHeader('Content-Type', 'application/json');
       try { x.send(JSON.stringify(body)); } catch (e) { return { status: 0, data: { error: 'No connection.' } }; }
@@ -126,7 +127,7 @@
     var id = idIn || newId(), inN = 0, started = Date.now();
     var up = Promise.resolve();
     if (b64 && !resume) { inN = Math.max(1, Math.ceil(b64.length / CHUNK)); for (var i = 0; i < inN; i++) (function (j) { up = up.then(function () { return post({ action: 'job-in', id: id, i: j, text: b64.slice(j * CHUNK, (j + 1) * CHUNK) }, true).then(function (r) { if (r.status !== 200) throw new Error(r.data.error || 'Upload failed.'); }); }); })(i); }
-    return up.then(function () { if (resume) return null; return fetch(BG, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: pin, id: id, kind: kind, arg: arg || {}, inN: inN }) }); })
+    return up.then(function () { if (resume) return null; return fetch(BG, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: pin, store: store, id: id, kind: kind, arg: arg || {}, inN: inN }) }); })
       .then(function (r) { if (r && !r.ok && r.status !== 202) throw new Error('The server would not start the job (' + r.status + ').'); })
       .then(function () {
         return new Promise(function (res, rej) {
@@ -191,6 +192,13 @@
     var upLoad = function (send) { return post({ action: send ? 'update-send' : 'update-status' }, true).then(function (r) { if (r.status !== 200) { up.innerHTML = '<div style="color:#B3261E">' + esc((r.data && r.data.error) || 'Try again.') + '</div>'; return; } var j = r.data; upDraw(j); clearTimeout(upT); if (up.style.display !== 'none' && (send || (j.cmd && j.now - j.cmd.at < 120000))) upT = setTimeout(function () { upLoad(false); }, 3000); }); };
     ub.onclick = function () { if (up.style.display === 'none') { up.style.display = 'block'; upLoad(false); } else { up.style.display = 'none'; clearTimeout(upT); } };
     document.body.appendChild(ub); document.body.appendChild(up);
+    /* Store switch: each store keeps its own products, sales, receipts and gift cards (store 1 = the original data) */
+    var sb = document.createElement('select'); sb.className = 'noprint'; sb.setAttribute('aria-label', 'Switch store');
+    sb.style.cssText = 'position:fixed;left:10px;bottom:56px;z-index:99999;font:700 12px Inter,system-ui,sans-serif;padding:6px 10px;border-radius:99px;border:1px solid #CFC7B4;background:#fff;color:#1D1B16;cursor:pointer';
+    for (var si = 1; si <= 9; si++) { var op = document.createElement('option'); op.value = String(si); op.textContent = 'Store ' + si; if (String(si) === store) op.selected = true; sb.appendChild(op); }
+    sb.onchange = function () { try { localStorage.setItem('bdo-store', sb.value); } catch (e) { /* none */ } location.reload(); };
+    document.body.appendChild(sb);
+    if (store !== '1') { var bar = document.createElement('div'); bar.className = 'noprint'; bar.textContent = 'STORE ' + store; bar.style.cssText = 'position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:99999;background:#F26B1D;color:#fff;font:800 12px Inter,system-ui,sans-serif;padding:3px 16px;border-radius:0 0 10px 10px;letter-spacing:.08em'; document.body.appendChild(bar); }
     var m = document.createElement('button'); m.id = 'bdo-menu'; m.className = 'noprint'; m.textContent = '\u2630  Menu'; document.body.appendChild(m);
     var navEl = function () { return document.querySelector('nav[aria-label="Back office"]'); };
     var bk = document.createElement('div'); bk.id = 'bdo-back'; bk.className = 'noprint'; document.body.appendChild(bk);

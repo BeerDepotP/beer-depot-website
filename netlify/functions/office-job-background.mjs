@@ -4,13 +4,13 @@
 import { checkPin, pinUser, needsCode } from "../lib/pin.mjs";
 import { makeKorona } from "../lib/office-kor.mjs";
 import { makeInvoice } from "../lib/office-inv.mjs";
-import { officeStore, pinStore, setJobMeta, getJobPiece, putJobResult, okId } from "../lib/office-store.mjs";
+import { okStore, officeStore, pinStore, setJobMeta, getJobPiece, putJobResult, okId } from "../lib/office-store.mjs";
 
 export default async (req) => {
   let b; try { b = await req.json(); } catch { return; }
   const bad = await checkPin(pinStore(), b.pin, ["boss"]);
   if (bad || !okId(b.id) || needsCode(await pinUser(pinStore(), b.pin))) return;
-  const st = officeStore(), id = b.id;
+  const st = officeStore(okStore(b.store)), id = b.id;
   await setJobMeta(st, id, { state: "running", inN: b.inN || 0 });
   try {
     let out;

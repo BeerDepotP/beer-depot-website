@@ -3,7 +3,10 @@
 import { getStore } from "@netlify/blobs";
 
 export const CHUNK = 3 * 1024 * 1024;
-export const officeStore = () => getStore({ name: "beer-depot-office", consistency: "strong" });
+// Store 1 keeps its original blob names; any other store ("2".."9") gets its own set, so nothing is ever mixed.
+export const okStore = s => /^[1-9]$/.test(String(s || "1")) ? String(s || "1") : "1";
+export const sfx = s => (okStore(s) === "1" ? "" : "-s" + okStore(s));
+export const officeStore = (store) => getStore({ name: "beer-depot-office" + sfx(store), consistency: "strong" });
 export const pinStore = () => getStore({ name: "beer-depot", consistency: "strong" });
 // Key names are kept exactly as the POS uses them (they contain ":"); only the blob path is escaped.
 export const keyName = k => String(k || "").slice(0, 120);

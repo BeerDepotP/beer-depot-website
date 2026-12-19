@@ -12,7 +12,7 @@ import { checkPin, pinUser, json, needsCode, CODE_MSG } from "../lib/pin.mjs";
 import { makeKorona } from "../lib/office-kor.mjs";
 import { makeInvoice } from "../lib/office-inv.mjs";
 import { sendUpdate, readCmd, seen, ack, backupReport, view as cmdView } from "../lib/remote-cmd.mjs";
-import { officeStore, pinStore, keyName, readIdx, putChunk, getChunk, delKey, putJobPiece, getJobPiece, getJobMeta, dropJob, okId } from "../lib/office-store.mjs";
+import { okStore, sfx, officeStore, pinStore, keyName, readIdx, putChunk, getChunk, delKey, putJobPiece, getJobPiece, getJobMeta, dropJob, okId } from "../lib/office-store.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return json({ error: "Not allowed." }, 405);
@@ -23,14 +23,14 @@ export default async (req) => {
   if (bad) return json({ error: bad.error }, bad.status);
   const who = await pinUser(pinStore(), b.pin), canWrite = !!(who && (who.owner || who.boss));
   if (needsCode(who)) return json({ error: CODE_MSG }, 403);
-  const st = officeStore(), a = b.action;
+  const store = okStore(b.store), st = officeStore(store), a = b.action;
   const VIEW = ["ping", "versions", "load", "get", "photo-get", "inv-info", "print-status", "update-status", "rc-status", "job-status", "job-get"];
   if (!canWrite && !VIEW.includes(a) && !(a === "kor" && (b.fn === "info" || b.fn === "editInfo"))) return json({ error: "This sign-in can only look. Ask the owner or a manager to make changes." }, 403);
   if (a === "rc-run" && !(who && who.owner)) return json({ error: "Only the owner can do that." }, 403);
   try {
     if (a === "ping") return json({ ok: true });
     if (typeof a === "string" && a.startsWith("print-")) {
-      const ps = getStore({ name: "beer-depot-print", consistency: "strong" });
+      const ps = getStore({ name: "beer-depot-print" + sfx(store), consistency: "strong" });
       const q = (await ps.get("queue", { type: "json" })) || {}; q.jobs = Array.isArray(q.jobs) ? q.jobs : []; q.agent = q.agent || null;
       const now = Date.now(), save = () => ps.setJSON("queue", q);
       q.jobs = q.jobs.filter((j) => now - j.at < 3 * 86400000 || j.status === "waiting").slice(-40);
@@ -79,6 +79,7 @@ export default async (req) => {
       return json({ ok: true, at });
     }
     if (a === "del") { await delKey(st, b.key); return json({ ok: true }); }
+    if (a === "kor" && store !== "1") return json({ error: "This store does not use KORONA." }, 400);
     if (a === "kor") {
       const k = makeKorona({ fetch });
       if (b.fn === "info") return json(k.info());
@@ -91,11 +92,11 @@ export default async (req) => {
     }
     if (a === "photo-put") { // invoice photos: one small JPEG each, kept apart from the shared records
       if (!okId(b.id) || typeof b.b64 !== "string" || b.b64.length > 3 * 1024 * 1024 || !/^[A-Za-z0-9+/=]+$/.test(b.b64)) return json({ error: "Bad photo." }, 400);
-      await getStore({ name: "beer-depot-photos", consistency: "strong" }).set(b.id, b.b64); return json({ ok: true });
+      await getStore({ name: "beer-depot-photos" + sfx(store), consistency: "strong" }).set(b.id, b.b64); return json({ ok: true });
     }
     if (a === "photo-get") {
       if (!okId(b.id)) return json({ error: "Bad photo." }, 400);
-      const t = await getStore({ name: "beer-depot-photos", consistency: "strong" }).get(b.id); return t ? json({ b64: t }) : json({ error: "That photo is not on the website." }, 404);
+      const t = await getStore({ name: "beer-depot-photos" + sfx(store), consistency: "strong" }).get(b.id); return t ? json({ b64: t }) : json({ error: "That photo is not on the website." }, 404);
     }
     if (a === "inv-info") return json(makeInvoice({ fetch }).info());
     if (a === "job-in") { if (!okId(b.id)) return json({ error: "Bad job." }, 400); await putJobPiece(st, b.id, "in", b.i, b.text); return json({ ok: true }); }
