@@ -185,7 +185,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { updInfo: null, updMsg: '', updTok: '', updAvail: null, armLive: false, liveMsg: '', q: '', cat: 'All', vals: { tax: '5', credit: '3', round: '5', float: (typeof window !== 'undefined' && window.BD && window.BD.floatC ? (window.BD.floatC() / 100).toFixed(2) : '200.00'), age: '21', margin: '20', safety: '20', days: '7', lead: '2', maxqty: '500' } };
+    this.state = { updInfo: null, updMsg: '', updTok: '', updAvail: null, armLive: false, liveMsg: '', q: '', cat: 'All', vals: { tax: '5', credit: '3', round: '5', regmode: (function () { try { return String((window.BD.get('state:Main:regmode', {}) || {}).m || 1); } catch (e) { return '1'; } })(), float: (typeof window !== 'undefined' && window.BD && window.BD.floatC ? (window.BD.floatC() / 100).toFixed(2) : '200.00'), age: '21', margin: '20', safety: '20', days: '7', lead: '2', maxqty: '500' } };
   }
   edInfo() { if (window.BDKorona && window.BDKorona.editInfo) window.BDKorona.editInfo().then((i) => this.setState({ ed: i, edUser: this.state.edUser || (i && i.user) || '' })).catch(() => {}); }
   edLookAction() {
@@ -223,6 +223,7 @@ class Component extends DCLogic {
     const L = [
       ['Sales tax rate', 'Sales', 'Taxes', 'Receive.dc.html', 'Percent of tax added to taxable products at the register and in the tax report.', 'tax percent rate wisconsin county', 'tax', '%'],
       ['Card fee (surcharge)', 'Payments', 'Card machine', 'CardMachine.dc.html', 'The percent the card machine adds on top of the cash price. Every item shows the cash price; the register sends the cash total to the card machine.', 'credit card surcharge adjustment 3 percent cash discount dual', 'credit', '%'],
+      ['Register number (receipt numbers)', 'Register', 'Register', 'Main.dc.html', 'Only if you have two registers: 1 = this is the only register (every number), 2 = odd receipt numbers (1, 3, 5), 3 = even receipt numbers (2, 4, 6). Set it on each register computer so their receipt numbers never match.', 'two registers odd even receipt number sale number second register', 'regmode', '1, 2 or 3'],
       ['Cash rounding', 'Sales', 'Taxes', 'Receive.dc.html', 'Cash totals round to the nearest this many cents.', 'round nickel five cents cash', 'round', 'cents'],
       ['Offline mode and data on this computer', 'Devices', 'Register', 'Main.dc.html', 'Every product, price, customer and receipt is stored on the register computer. With no internet the register works exactly the same, except credit cards. Sales upload when the internet returns.', 'offline internet outage local database backup sync wifi', null, 'Always on'],
       ['Link the credit card machine', 'Payments', 'Card machine', 'CardMachine.dc.html', 'Pair a card terminal, test it, and choose what happens when Credit is pressed.', 'terminal reader pax clover square stripe pair payment processor', null, 'Not linked yet'],
@@ -260,7 +261,7 @@ class Component extends DCLogic {
     const list = L.filter((x) => (s.cat === 'All' || x[1] === s.cat) && words.every((w) => (x[0] + ' ' + x[1] + ' ' + x[2] + ' ' + x[4] + ' ' + x[5]).toLowerCase().indexOf(w) >= 0));
     const rows = list.map((x) => ({ name: x[0], crumb: x[1] + ' › ' + x[2], desc: x[4], href: x[3], page: x[2], editable: !!x[6], fixed: !x[6], val: x[6] ? s.vals[x[6]] : x[7], unit: x[7],
       onVal: (e) => { const v = String(e.target.value); this.setState({ vals: Object.assign({}, s.vals, { [x[6]]: v }) });
-        if (typeof window !== 'undefined' && window.BD) { const n = parseFloat(v); if (isFinite(n)) { if (x[6] === 'tax') window.BD.set('prop:taxRate', n); else if (x[6] === 'credit') window.BD.set('prop:creditPct', n); else if (x[6] === 'float') window.BD.setFloat(Math.round(n * 100)); } } } }));
+        if (typeof window !== 'undefined' && window.BD) { const n = parseFloat(v); if (isFinite(n)) { if (x[6] === 'tax') window.BD.set('prop:taxRate', n); else if (x[6] === 'credit') window.BD.set('prop:creditPct', n); else if (x[6] === 'float') window.BD.setFloat(Math.round(n * 100)); else if (x[6] === 'regmode' && (n === 1 || n === 2 || n === 3)) window.BD.set('state:Main:regmode', { m: n }); } } } }));
     const BDx = typeof window !== 'undefined' ? window.BD : null; const live = !!(BDx && BDx.isLive && BDx.isLive()); const queued = BDx && BDx.outboxCount ? BDx.outboxCount() : 0;
     const btn = (bg) => 'min-height: 56px; padding: 0 22px; font-size: 17px; font-weight: 800; border: 0; border-radius: 12px; color: #FFFFFF; background: ' + bg;
     return { q: s.q, onQ: (e) => this.setState({ q: String(e.target.value) }), chips: cats.map((c) => ({ label: c, go: () => this.setState({ cat: c }), style: 'min-height: 44px; padding: 0 14px; font-size: 14px; font-weight: 700; border-radius: 99px; border: 1px solid ' + (s.cat === c ? '#8A5A14' : '#DED8C8') + '; background: ' + (s.cat === c ? '#8A5A14' : '#FFFFFF') + '; color: ' + (s.cat === c ? '#FFFFFF' : '#1D1B16') })),
