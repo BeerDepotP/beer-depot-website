@@ -221,6 +221,38 @@
     window.addEventListener('resize', hideDrop);
   })();
 
+  /* Left menu folding: Ordering, Receive stock, Products, Analytics and Settings search stay out; the rest folds into groups. */
+  (function () {
+    var KEEP = { 'Ordering': 1, 'Receive stock': 1, 'Products': 1, 'Analytics': 1, 'Settings search': 1 };
+    var NAMES = { 'Stock': 'More Stock', 'Business': 'Business', 'Setup': 'Setup' };
+    function fold() {
+      var nav = document.querySelector('nav[aria-label="Back office"]'); if (!nav || nav.querySelector(':scope > details')) return;
+      var kids = Array.prototype.slice.call(nav.children), heads = kids.filter(function (k) { return k.tagName === 'DIV' && NAMES[(k.textContent || '').trim()]; });
+      if (!heads.length) return;
+      var file = String(location.pathname || '').split('/').pop().toLowerCase(), top = [], groups = [];
+      heads.forEach(function (h, i) {
+        var items = [], x = h.nextElementSibling, end = heads[i + 1] || null;
+        while (x && x !== end) { items.push(x); x = x.nextElementSibling; }
+        var rest = [];
+        items.forEach(function (it) { if (KEEP[(it.textContent || '').trim()]) top.push(it); else rest.push(it); });
+        groups.push({ h: h, rest: rest });
+      });
+      var first = heads[0];
+      top.forEach(function (it) { nav.insertBefore(it, first); });
+      groups.forEach(function (g) {
+        var d = document.createElement('details'), sm = document.createElement('summary');
+        sm.textContent = NAMES[(g.h.textContent || '').trim()]; sm.style.cssText = 'cursor:pointer;list-style:none;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#CDBF9F;padding:10px 10px 6px;font-weight:700';
+        d.appendChild(sm); d.style.cssText = 'display:flex;flex-direction:column;gap:4px';
+        nav.insertBefore(d, g.h); g.rest.forEach(function (it) { d.appendChild(it); });
+        nav.removeChild(g.h);
+        var here = g.rest.some(function (it) { var a = it.tagName === 'A' ? it : null; return a && String(a.getAttribute('href') || '').toLowerCase() === file && file !== 'receive.dc.html'; });
+        if (here) d.open = true;
+      });
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(fold, 50); }); else setTimeout(fold, 50);
+    setInterval(fold, 400);
+  })();
+
   BD.gc = {
     norm: function (v) { return String(v == null ? '' : v).trim().toUpperCase().replace(/\s+/g, ''); },
     all: function () { return BD.get('giftcards', {}) || {}; },
