@@ -188,7 +188,7 @@ class Component extends DCLogic {
     if (!RP) return null;
     const byNo = {}; Object.keys(RP).forEach((id) => { const q = RP[id]; if (q && q.kno && !byNo[String(q.kno).toUpperCase()]) byNo[String(q.kno).toUpperCase()] = id; });
     let changed = false; const out = {};
-    Object.keys(screens).forEach((k) => { out[k] = Object.assign({}, screens[k], { tiles: screens[k].tiles.map((t) => { if (!t.kno || t.fn || t.go) return t; const id = byNo[String(t.kno).toUpperCase()]; if (!id) return t; const price = RP[id].retail || 0; if (t.prod === id && t.price === price) return t; changed = true; return Object.assign({}, t, { prod: id, price }); }) }); });
+    Object.keys(screens).forEach((k) => { out[k] = Object.assign({}, screens[k], { tiles: screens[k].tiles.map((t) => { if (!t.kno || t.fn || t.go) return t; const ALT = { A3137: 'B1853', B1806: 'A8607', C1010: 'A8076' }; const kk = String(t.kno).toUpperCase(); const id = byNo[kk] || (ALT[kk] && byNo[ALT[kk]]); if (!id) return t; const price = RP[id].retail || 0; if (t.prod === id && t.price === price) return t; changed = true; return Object.assign({}, t, { prod: id, price }); }) }); });
     return changed ? out : null;
   }
   afterLoad() {
