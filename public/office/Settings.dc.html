@@ -78,10 +78,13 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 </sc-if>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
 <sc-if value="{{ updHasToken }}" hint-placeholder-val="{{ false }}"><button onClick="{{ checkUpd }}" style="min-height: 52px; padding: 0 18px; font-size: 16px; font-weight: 700; border: 0; border-radius: 10px; background: #8A5A14; color: #FFFFFF">Check for updates</button></sc-if>
-<sc-if value="{{ updAvail }}" hint-placeholder-val="{{ false }}"><button onClick="{{ applyUpd }}" style="min-height: 52px; padding: 0 18px; font-size: 16px; font-weight: 800; border: 0; border-radius: 10px; background: #1F7A3F; color: #FFFFFF">Install the update now</button></sc-if>
+<sc-if value="{{ updAvail }}" hint-placeholder-val="{{ false }}"><button onClick="{{ applyUpd }}" style="min-height: 52px; padding: 0 18px; font-size: 16px; font-weight: 800; border: 0; border-radius: 10px; background: #1F7A3F; color: #FFFFFF">Download the update</button></sc-if>
 <sc-if value="{{ updHasToken }}" hint-placeholder-val="{{ false }}"><button onClick="{{ forgetTok }}" style="min-height: 52px; padding: 0 14px; font-size: 14px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 10px; background: #FFFFFF; color: #1D1B16">Remove token</button></sc-if>
 </div>
 <div style="font-size: 15px; font-weight: 700">{{ updMsg }}</div>
+<sc-if value="{{ updWaiting }}" hint-placeholder-val="{{ false }}"><div style="border: 2px solid #8A5A14; border-radius: 12px; padding: 12px; background: #FFF6E5; display: flex; flex-direction: column; gap: 8px"><div style="font-size: 15px; font-weight: 800">{{ updWaitText }}</div><button onClick="{{ updNow }}" style="align-self: flex-start; min-height: 48px; padding: 0 16px; font-size: 15px; font-weight: 700; border: 1px solid #8A5A14; border-radius: 10px; background: #FFFFFF; color: #8A5A14">Install Now Anyway</button></div></sc-if>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px"><label for="updTime" style="font-size: 14px">New screens go on after closing, at</label><input id="updTime" type="time" value="{{ updTime }}" onChange="{{ onUpdTime }}" style="font: inherit; font-size: 16px; padding: 6px 10px; border: 1px solid #DED8C8; border-radius: 8px"><span style="font-size: 13px; color: #6B6558">(also before 8:30 AM, and never while a sale is open)</span></div>
+<sc-if value="{{ updHasPrev }}" hint-placeholder-val="{{ false }}"><button onClick="{{ updBack }}" style="align-self: flex-start; min-height: 48px; padding: 0 16px; font-size: 15px; font-weight: 700; border: 1px solid #B3261E; border-radius: 10px; background: #FFFFFF; color: #B3261E">Go Back to the Previous Version</button></sc-if>
 </div>
 </sc-if>
 <sc-if value="{{ aiShow }}" hint-placeholder-val="{{ false }}"><div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px">
@@ -318,7 +321,12 @@ class Component extends DCLogic {
       forgetTok: () => window.BDUpdate.setToken('').then((i) => this.setState({ updInfo: i, updAvail: null, updMsg: 'Token removed.' })),
       checkUpd: () => { this.setState({ updMsg: 'Checking...' }); window.BDUpdate.check().then((r) => this.setState(r.ok ? { updAvail: r.available ? r : null, updMsg: r.available ? 'An update is ready (' + r.latest + ').' : 'You have the newest version.' } : { updMsg: r.error })); },
       updAvail: !!s.updAvail, updMsg: s.updMsg,
-      applyUpd: () => { this.setState({ updMsg: 'Installing... the screen will reload.' }); window.BDUpdate.apply(s.updAvail.sha, s.updAvail.date).then((r) => this.setState(r.ok ? { updInfo: r, updAvail: null, updMsg: 'Updated.' } : { updMsg: r.error })); },
+      applyUpd: () => { this.setState({ updMsg: 'Downloading...' }); window.BDUpdate.apply(s.updAvail.sha, s.updAvail.date).then((r) => this.setState(r.ok ? { updInfo: r, updAvail: null, updMsg: r.switchedOn ? 'Updated. The screen will reload. Ring a test sale and void it.' : 'Downloaded. It goes on after closing at ' + (r.time || 'closing time') + ', or tap Install Now Anyway.' } : { updMsg: r.error })); },
+      updWaiting: !!(s.updInfo && s.updInfo.pending), updWaitText: s.updInfo && s.updInfo.pending ? 'An update (' + s.updInfo.pending.version + ') is downloaded and waiting. It goes on after closing at ' + s.updInfo.time + '.' : '',
+      updNow: () => window.BDUpdate.now().then((r) => this.setState(r.ok ? { updInfo: r, updMsg: 'Installed. Ring a test sale and void it before you open.' } : (r.error === 'Cancelled.' ? {} : { updMsg: r.error }))),
+      updBack: () => window.BDUpdate.rollback().then((r) => { if (r.ok) this.setState({ updInfo: r, updMsg: 'Went back to the previous version.' }); else if (r.error !== 'Cancelled.') this.setState({ updMsg: r.error }); }),
+      updHasPrev: !!(s.updInfo && s.updInfo.hasPrev), updTime: (s.updInfo && s.updInfo.time) || '21:30',
+      onUpdTime: (e) => window.BDUpdate.setTime(String(e.target.value)).then((i) => this.setState({ updInfo: i, updMsg: 'Update time saved.' })),
       liveBoxStyle: 'border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; border: 3px solid ' + (live ? '#1F7A3F' : '#E0A12A') + '; background: ' + (live ? '#E8F6EC' : '#FFF6E0'),
       liveTitle: live ? 'LIVE MODE is on' : 'TEST MODE is on',
       liveText: live ? 'Every sale and every booked stock receipt is saved and queued to go to KORONA. Going back to test mode stops queuing; your live sales stay.' : 'Sales, receipts and stock changes stay on this computer and nothing is sent to KORONA. When you go live: all test sales are deleted and their stock is added back, receipt numbers start over, and from then on everything is queued for KORONA.',
