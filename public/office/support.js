@@ -16,6 +16,11 @@
     keys: function () { return DISK ? DISK.keys() : Object.keys(LS).filter(function (k) { return k.indexOf('bd:') === 0; }).map(function (k) { return k.slice(3); }); },
     del: function (k) { if (DISK) DISK.del(k); else LS.removeItem('bd:' + k); }
   };
+  window.bdWhy = function (err) { var e = String(err || ''), l = e.toLowerCase();
+    if (/403|not allowed|forbidden|owner sign|phone code|sign in again/.test(l)) return 'You are not allowed to do that with this sign-in. Sign in again on the Back Office as the owner or a manager, with your phone code. (' + e.slice(0, 120) + ')';
+    if (/401|pin|password|unauthor/.test(l)) return 'The sign-in was not accepted. Sign in again. (' + e.slice(0, 120) + ')';
+    if (/network|fetch|failed to|timeout|offline|econn|enotfound/.test(l)) return 'Could not reach KORONA or the website. Check the internet and try again. (' + e.slice(0, 120) + ')';
+    return 'Sync did not work: ' + e.slice(0, 200); };
   window.bdToast = function (text) { try { var d = document.getElementById('bdtoast'); if (!d) { d = document.createElement('div'); d.id = 'bdtoast'; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:99999;max-width:92vw;background:#1D1B16;color:#fff;border:3px solid #F5C518;border-radius:14px;padding:14px 18px;font:700 16px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)'; document.body.appendChild(d); } d.textContent = text; d.style.display = 'block'; clearTimeout(d.__t); d.__t = setTimeout(function () { d.style.display = 'none'; }, 7000); } catch (e) { /* ignore */ } };
   var BD = window.BD = {
     sideLayout: function () {
