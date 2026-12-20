@@ -21,7 +21,10 @@
     if (/401|pin|password|unauthor/.test(l)) return 'The sign-in was not accepted. Sign in again. (' + e.slice(0, 120) + ')';
     if (/network|fetch|failed to|timeout|offline|econn|enotfound/.test(l)) return 'Could not reach KORONA or the website. Check the internet and try again. (' + e.slice(0, 120) + ')';
     return 'Sync did not work: ' + e.slice(0, 200); };
-  window.bdToast = function (text) { try { var d = document.getElementById('bdtoast'); if (!d) { d = document.createElement('div'); d.id = 'bdtoast'; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:99999;max-width:92vw;background:#1D1B16;color:#fff;border:3px solid #F5C518;border-radius:14px;padding:14px 18px;font:700 16px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)'; document.body.appendChild(d); } d.textContent = text; d.style.display = 'block'; clearTimeout(d.__t); d.__t = setTimeout(function () { d.style.display = 'none'; }, 7000); } catch (e) { /* ignore */ } };
+  window.bdToast = function (text, keep) { try { if (!keep) window.__bdT = { text: text, until: Date.now() + 12000 }; var d = document.getElementById('bdtoast'); if (!d) { d = document.createElement('div'); d.id = 'bdtoast'; d.setAttribute('role', 'alert'); document.body.appendChild(d); }
+    var nav = document.querySelector('nav[aria-label="Back office"]'), inNav = !!(nav && nav.querySelector('button.bdsync'));
+    d.style.cssText = inNav ? 'margin-top:8px;border:2px solid #B3261E;border-radius:12px;padding:10px;background:#FBE9E7;color:#8C1D14;font:700 14px system-ui,sans-serif;line-height:1.3;flex:0 0 auto' : 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:99999;max-width:92vw;border:2px solid #B3261E;border-radius:12px;padding:12px;background:#FBE9E7;color:#8C1D14;font:700 15px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)';
+    if (inNav) nav.appendChild(d); d.textContent = text; d.style.display = 'block'; clearTimeout(d.__t); d.__t = setTimeout(function () { d.style.display = 'none'; }, 12000); } catch (e) { /* ignore */ } };
   var BD = window.BD = {
     sideLayout: function () {
       // The buttons in the right-hand panel of the register (2 columns). fn names are handled by Main.dc.html.
@@ -284,7 +287,7 @@
       var bs = document.querySelectorAll('button'), btn = null, i;
       for (i = 0; i < bs.length; i++) { var t = (bs[i].textContent || '').trim(); if (/^Sync(ing\.\.\.| now)/.test(t) && !nav.contains(bs[i])) { btn = bs[i]; break; } }
       if (!btn) return;
-      btn.className = (btn.className ? btn.className + ' ' : '') + 'bdsync'; nav.appendChild(btn);
+      btn.className = (btn.className ? btn.className + ' ' : '') + 'bdsync'; nav.appendChild(btn); var tb = document.getElementById('bdtoast'); if (window.__bdT && Date.now() < window.__bdT.until) { if (!tb || !nav.contains(tb) || tb.style.display === 'none') window.bdToast(window.__bdT.text, true); else nav.appendChild(tb); }
     }
     var st2 = document.createElement('style');
     st2.textContent = 'nav.bdnav2>button.bdsync{position:static !important;display:block;width:100%;margin-top:8px;min-height:48px !important;font-size:14px !important;border-radius:14px !important;box-shadow:none !important;flex:0 0 auto;z-index:auto !important}';
