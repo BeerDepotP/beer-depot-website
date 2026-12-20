@@ -293,6 +293,40 @@
     st2.textContent = 'nav.bdnav2>button.bdsync{position:static !important;display:block;width:100%;margin-top:8px;min-height:48px !important;font-size:14px !important;border-radius:14px !important;box-shadow:none !important;flex:0 0 auto;z-index:auto !important}';
     document.head.appendChild(st2);
     setInterval(moveSync, 400);
+    /* Status box under the Sync button: which computers are on, register mode, KORONA sync. */
+    var stLines = null, stAt = 0, stBusy = false;
+    function agoTxt(ms) { var m = Math.round(ms / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; }
+    function statusLines(devs, mine) {
+      var L = [], i;
+      if (devs) { for (i = 0; i < devs.devices.length; i++) { var d = devs.devices[i], on = devs.now - d.at < 120000; L.push({ ok: on, t: d.name + (on ? ' computer: on' : ' computer: off, last seen ' + agoTxt(devs.now - d.at)) }); } if (!devs.devices.length) L.push({ ok: false, t: 'No Mac or Windows computer has checked in yet' }); }
+      else if (mine) L.push({ ok: true, t: 'This computer: on' + (mine.linked ? '' : ' (not linked to the website)') });
+      var lv = null; try { lv = BD.get('live', null); } catch (e) { /* none */ }
+      L.push(lv && lv.on ? { ok: true, t: 'Register: live, ringing real sales' } : { ok: false, t: 'Register: practice mode (sales are not real)' });
+      var ks = null; try { ks = BD.get('korSync', null); } catch (e) { /* none */ }
+      var last = ks && ks.last;
+      L.push(!last ? { ok: false, t: 'KORONA: never synced' } : last.ok ? { ok: true, t: 'KORONA: synced ' + agoTxt(Date.now() - Date.parse(last.at)) } : { ok: false, t: 'KORONA: last sync FAILED' });
+      return L;
+    }
+    function refreshStatus() {
+      if (stBusy || Date.now() - stAt < 15000) return; stBusy = true; stAt = Date.now();
+      var done = function (devs, mine) { stBusy = false; stLines = statusLines(devs, mine); paintStatus(); };
+      try {
+        if (window.BDDevices) window.BDDevices().then(function (j) { done(j, null); }, function () { done(null, { linked: true }); });
+        else if (window.BDOffice && window.BDOffice.info) window.BDOffice.info().then(function (i) { done(null, i || {}); }, function () { done(null, {}); });
+        else done(null, {});
+      } catch (e) { stBusy = false; }
+    }
+    function paintStatus() {
+      var nav = document.querySelector('nav[aria-label="Back office"]'); if (!nav || !stLines || !nav.querySelector('button.bdsync')) return;
+      var d = document.getElementById('bdstat');
+      if (!d) { d = document.createElement('div'); d.id = 'bdstat'; d.style.cssText = 'margin-top:8px;border:2px solid #1F7A3F;border-radius:12px;padding:10px;background:#EAF6EE;color:#14572D;font:700 13px system-ui,sans-serif;line-height:1.5;flex:0 0 auto'; }
+      var bad = stLines.some(function (l) { return !l.ok; });
+      d.style.borderColor = bad ? '#B3261E' : '#1F7A3F'; d.style.background = bad ? '#FBE9E7' : '#EAF6EE'; d.style.color = bad ? '#8C1D14' : '#14572D';
+      var h = ''; stLines.forEach(function (l) { h += '<div>' + (l.ok ? '\u2714 ' : '\u2716 ') + l.t.replace(/</g, '&lt;') + '</div>'; }); if (d.__h !== h) { d.innerHTML = h; d.__h = h; }
+      var tb = document.getElementById('bdtoast'); var after = tb && nav.contains(tb) ? tb : nav.querySelector('button.bdsync');
+      if (d.parentNode !== nav || after.nextSibling !== d) nav.insertBefore(d, after.nextSibling);
+    }
+    setInterval(function () { refreshStatus(); paintStatus(); }, 1000);
     /* Rebuild at once (before the screen paints) whenever a screen redraw puts the old menu back: no flicker while typing. */
     try { new MutationObserver(function () { build(); moveSync(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) { /* older browser: the timer still works */ }
   })();

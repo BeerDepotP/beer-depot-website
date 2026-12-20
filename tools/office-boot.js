@@ -190,6 +190,7 @@
       up.innerHTML = h; var go = document.getElementById('bdo-upgo'); if (go) go.onclick = function () { upLoad(true); };
     };
     var upLoad = function (send) { return post({ action: send ? 'update-send' : 'update-status' }, true).then(function (r) { if (r.status !== 200) { up.innerHTML = '<div style="color:#B3261E">' + esc((r.data && r.data.error) || 'Try again.') + '</div>'; return; } var j = r.data; upDraw(j); clearTimeout(upT); if (up.style.display !== 'none' && (send || (j.cmd && j.now - j.cmd.at < 120000))) upT = setTimeout(function () { upLoad(false); }, 3000); }); };
+    window.BDDevices = function () { return post({ action: 'update-status' }, true).then(function (r) { return r.status === 200 ? r.data : null; }); };
     ub.onclick = function () { if (up.style.display === 'none') { up.style.display = 'block'; upLoad(false); } else { up.style.display = 'none'; clearTimeout(upT); } };
     document.body.appendChild(ub); document.body.appendChild(up);
     /* Store switch: each store keeps its own products, sales, receipts and gift cards (store 1 = the original data) */
