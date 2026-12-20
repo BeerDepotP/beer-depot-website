@@ -386,6 +386,9 @@
     <div id="stf-list"></div>
     <h3 class="grp">Changes</h3>
     <div class="card sp-card bt-card"><label class="help" for="act-who">Show Changes By</label><select id="act-who"></select><div id="act-list"></div></div>
+    <h3 class="grp">Go Back in Time</h3>
+    <div class="card sp-card bt-card"><p class="help" style="margin:0 0 6px">If something got messed up on the website copy, put an older version back. The website saves an older copy of each list about every 20 minutes. Your computers pick up the older version within a few seconds. The current version is saved first, so you can undo this.</p>
+      <button class="btn ghost" type="button" id="hist-show">Show Older Versions</button><div id="hist-list"></div></div>
   </section>
 </div>
 </main>
@@ -547,6 +550,15 @@ async function start(){
 }
 $("#so").onclick = async () => { try{ await api("/api/login", {action:"logout"}); }catch(e){} ls.set("bdo-pin",""); pin = ""; showGate(""); };
 start();
+
+/* ---------- go back in time ---------- */
+const HIST_NAMES = { products:"Products", orders:"Orders", supSet:"Supplier settings", pendingProducts:"New products from invoices", "state:Receive:v1":"Receive screen", "state:Order:v1":"Ordering screen", "state:Settings:v1":"Settings" };
+const histName = k => HIST_NAMES[k] || (/^sales:/.test(k) ? "Sales " + k.slice(6) : k);
+async function histLoad(){ try{ const r = await api("/api/office",{action:"hist"}); const h = r.hist||{}; const keys = Object.keys(h).filter(k=>h[k].length).sort((a,b)=>histName(a).localeCompare(histName(b)));
+  $("#hist-list").innerHTML = keys.length ? keys.map(k=>`<div style="padding:8px 0;border-top:1px solid #EFE7D6"><b>${esc(histName(k))}</b>${h[k].map(v=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0"><span class="help" style="margin:0">${esc(new Date(v.at).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}))} &middot; ${Math.round(v.len/1024).toLocaleString("en-US")} KB</span><button class="btn ghost" type="button" data-hk="${esc(k)}" data-hat="${v.at}">Put This Back</button></div>`).join("")}</div>`).join("") : '<p class="help">No older versions saved yet. They appear after data changes.</p>'; }catch(e){ toast(e.message,true); } }
+document.addEventListener("click", async e=>{ if(e.target.id==="hist-show") return histLoad(); const b=e.target.closest("[data-hk]"); if(!b) return;
+  if(!(await askYes("Put back the older version of " + histName(b.dataset.hk) + " from " + new Date(Number(b.dataset.hat)).toLocaleString("en-US") + "? What is there now is saved first.", "Put It Back", true))) return;
+  try{ await api("/api/office",{action:"hist-restore",key:b.dataset.hk,at:Number(b.dataset.hat)}); toast("Put back. Your computers will pick it up in a few seconds."); histLoad(); }catch(err){ toast(err.message,true); } });
 </script>
 </body>
 </html>

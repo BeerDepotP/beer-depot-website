@@ -26,6 +26,30 @@ export async function putChunk(st, key, i, n, text, len) {
   }
   return 0;
 }
+// ---- Version history: before a key is overwritten, its current pieces are copied aside (at most one copy per 20 minutes), so a bad save can be rolled back.
+const hsafe = k => safe(k);
+export async function readHist(st) { return (await st.get("_hist", { type: "json" })) || {}; }
+export async function snapshotKey(st, key, force) {
+  key = keyName(key); const idx = await readIdx(st), m = idx[key]; if (!m || !m.n || !m.at) return false;
+  const hist = await readHist(st), list = hist[key] || [];
+  if (!force && list.length && Date.now() - list[0].at < 20 * 60 * 1000) return false; // newest copy is recent enough
+  if (list.some(h => h.at === m.at)) return false;
+  for (let j = 0; j < m.n; j++) await st.set(`h/${hsafe(key)}/${m.at}/${j}`, (await st.get(`d/${safe(key)}/${j}`)) || "");
+  list.unshift({ at: m.at, n: m.n, len: m.len });
+  const keep = (m.len || 0) > 1024 * 1024 ? 4 : 24;
+  const gone = list.splice(keep);
+  for (const g of gone) for (let j = 0; j < g.n; j++) await st.delete(`h/${hsafe(key)}/${g.at}/${j}`);
+  hist[key] = list; await st.setJSON("_hist", hist); return true;
+}
+export async function restoreVersion(st, key, at) {
+  key = keyName(key); const hist = await readHist(st), h = (hist[key] || []).find(x => x.at === Number(at)); if (!h) return 0;
+  await snapshotKey(st, key, true).catch(() => {});
+  const idx = await readIdx(st), old = idx[key] ? idx[key].n : 0;
+  for (let j = 0; j < h.n; j++) await st.set(`d/${safe(key)}/${j}`, (await st.get(`h/${hsafe(key)}/${h.at}/${j}`)) || "");
+  const now = Date.now(); idx[key] = { n: h.n, len: h.len, at: now }; await st.setJSON("_idx", idx);
+  for (let j = h.n; j < old; j++) await st.delete(`d/${safe(key)}/${j}`);
+  return now;
+}
 export async function getChunk(st, key, i) { return (await st.get(`d/${safe(key)}/${Number(i) || 0}`)) || ""; }
 export async function delKey(st, key) {
   key = keyName(key); const idx = await readIdx(st), n = idx[key] ? idx[key].n : 0;

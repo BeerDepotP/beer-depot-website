@@ -102,7 +102,13 @@
         if (best < 0) return null; var od2 = new Date(O[best].at); od2.setHours(0, 0, 0, 0); var days = Math.round((rdd - od2) / 864e5); O[best].received = rdd.toISOString(); BD.set('orders', O);
         var SS = BD.get('supSet', {}) || {}, cur = SS[dist] || (SS[dist] = {}); cur.deliv = (cur.deliv || []).concat([{ ordered: O[best].at.slice(0, 10), received: localISO(rdd), days: days }]).slice(-8); BD.set('supSet', SS); return days; } catch (e) { return null; } },
     noteX: function (lines) { var X = BD.get('catx', null); if (!X) return; var ch = false; (lines || []).forEach(function (l) { if (!l.pid && !l.lotto) { var id = 'x:' + l.name; if (!X[id]) { var q = l.u != null ? l.u : (l.qty || 1), ca = l.cashEx != null ? l.cashEx : (l.cents || 0); X[id] = { id: id, name: l.name, group: l.grp || 'Other', price: q ? Math.round(ca / q) : ca, cost: 0, tax: l.txbl !== false, w: 1 }; ch = true; } } }); if (ch) BD.set('catx', X); },
-    pushReceipt: function (entry) { try { BD.noteX(entry.lines); } catch (e) { /* ignore */ } entry.live = BD.isLive(); var key = 'sales:' + new Date().toISOString().slice(0, 7); var m = BD.get(key, []); m.push(entry); BD.set(key, m); BD.pushOutbox('sale', entry); },
+    pushReceipt: function (entry) { try { BD.noteX(entry.lines); } catch (e) { /* ignore */ } entry.live = BD.isLive(); var key = 'sales:' + new Date().toISOString().slice(0, 7);
+      /* A damaged month file used to read as empty, and the next sale then replaced the whole month with one receipt. Now the damaged text is kept aside and the month is rebuilt from the journal (a second, append-only copy of every receipt). */
+      var m, txt = null; try { txt = raw.get(key); m = txt == null ? [] : JSON.parse(txt); if (!Array.isArray(m)) throw new Error('not a list'); } catch (e) { try { if (txt != null) raw.set('damaged:' + key + ':' + Date.now(), txt); } catch (e2) { /* ignore */ } try { m = JSON.parse(raw.get('journal:' + key) || '[]'); if (!Array.isArray(m)) m = []; } catch (e3) { m = []; } try { window.__bdDamaged = key; } catch (e4) { /* ignore */ } }
+      var jn = []; try { jn = JSON.parse(raw.get('journal:' + key) || '[]'); if (!Array.isArray(jn)) jn = []; } catch (e) { jn = []; }
+      m.push(entry); BD.set(key, m);
+      try { jn.push(entry); raw.set('journal:' + key, JSON.stringify(jn)); } catch (e) { /* ignore */ }
+      BD.pushOutbox('sale', entry); },
     // Live mode: sales and booked stock receipts are queued here until they have been sent to KORONA.
     isLive: function () { var l = BD.get('live', null); return !!(l && l.on); },
     pushOutbox: function (type, payload) { if (!BD.isLive()) return; var q = BD.get('outbox', []); q.push({ id: type + ':' + Date.now() + ':' + q.length, type: type, at: new Date().toISOString(), payload: payload, sent: null }); BD.set('outbox', q); },

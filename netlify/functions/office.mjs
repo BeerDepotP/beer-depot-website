@@ -12,7 +12,7 @@ import { checkPin, pinUser, json, needsCode, CODE_MSG } from "../lib/pin.mjs";
 import { makeKorona } from "../lib/office-kor.mjs";
 import { makeInvoice } from "../lib/office-inv.mjs";
 import { sendUpdate, readCmd, seen, ack, backupReport, view as cmdView } from "../lib/remote-cmd.mjs";
-import { okStore, sfx, officeStore, pinStore, keyName, readIdx, putChunk, getChunk, delKey, putJobPiece, getJobPiece, getJobMeta, dropJob, okId } from "../lib/office-store.mjs";
+import { okStore, sfx, officeStore, pinStore, keyName, readIdx, putChunk, getChunk, readHist, snapshotKey, restoreVersion, delKey, putJobPiece, getJobPiece, getJobMeta, dropJob, okId } from "../lib/office-store.mjs";
 
 export default async (req) => {
   if (req.method !== "POST") return json({ error: "Not allowed." }, 405);
@@ -24,7 +24,7 @@ export default async (req) => {
   const who = await pinUser(pinStore(), b.pin), canWrite = !!(who && (who.owner || who.boss));
   if (needsCode(who)) return json({ error: CODE_MSG }, 403);
   const store = okStore(b.store), st = officeStore(store), a = b.action;
-  const VIEW = ["ping", "versions", "load", "get", "photo-get", "inv-info", "print-status", "update-status", "rc-status", "job-status", "job-get"];
+  const VIEW = ["ping", "hist", "versions", "load", "get", "photo-get", "inv-info", "print-status", "update-status", "rc-status", "job-status", "job-get"];
   if (!canWrite && !VIEW.includes(a) && !(a === "kor" && (b.fn === "info" || b.fn === "editInfo"))) return json({ error: "This sign-in can only look. Ask the owner or a manager to make changes." }, 403);
   if (a === "rc-run" && !(who && who.owner)) return json({ error: "Only the owner can do that." }, 403);
   try {
@@ -75,9 +75,17 @@ export default async (req) => {
         const idx = await readIdx(st), cur = (idx[keyName(b.key)] || {}).at || 0;
         if (cur !== Number(b.base)) return json({ conflict: true, at: cur, error: "Changed on another device." }, 409);
       }
+      if ((Number(b.i) || 0) === 0) {
+        // Safety: a big record that suddenly shrinks to under half is refused (a wrong or empty copy); the computer is told and the good copy stays.
+        const m = (await readIdx(st))[keyName(b.key)];
+        if (m && m.len > 100000 && Number(b.len) < m.len * 0.5 && !b.okShrink) return json({ shrink: true, error: "That copy of " + keyName(b.key) + " is much smaller than the one on the website, so it was not saved." }, 422);
+        await snapshotKey(st, b.key).catch(() => {});
+      }
       const at = await putChunk(st, b.key, b.i, b.n, b.text, b.len);
       return json({ ok: true, at });
     }
+    if (a === "hist") { const h = await readHist(st); const o = {}; Object.keys(h).forEach(k => { o[k] = h[k].map(x => ({ at: x.at, len: x.len })); }); return json({ hist: o }); }
+    if (a === "hist-restore") { if (!(who && (who.owner || who.boss))) return json({ error: "Only the owner or a manager can do that." }, 403); const at = await restoreVersion(st, b.key, b.at); return at ? json({ ok: true, at }) : json({ error: "That version is gone." }, 404); }
     if (a === "del") { await delKey(st, b.key); return json({ ok: true }); }
     if (a === "kor" && store !== "1") return json({ error: "This store does not use KORONA." }, 400);
     if (a === "kor") {
