@@ -16,6 +16,7 @@
     keys: function () { return DISK ? DISK.keys() : Object.keys(LS).filter(function (k) { return k.indexOf('bd:') === 0; }).map(function (k) { return k.slice(3); }); },
     del: function (k) { if (DISK) DISK.del(k); else LS.removeItem('bd:' + k); }
   };
+  window.bdToast = function (text) { try { var d = document.getElementById('bdtoast'); if (!d) { d = document.createElement('div'); d.id = 'bdtoast'; d.setAttribute('role', 'alert'); d.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:99999;max-width:92vw;background:#1D1B16;color:#fff;border:3px solid #F5C518;border-radius:14px;padding:14px 18px;font:700 16px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.4)'; document.body.appendChild(d); } d.textContent = text; d.style.display = 'block'; clearTimeout(d.__t); d.__t = setTimeout(function () { d.style.display = 'none'; }, 7000); } catch (e) { /* ignore */ } };
   var BD = window.BD = {
     sideLayout: function () {
       // The buttons in the right-hand panel of the register (2 columns). fn names are handled by Main.dc.html.
@@ -272,9 +273,20 @@
       if (settingsEl) { settingsEl.setAttribute('data-ic', IC['Settings']); settingsEl.className = 'bdset'; nav.appendChild(settingsEl); }
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(build, 50); }); else setTimeout(build, 50);
-    setInterval(build, 400);
+    /* The Sync now button lives in the left menu, right under Settings. */
+    function moveSync() {
+      var nav = document.querySelector('nav[aria-label="Back office"]'); if (!nav || !nav.querySelector(':scope > .bdbig')) return;
+      var bs = document.querySelectorAll('button'), btn = null, i;
+      for (i = 0; i < bs.length; i++) { var t = (bs[i].textContent || '').trim(); if (/^Sync(ing\.\.\.| now)/.test(t) && !nav.contains(bs[i])) { btn = bs[i]; break; } }
+      if (!btn) return;
+      btn.className = (btn.className ? btn.className + ' ' : '') + 'bdsync'; nav.appendChild(btn);
+    }
+    var st2 = document.createElement('style');
+    st2.textContent = 'nav.bdnav2>button.bdsync{position:static !important;display:block;width:100%;margin-top:8px;min-height:48px !important;font-size:14px !important;border-radius:14px !important;box-shadow:none !important;flex:0 0 auto;z-index:auto !important}';
+    document.head.appendChild(st2);
+    setInterval(moveSync, 400);
     /* Rebuild at once (before the screen paints) whenever a screen redraw puts the old menu back: no flicker while typing. */
-    try { new MutationObserver(function () { build(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) { /* older browser: the timer still works */ }
+    try { new MutationObserver(function () { build(); moveSync(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) { /* older browser: the timer still works */ }
   })();
 
   BD.gc = {
