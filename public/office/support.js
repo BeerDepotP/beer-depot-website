@@ -772,7 +772,7 @@
   // Keys of state that are saved per board. Anything not listed starts fresh each time the board opens.
   var KEEP = {
     Receive: ['promotions', 'invoices', 'counts', 'adjLog', 'lists', 'lines', 'inv', 'dist', 'dt', 'comment', 'ext', 'draftId', 'retailOrig', 'tQueue', 'savedTags', 'tSaveGroup', 'tStyle', 'tCredit', 'tDist', 'minMargin', 'tSize', 'tSmW', 'tSmH', 'sTally', 'countId', 'invGroup', 'invZero', 'sMode', 'sLast'],
-    Main: ['archive', 'sale', 'parked', 'parkNo', 'shelf', 'shelfNo'],
+    Main: ['archive', 'sale', 'parked', 'parkNo', 'shelf', 'shelfNo', 'cart', 'taxEx', 'cust', 'saleName', 'ageOK'],
     Customers: ['list', 'arch'], GiftCards: [], Managers: [], CashDrawer: [], Receipts: ['receipts'], Settings: ['vals'], Buttons: ['screens', 'next', 'hist', 'kv'], CardMachine: [], Order: ['edits', 'act', 'over', 'overDay', 'vg', 'vq']
   };
 
