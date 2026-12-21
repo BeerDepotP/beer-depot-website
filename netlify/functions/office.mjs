@@ -57,7 +57,7 @@ export default async (req) => {
     if (a === "update-status") return json(await cmdView());
     if (a === "backup-report") { await backupReport(b.device, b.ok, b.msg, b.keys); return json({ ok: true }); }
     if (a === "update-ack") { await ack(b.device, b.id, b.ok, b.msg, b.ver); return json({ ok: true }); }
-    if (a === "versions") { await seen(b.device).catch(() => {}); const cmd = await readCmd().catch(() => null); const idx = await readIdx(st), v = {}; for (const k of Object.keys(idx)) v[k] = { at: idx[k].at || 0, n: idx[k].n, len: idx[k].len }; return json({ v, cmd }); }
+    if (a === "versions") { await seen(b.device).catch(() => {}); const cmd = await readCmd().catch(() => null); const idx = await readIdx(st), v = {}; for (const k of Object.keys(idx)) v[k] = { at: idx[k].at || 0, n: idx[k].n, len: idx[k].len }; const out = { v, cmd }; if (b.devs) out.devs = await cmdView().catch(() => null); return json(out); }
     if (a === "load") {
       const idx = await readIdx(st), keys = {}, rest = []; let used = 0;
       for (const k of Object.keys(idx)) {

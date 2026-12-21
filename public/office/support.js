@@ -294,7 +294,16 @@
       var nav = document.querySelector('nav[aria-label="Back office"]'); if (!nav || !nav.querySelector(':scope > .bdbig')) return;
       var bs = document.querySelectorAll('button'), btn = null, i;
       for (i = 0; i < bs.length; i++) { var t = (bs[i].textContent || '').trim(); if (/^Sync(ing\.\.\.| now)/.test(t) && !nav.contains(bs[i])) { btn = bs[i]; break; } }
-      if (!btn) return;
+      var own = document.getElementById('bdsynx');
+      if (!btn) {
+        /* Screens with no Sync button of their own (Reports, Receipts, Customers...) get one here, so the sync box is on every back office screen. */
+        if (!window.BD || !BD.kor || !BD.kor.sync) return;
+        if (!own) { own = document.createElement('button'); own.id = 'bdsynx'; own.className = 'bdsync'; own.type = 'button'; own.style.cssText = 'cursor:pointer;font:700 14px system-ui,sans-serif;border:2px solid #1F7A3F;text-align:center'; own.onclick = function () { if (own.__busy) return; own.__busy = true; own.textContent = 'Syncing...'; BD.kor.sync({ enable: true }).then(function (r) { if (r && r.ok) { setTimeout(function () { window.location.reload(); }, 800); } else { own.__busy = false; stAt = 0; window.alert('Sync problem: ' + ((r && r.error) || 'try again')); } }, function () { own.__busy = false; }); }; nav.appendChild(own); }
+        if (!own.__busy) { var sb = BD.syncBadge(), tx = 'Sync now \u00B7 ' + sb.text; if (own.textContent !== tx) own.textContent = tx; }
+        var tb0 = document.getElementById('bdtoast'); if (tb0 && nav.contains(tb0) && own.nextSibling !== tb0) own.parentNode.insertBefore(tb0, own.nextSibling);
+        return;
+      }
+      if (own && own.parentNode) own.parentNode.removeChild(own);
       btn.className = (btn.className ? btn.className + ' ' : '') + 'bdsync'; nav.appendChild(btn); var tb = document.getElementById('bdtoast'); if (window.__bdT && Date.now() < window.__bdT.until) { if (!tb || !nav.contains(tb) || tb.style.display === 'none') window.bdToast(window.__bdT.text, true); else nav.appendChild(tb); }
     }
     var st2 = document.createElement('style');
@@ -308,30 +317,48 @@
       var L = [], i;
       if (devs) { for (i = 0; i < devs.devices.length; i++) { var d = devs.devices[i], on = devs.now - d.at < 120000; L.push({ ok: on, t: d.name + (on ? ' computer: on' : ' computer: off, last seen ' + agoTxt(devs.now - d.at)) }); } if (!devs.devices.length) L.push({ ok: false, t: 'No Mac or Windows computer has checked in yet' }); }
       else if (mine) L.push({ ok: true, t: 'This computer: on' + (mine.linked ? '' : ' (not linked to the website)') });
+      if (mine && mine.linked !== undefined && window.BDOffice) {
+        var lo = mine.lastOk ? Date.parse(mine.lastOk) : 0, wl = Date.now() - lo;
+        if (!mine.linked) L.push({ ok: false, t: 'Website: not linked (Settings)' });
+        else if (mine.warn) L.push({ ok: false, t: 'Website: a change was held back, see Settings' });
+        else if (mine.lastError || !lo || wl > 120000) L.push({ ok: false, t: 'Website: cannot reach it' + (lo ? ', last ok ' + agoTxt(wl) : '') });
+        else L.push({ ok: true, t: 'Website: synced' + (mine.waiting ? ' (sending ' + mine.waiting + ' changes)' : '') });
+      }
       var lv = null; try { lv = BD.get('live', null); } catch (e) { /* none */ }
-      L.push(lv && lv.on ? { ok: true, t: 'Register: live, ringing real sales' } : { ok: false, t: 'Register: practice mode (sales are not real)' });
+      L.push(lv && lv.on ? { ok: true, t: 'Register: live, ringing real sales' } : { ok: false, soft: true, t: 'Register: practice mode (sales are not real)' });
       var ks = null; try { ks = BD.get('korSync', null); } catch (e) { /* none */ }
       var last = ks && ks.last;
-      L.push(!last ? { ok: false, t: 'KORONA: never synced' } : last.ok ? { ok: true, t: 'KORONA: synced ' + agoTxt(Date.now() - Date.parse(last.at)) } : { ok: false, t: 'KORONA: last sync FAILED' });
+      L.push(!last ? { ok: false, t: 'KORONA: never synced' } : last.ok ? { ok: Date.now() - Date.parse(last.at) <= 15 * 60000, t: 'KORONA: synced ' + agoTxt(Date.now() - Date.parse(last.at)) } : { ok: false, t: 'KORONA: last sync FAILED' });
       return L;
     }
     function refreshStatus() {
       if (stBusy || Date.now() - stAt < 15000) return; stBusy = true; stAt = Date.now();
-      var done = function (devs, mine) { stBusy = false; stLines = statusLines(devs, mine); paintStatus(); };
+      var oi = null, finish = function (devs) { stBusy = false; stLines = statusLines(devs, oi); paintStatus(); };
       try {
-        if (window.BDDevices) window.BDDevices().then(function (j) { done(j, null); }, function () { done(null, { linked: true }); });
-        else if (window.BDOffice && window.BDOffice.info) window.BDOffice.info().then(function (i) { done(null, i || {}); }, function () { done(null, {}); });
-        else done(null, {});
+        var pi = (window.BDOffice && window.BDOffice.info) ? window.BDOffice.info().then(function (i) { oi = i || {}; }, function () { oi = {}; }) : Promise.resolve();
+        pi.then(function () {
+          if (window.BDDevices) return window.BDDevices().then(function (j) { finish(j); }, function () { oi = oi || { linked: true }; finish(null); });
+          if (oi && oi.linked && oi.devs && oi.devs.devices && oi.devs.devices.length) return finish(oi.devs);
+          finish(null);
+        });
       } catch (e) { stBusy = false; }
     }
     function paintStatus() {
       var nav = document.querySelector('nav[aria-label="Back office"]'); if (!nav || !stLines || !nav.querySelector('button.bdsync')) return;
+      var btn = nav.querySelector('button.bdsync');
       var d = document.getElementById('bdstat');
-      if (!d) { d = document.createElement('div'); d.id = 'bdstat'; d.style.cssText = 'margin-top:8px;border:2px solid #1F7A3F;border-radius:12px;padding:10px;background:#EAF6EE;color:#14572D;font:700 13px system-ui,sans-serif;line-height:1.5;flex:0 0 auto'; }
-      var bad = stLines.some(function (l) { return !l.ok; });
-      d.style.borderColor = bad ? '#B3261E' : '#1F7A3F'; d.style.background = bad ? '#FBE9E7' : '#EAF6EE'; d.style.color = bad ? '#8C1D14' : '#14572D';
-      var h = ''; stLines.forEach(function (l) { h += '<div>' + (l.ok ? '\u2714 ' : '\u2716 ') + l.t.replace(/</g, '&lt;') + '</div>'; }); if (d.__h !== h) { d.innerHTML = h; d.__h = h; }
-      var tb = document.getElementById('bdtoast'); var after = tb && nav.contains(tb) ? tb : nav.querySelector('button.bdsync');
+      if (!d) { d = document.createElement('div'); d.id = 'bdstat'; }
+      /* The whole box is green when KORONA was synced in the last 15 minutes and at least one computer is on. Anything else wrong turns the whole box red. The register practice-mode line stays red writing but does not change the box. */
+      var fresh = true, anyOn = false, anyDev = false, hard = false;
+      try { fresh = !!BD.syncBadge().fresh; } catch (e) { fresh = true; }
+      stLines.forEach(function (l) { if (/computer: on/.test(l.t)) anyOn = true; if (/computer: /.test(l.t)) anyDev = true; if (!l.ok && !l.soft && !/computer: /.test(l.t) && !/^KORONA/.test(l.t)) hard = true; });
+      var bad = !fresh || hard || (anyDev && !anyOn);
+      var bc = bad ? '#B3261E' : '#1F7A3F', bg = bad ? '#FBE9E7' : '#EAF6EE', fg = bad ? '#8C1D14' : '#14572D';
+      d.style.cssText = 'margin-top:0;border:2px solid ' + bc + ';border-top:0;border-radius:0 0 14px 14px;padding:8px 10px 10px;background:' + bg + ';color:' + fg + ';font:700 13px system-ui,sans-serif;line-height:1.5;flex:0 0 auto';
+      btn.style.setProperty('border-radius', '14px 14px 0 0', 'important'); btn.style.setProperty('border-bottom', '0', 'important'); btn.style.setProperty('margin-bottom', '0', 'important');
+      btn.style.setProperty('border-color', bc, 'important'); btn.style.setProperty('background', bg, 'important'); btn.style.setProperty('color', fg, 'important');
+      var h = ''; stLines.forEach(function (l) { h += '<div style="color:' + (l.ok ? fg : '#B3261E') + '">' + (l.ok ? '\u2714 ' : '\u2716 ') + l.t.replace(/</g, '&lt;') + '</div>'; }); h += '<!--' + (bad ? 'r' : 'g') + '-->'; if (d.__h !== h) { d.innerHTML = h; d.__h = h; }
+      var tb = document.getElementById('bdtoast'); var after = tb && nav.contains(tb) ? tb : btn;
       if (d.parentNode !== nav || after.nextSibling !== d) nav.insertBefore(d, after.nextSibling);
     }
     setInterval(function () { refreshStatus(); paintStatus(); }, 1000);
