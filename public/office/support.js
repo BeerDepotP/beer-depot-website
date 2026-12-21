@@ -244,15 +244,15 @@
     var NAMES = { 'Stock': 'Stock', 'Business': 'Business', 'Setup': 'Setup' };
     var IC = { 'Ordering': '\uD83D\uDCCB', 'Receive stock': '\uD83D\uDCE6', 'Products': '\uD83C\uDFF7\uFE0F', 'Analytics': '\uD83D\uDCCA', 'Invoices': '\uD83E\uDDFE', 'Warehouse': '\uD83C\uDFED', 'Stock adjustments': '\u00B1', 'Inventories': '\uD83D\uDCDD', 'Price tags': '\uD83C\uDFF7\uFE0F', 'Product lists': '\uD83D\uDCD1', 'Promotions': '\uD83C\uDF81', 'Import from KORONA': '\u2B07\uFE0F', 'Reports': '\uD83D\uDCC8', 'Tax report': '\uD83C\uDFDB\uFE0F', 'Receipts': '\uD83E\uDDFE', 'Transactions': '\uD83D\uDCB5', 'Customers': '\uD83D\uDC65', 'Gift cards': '\uD83C\uDF9F\uFE0F', 'Managers & price log': '\uD83D\uDD11', 'Cash drawer': '\uD83D\uDCB0', 'Settings': '\u2699\uFE0F', 'Card machine': '\uD83D\uDCB3', 'Receipt designer': '\uD83D\uDDA8\uFE0F', 'Button editor': '\uD83D\uDD18' };
     var css = '@media (min-width:821px){nav.bdnav2{flex:0 0 280px !important;width:280px !important;max-width:280px !important}}' +
-      'nav.bdnav2{height:100vh !important;max-height:100vh !important;overflow-y:auto !important;box-sizing:border-box !important;padding:14px 12px !important;gap:8px !important}' +
+      'nav.bdnav2{height:100vh !important;max-height:100vh !important;overflow-y:auto !important;box-sizing:border-box !important;padding:10px 12px !important;gap:6px !important}' +
       'nav.bdnav2 .bdbig{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:auto;gap:8px;flex:0 0 auto}' +
-      'nav.bdnav2 .bdbig>a,nav.bdnav2 .bdbig>button{display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;line-height:1.15;padding:4px !important;aspect-ratio:1 / 1;border-radius:14px !important;border:2px solid rgba(242,107,29,.6) !important;font-size:13.5px !important;font-weight:800;cursor:pointer;min-width:0;box-sizing:border-box;background:rgba(242,107,29,.14)}' +
-      'nav.bdnav2>a.bdset{display:flex !important;align-items:center;justify-content:center;gap:10px;min-height:48px;border-radius:14px !important;border:2px solid rgba(242,107,29,.6) !important;background:rgba(242,107,29,.14);font-size:15px !important;font-weight:800;cursor:pointer;flex:0 0 auto}' +
+      'nav.bdnav2 .bdbig>a,nav.bdnav2 .bdbig>button{display:flex !important;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;line-height:1.15;padding:4px !important;aspect-ratio:1.55 / 1;border-radius:14px !important;border:2px solid rgba(242,107,29,.6) !important;font-size:13px !important;font-weight:800;cursor:pointer;min-width:0;box-sizing:border-box;background:rgba(242,107,29,.14)}' +
+      'nav.bdnav2>a.bdset{display:flex !important;align-items:center;justify-content:center;gap:10px;min-height:42px;border-radius:14px !important;border:2px solid rgba(242,107,29,.6) !important;background:rgba(242,107,29,.14);font-size:15px !important;font-weight:800;cursor:pointer;flex:0 0 auto}' +
       'nav.bdnav2>a.bdset::before{content:attr(data-ic);font-size:20px}' +
       'nav.bdnav2 .bdbig>a:hover,nav.bdnav2 .bdbig>button:hover{border-color:#F26B1D !important}' +
-      'nav.bdnav2 [data-ic]::before{content:attr(data-ic);font-size:26px;line-height:1}' +
+      'nav.bdnav2 [data-ic]::before{content:attr(data-ic);font-size:22px;line-height:1}' +
       'nav.bdnav2 details.bdgrp{flex:0 0 auto;border:1px solid rgba(233,223,204,.22);border-radius:14px;background:rgba(255,255,255,.04);overflow:hidden}' +
-      'nav.bdnav2 details.bdgrp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 14px;font-size:15px;font-weight:700;color:#E9DFCC}' +
+      'nav.bdnav2 details.bdgrp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:40px;padding:0 14px;font-size:14.5px;font-weight:700;color:#E9DFCC}' +
       'nav.bdnav2 details.bdgrp>summary::-webkit-details-marker{display:none}' +
       'nav.bdnav2 details.bdgrp>summary::after{content:"\\25BE";color:#CDBF9F}' +
       'nav.bdnav2 details.bdgrp[open]>summary::after{content:"\\25B4"}' +
@@ -314,7 +314,7 @@
     /* Status box under the Sync button: which computers are on, register mode, KORONA sync. */
     var stLines = null, stAt = 0, stBusy = false;
     function agoTxt(ms) { var m = Math.round(ms / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; }
-    function statusLines(devs, mine) {
+    function statusLines(devs, mine, bk) {
       var L = [], i;
       if (devs) { for (i = 0; i < devs.devices.length; i++) { var d = devs.devices[i], on = devs.now - d.at < 120000; L.push({ ok: on, t: d.name + (on ? ' computer: on' : ' computer: off, last seen ' + agoTxt(devs.now - d.at)) }); } if (!devs.devices.length) L.push({ ok: false, t: 'No Mac or Windows computer has checked in yet' }); }
       else if (mine) L.push({ ok: true, t: 'This computer: on' + (mine.linked ? '' : ' (not linked to the website)') });
@@ -339,13 +339,38 @@
       if (!last && !srvAt) L.push({ ok: false, t: 'KORONA: never synced' });
       else if (last && !last.ok && !srvAt) L.push({ ok: false, t: 'KORONA: last sync FAILED' });
       else L.push({ ok: Date.now() - bestAt <= 15 * 60000, t: 'KORONA: synced ' + agoTxt(Date.now() - bestAt) });
+      /* Backups (owner 2026-12-20): every place a backup is kept, how long ago, red when something is wrong. */
+      try {
+        if (bk && bk.last !== undefined) {
+          var bl = bk.last || {}, bat = bl.at ? Date.parse(bl.at) : 0;
+          if (bl.warn) L.push({ bk: true, ok: false, t: 'Backup on this computer: check your data, see Settings' });
+          else if (bl.ok === false) L.push({ bk: true, ok: false, t: 'Backup on this computer FAILED: ' + String(bl.error || 'see Settings').slice(0, 70) });
+          else if (bat) L.push({ bk: true, ok: true, t: 'Backup on this computer: saved ' + agoTxt(Date.now() - bat) });
+          if (!bk.extraDir) L.push({ bk: true, ok: false, soft: true, t: 'Second backup folder: not set up (Settings)' });
+          else {
+            if (bl.extraOk === false) L.push({ bk: true, ok: false, t: 'Second backup folder FAILED: ' + String(bl.extraError || 'cannot save there').slice(0, 70) });
+            else if (bl.extraOk && bat) L.push({ bk: true, ok: true, t: 'Second backup folder: saved ' + agoTxt(Date.now() - bat) });
+            var wb = bk.web || {}, wat = wb.at ? Date.parse(wb.at) : 0;
+            if (wb.ok === false) L.push({ bk: true, ok: false, t: 'Website copy FAILED: ' + String(wb.error || 'see Settings').slice(0, 70) });
+            else if (wb.ok && wat) L.push({ bk: true, ok: Date.now() - wat < 30 * 3600000, t: 'Website copy in second folder: saved ' + agoTxt(Date.now() - wat) });
+            else L.push({ bk: true, ok: false, soft: true, t: 'Website copy in second folder: not saved yet today' });
+          }
+        } else if (devs && devs.devices) {
+          devs.devices.forEach(function (d) {
+            var b = d.bk; if (!b) return;
+            if (!b.ok) L.push({ bk: true, ok: false, t: d.name + ' backup FAILED: ' + String(b.msg || 'see Settings').slice(0, 70) });
+            else L.push({ bk: true, ok: devs.now - b.okAt < 30 * 3600000, t: d.name + ' backup of the website: saved ' + agoTxt(devs.now - b.okAt) });
+          });
+        }
+      } catch (e) { /* ignore */ }
       return L;
     }
     function refreshStatus() {
       if (stBusy || Date.now() - stAt < 15000) return; stBusy = true; stAt = Date.now();
-      var oi = null, finish = function (devs) { stBusy = false; stLines = statusLines(devs, oi); paintStatus(); };
+      var oi = null, bki = null, finish = function (devs) { stBusy = false; stLines = statusLines(devs, oi, bki); paintStatus(); };
       try {
         var pi = (window.BDOffice && window.BDOffice.info) ? window.BDOffice.info().then(function (i) { oi = i || {}; }, function () { oi = {}; }) : Promise.resolve();
+        if (window.BDBackup && window.BDBackup.info) pi = pi.then(function () { return window.BDBackup.info().then(function (i) { bki = i || null; }, function () { bki = null; }); });
         pi.then(function () {
           if (window.BDDevices) return window.BDDevices().then(function (j) { finish(j); }, function () { oi = oi || { linked: true }; finish(null); });
           if (oi && oi.linked && oi.devs && oi.devs.devices && oi.devs.devices.length) return finish(oi.devs);
@@ -361,7 +386,7 @@
       /* The whole box is green when KORONA was synced in the last 15 minutes and at least one computer is on. Anything else wrong turns the whole box red. The register practice-mode line stays red writing but does not change the box. */
       var fresh = true, anyOn = false, anyDev = false, hard = false;
       try { fresh = !!BD.syncBadge().fresh; } catch (e) { fresh = true; }
-      stLines.forEach(function (l) { if (/computer: on/.test(l.t)) anyOn = true; if (/computer: /.test(l.t)) anyDev = true; if (!l.ok && !l.soft && !/computer: /.test(l.t) && !/^KORONA/.test(l.t)) hard = true; });
+      stLines.forEach(function (l) { if (l.bk) return; if (/computer: on/.test(l.t)) anyOn = true; if (/computer: /.test(l.t)) anyDev = true; if (!l.ok && !l.soft && !/computer: /.test(l.t) && !/^KORONA/.test(l.t)) hard = true; });
       var bad = !fresh || hard || (anyDev && !anyOn);
       var bc = bad ? '#B3261E' : '#1F7A3F', bg = bad ? '#FBE9E7' : '#EAF6EE', fg = bad ? '#8C1D14' : '#14572D';
       var gp = 0; try { gp = parseFloat(getComputedStyle(nav).rowGap) || 0; } catch (e) { gp = 0; }
@@ -369,9 +394,18 @@
       btn.style.setProperty('border-radius', '14px 14px 0 0', 'important'); btn.style.setProperty('width', '100%', 'important'); btn.style.setProperty('box-sizing', 'border-box', 'important'); btn.style.setProperty('align-self', 'stretch', 'important'); btn.style.setProperty('margin-left', '0', 'important'); btn.style.setProperty('margin-right', '0', 'important'); btn.style.setProperty('border-style', 'solid', 'important'); btn.style.setProperty('border-top-width', '2px', 'important'); btn.style.setProperty('border-left-width', '2px', 'important'); btn.style.setProperty('border-right-width', '2px', 'important'); btn.style.setProperty('border-bottom-width', '1px', 'important'); btn.style.setProperty('border-bottom-color', bad ? '#E5A9A2' : '#9BD0AE', 'important');
       void ('1px solid ' + (bad ? '#E5A9A2' : '#9BD0AE'), 'important'); btn.style.setProperty('margin-bottom', '0', 'important');
       btn.style.setProperty('border-color', bc, 'important'); btn.style.setProperty('background', bg, 'important'); btn.style.setProperty('color', fg, 'important');
-      var h = ''; stLines.forEach(function (l) { h += '<div style="color:' + (l.ok ? '#14572D' : '#B3261E') + '">' + (l.ok ? '\u2714 ' : '\u2716 ') + l.t.replace(/</g, '&lt;') + '</div>'; }); h += '<!--' + (bad ? 'r' : 'g') + '-->'; if (d.__h !== h) { d.innerHTML = h; d.__h = h; }
+      var h = ''; stLines.filter(function (l) { return !l.bk; }).forEach(function (l) { h += '<div style="color:' + (l.ok ? '#14572D' : '#B3261E') + '">' + (l.ok ? '\u2714 ' : '\u2716 ') + l.t.replace(/</g, '&lt;') + '</div>'; }); h += '<!--' + (bad ? 'r' : 'g') + '-->'; if (d.__h !== h) { d.innerHTML = h; d.__h = h; }
       var tb = document.getElementById('bdtoast'); var after = tb && nav.contains(tb) ? tb : btn;
       if (d.parentNode !== nav || after.nextSibling !== d) nav.insertBefore(d, after.nextSibling);
+      /* Backups get their own box under the sync box: green when every backup place is fine, red when one failed. */
+      var bl2 = stLines.filter(function (l) { return l.bk; }), e = document.getElementById('bdbk');
+      if (!bl2.length) { if (e && e.parentNode) e.parentNode.removeChild(e); return; }
+      if (!e) { e = document.createElement('div'); e.id = 'bdbk'; }
+      var bbad = bl2.some(function (l) { return !l.ok && !l.soft; });
+      e.style.cssText = 'border:2px solid ' + (bbad ? '#B3261E' : '#1F7A3F') + ';border-radius:14px;padding:6px 10px 8px;background:' + (bbad ? '#FBE9E7' : '#EAF6EE') + ';font:700 12.5px system-ui,sans-serif;line-height:1.4;flex:0 0 auto;width:100%;box-sizing:border-box;align-self:stretch';
+      var hb = '<div style="font-size:12px;letter-spacing:.04em;color:' + (bbad ? '#8C1D14' : '#14572D') + '">BACKUPS</div>'; bl2.forEach(function (l) { hb += '<div style="color:' + (l.ok ? '#14572D' : '#B3261E') + '">' + (l.ok ? '\u2714 ' : '\u2716 ') + l.t.replace(/</g, '&lt;') + '</div>'; }); hb += '<!--' + (bbad ? 'r' : 'g') + '-->';
+      if (e.__h !== hb) { e.innerHTML = hb; e.__h = hb; }
+      if (e.parentNode !== nav || d.nextSibling !== e) nav.insertBefore(e, d.nextSibling);
     }
     setInterval(function () { refreshStatus(); paintStatus(); }, 1000);
     /* Rebuild at once (before the screen paints) whenever a screen redraw puts the old menu back: no flicker while typing. */
