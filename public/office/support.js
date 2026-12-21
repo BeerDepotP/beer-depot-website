@@ -320,14 +320,14 @@
       else if (mine) L.push({ ok: true, t: 'This computer: on' + (mine.linked ? '' : ' (not linked to the website)') });
       if (mine && mine.linked !== undefined && window.BDOffice) {
         var lo = mine.lastOk ? Date.parse(mine.lastOk) : 0, wl = Date.now() - lo;
-        if (!mine.linked) L.push({ ok: false, t: 'Website: not linked (Settings)' });
-        else if (mine.warn) L.push({ ok: false, t: 'Website: a change was held back, see Settings' });
-        else if (mine.lastError || !lo || wl > 120000) L.push({ ok: false, t: 'Website: cannot reach it' + (lo ? ', last ok ' + agoTxt(wl) : '') });
-        else L.push({ ok: true, t: 'Website: synced' + (mine.waiting ? ' (sending ' + mine.waiting + ' changes)' : '') });
+        if (!mine.linked) L.push({ ok: false, t: 'Back office website: not linked (Settings)' });
+        else if (mine.warn) L.push({ ok: false, t: 'Back office website: a change was held back, see Settings' });
+        else if (mine.lastError || !lo || wl > 120000) L.push({ ok: false, t: 'Back office website: cannot reach it' + (lo ? ', last ok ' + agoTxt(wl) : '') });
+        else L.push({ ok: true, t: 'Back office website: synced' + (mine.waiting ? ' (sending ' + mine.waiting + ' changes)' : '') });
       }
       if (devs && devs.stock && devs.stock.at) { var sa = devs.now - devs.stock.at; L.push(sa < 1500000 && !devs.stock.error ? { ok: true, t: 'Stock Check: updated ' + agoTxt(sa) } : { ok: false, t: 'Stock Check: stale, last updated ' + agoTxt(sa) }); }
       else if (devs && devs.stock) L.push({ ok: false, t: 'Stock Check: not updated yet' });
-      if (devs && devs.stock && devs.stock.site !== undefined) { var cs = devs.stock.site, hr = new Date().getHours() + new Date().getMinutes() / 60, day = hr >= 6.5 && hr < 22, ca = devs.now - cs; L.push(!cs ? { ok: false, t: 'Customer website: not updated yet' } : (ca < 1500000 || !day) ? { ok: true, t: 'Customer website: updated ' + agoTxt(ca) } : { ok: false, t: 'Customer website: stale, last updated ' + agoTxt(ca) }); }
+      if (devs && devs.stock && devs.stock.site !== undefined) { var cs = devs.stock.site, hr = new Date().getHours() + new Date().getMinutes() / 60, day = hr >= 6.5 && hr < 22, ca = devs.now - cs; L.push(!cs ? { ok: false, t: 'Website: not updated yet' } : (ca < 1500000 || !day) ? { ok: true, t: 'Website: updated ' + agoTxt(ca) } : { ok: false, t: 'Website: stale, last updated ' + agoTxt(ca) }); }
       var lv = null; try { lv = BD.get('live', null); } catch (e) { /* none */ }
       L.push(lv && lv.on ? { ok: true, t: 'Register: live, ringing real sales' } : { ok: false, soft: true, t: 'Register: practice mode (sales are not real)' });
       var ks = null; try { ks = BD.get('korSync', null); } catch (e) { /* none */ }
