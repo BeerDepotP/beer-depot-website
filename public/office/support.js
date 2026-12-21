@@ -295,6 +295,7 @@
       var bs = document.querySelectorAll('button'), btn = null, i;
       for (i = 0; i < bs.length; i++) { var t = (bs[i].textContent || '').trim(); if (/^Sync(ing\.\.\.| now)/.test(t) && !nav.contains(bs[i])) { btn = bs[i]; break; } }
       var own = document.getElementById('bdsynx');
+      if (!btn && nav.querySelector('button.bdsync:not(#bdsynx)')) { if (own && own.parentNode) own.parentNode.removeChild(own); return; }
       if (!btn) {
         /* Screens with no Sync button of their own (Reports, Receipts, Customers...) get one here, so the sync box is on every back office screen. */
         if (!window.BD || !BD.kor || !BD.kor.sync) return;
