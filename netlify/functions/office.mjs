@@ -12,6 +12,7 @@ import { checkPin, pinUser, json, needsCode, CODE_MSG } from "../lib/pin.mjs";
 import { makeKorona } from "../lib/office-kor.mjs";
 import { makeInvoice } from "../lib/office-inv.mjs";
 import { sendUpdate, readCmd, seen, ack, backupReport, view as cmdView } from "../lib/remote-cmd.mjs";
+import { refreshSaved } from "./stock.mjs";
 import { okStore, sfx, officeStore, pinStore, keyName, readIdx, putChunk, getChunk, readHist, snapshotKey, restoreVersion, delKey, putJobPiece, getJobPiece, getJobMeta, dropJob, okId } from "../lib/office-store.mjs";
 
 export default async (req) => {
@@ -82,6 +83,15 @@ export default async (req) => {
         await snapshotKey(st, b.key).catch(() => {});
       }
       const at = await putChunk(st, b.key, b.i, b.n, b.text, b.len);
+      // "Sync now" on the Mac, Windows or website saves a small 'syncKick' note: refresh Stock Check, the customer website's stock and the register receipts too.
+      if (keyName(b.key) === "syncKick" && Number(b.i) === Number(b.n) - 1) {
+        const base = process.env.URL || process.env.DEPLOY_PRIME_URL || "https://beerdepotpewaukee.com", hd = { "Content-Type": "application/json" }, body = JSON.stringify({ pin: process.env.FOOD_PIN });
+        await Promise.race([Promise.allSettled([
+          fetch(base + "/.netlify/functions/stockcheck-refresh-background", { method: "POST", headers: hd, body }),
+          fetch(base + "/.netlify/functions/receipts-refresh-background", { method: "POST", headers: hd, body }),
+          refreshSaved(),
+        ]), new Promise(r => setTimeout(r, 25000))]);
+      }
       return json({ ok: true, at });
     }
     if (a === "hist") { const h = await readHist(st); const o = {}; Object.keys(h).forEach(k => { o[k] = h[k].map(x => ({ at: x.at, len: x.len })); }); return json({ hist: o }); }

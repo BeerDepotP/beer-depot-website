@@ -758,7 +758,7 @@
           if (q.ok) { res.rc = applyReceipts(q.data, { dry: !!opts.dry }); if (!opts.dry) st.rcvRev = q.data.maxRevision || st.rcvRev; } else res.rcError = q.error; return window.BDKorona.gift(); })
         .then(function (g) { if (g.ok) res.gc = applyGift(g.data, { dry: !!opts.dry }); return res; });
       }).then(function (res) {
-        if (!opts.dry && res.ok) { st.revision = res.maxRev || st.revision; st.last = { at: res.at, ok: true, total: res.total, ch: res.ch }; if (opts.enable) st.auto = true; BD.set('korSync', st); }
+        if (!opts.dry && res.ok) { st.revision = res.maxRev || st.revision; st.last = { at: res.at, ok: true, total: res.total, ch: res.ch }; if (opts.enable) { st.auto = true; try { BD.set('syncKick', { at: Date.now() }); } catch (e) { /* the sync itself is done */ } } BD.set('korSync', st); }
         return res;
       }).catch(function (e) { var res = { ok: false, error: String(e.message || e) }; if (!opts.dry) { st.last = { at: new Date().toISOString(), ok: false, error: res.error }; BD.set('korSync', st); } return res; })
         .then(function (res) { SYNC.running = false; return res; });
