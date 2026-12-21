@@ -311,6 +311,24 @@
     st2.textContent = 'nav.bdnav2>button.bdsync{position:static !important;display:block;width:100%;margin-top:8px;min-height:48px !important;font-size:14px !important;border-radius:14px !important;box-shadow:none !important;flex:0 0 auto;z-index:auto !important}';
     document.head.appendChild(st2);
     setInterval(moveSync, 400);
+    /* Computer approval (owner 2026-12-20): a computer that is turned Off or was never approved cannot open the Back Office screens.
+       The REGISTER (Main) and Settings are never blocked. Only an explicit answer from the app blocks: "can't reach the website" or an older app never does. */
+    (function () {
+      if (PAGE === 'Main' || PAGE === 'Settings' || !window.BDOffice || !window.BDOffice.info) return;
+      function paint(i) {
+        var bad = i && (i.access === 'off' || i.access === 'pending' || i.access === 'none'), o = document.getElementById('bdlock');
+        if (!bad) { if (o && o.parentNode) o.parentNode.removeChild(o); return; }
+        if (o) return;
+        o = document.createElement('div'); o.id = 'bdlock'; o.setAttribute('role', 'alertdialog');
+        o.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483000;background:#12264E;color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif';
+        var msg = i.access === 'off' ? 'This computer is turned off.' : i.access === 'pending' ? 'Waiting for the owner to approve this computer.' : 'This computer is not approved yet.';
+        var sub = i.access === 'off' ? 'Ask the owner to turn it on. The register still works.' : i.access === 'pending' ? 'Tell the owner this code: ' + (i.devCode || '') + '. The register still works.' : 'Open Settings, name this computer and tap Ask to Be Approved. The register still works.';
+        o.innerHTML = '<div style="max-width:520px;text-align:center"><div style="font-size:28px;font-weight:800;margin-bottom:10px">' + msg + '</div><div style="font-size:18px;line-height:1.5;margin-bottom:22px">' + sub + '</div><a href="Main.dc.html" style="display:inline-block;min-height:52px;line-height:52px;padding:0 24px;font-size:18px;font-weight:800;border-radius:12px;background:#F26B1D;color:#fff;text-decoration:none;margin:0 6px">Open Register</a><a href="Settings.dc.html" style="display:inline-block;min-height:52px;line-height:52px;padding:0 24px;font-size:18px;font-weight:800;border-radius:12px;background:#fff;color:#12264E;text-decoration:none;margin:0 6px">Settings</a></div>';
+        (document.body || document.documentElement).appendChild(o);
+      }
+      function check() { try { window.BDOffice.info().then(paint, function () { /* keep what it was */ }); } catch (e) { /* ignore */ } }
+      check(); setInterval(check, 10000);
+    })();
     /* Status box under the Sync button: which computers are on, register mode, KORONA sync. */
     var stLines = null, stAt = 0, stBusy = false;
     function agoTxt(ms) { var m = Math.round(ms / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; }
@@ -356,10 +374,19 @@
             else L.push({ bk: true, ok: false, soft: true, t: 'Website copy in second folder: not saved yet today' });
           }
         }
-        /* Every computer that has the app: what it last reported to the website (the website copy it saves in its second folder). */
-        var me = bk && bk.last !== undefined ? (/Win/i.test(navigator.platform || '') ? 'Windows' : 'Mac') : '';
-        if (devs && devs.devices) devs.devices.forEach(function (d) {
-          if (d.name === me) return; var b = d.bk;
+        /* Every approved computer: what it last reported to the website (local backup, second folder, website copy). */
+        var meName = mine && mine.devName ? mine.devName : '';
+        if (devs && devs.computers && devs.computers.length) devs.computers.forEach(function (c) {
+          if (meName && c.name === meName && bk && bk.last !== undefined) return;
+          var r = c.rep, nm = c.name, now = devs.now;
+          if (!c.on) { L.push({ bk: true, ok: false, soft: true, t: nm + ': turned off' }); return; }
+          if (!r) { L.push({ bk: true, ok: false, soft: true, t: nm + ': no backup reported yet' }); return; }
+          if (r.loc) L.push({ bk: true, ok: !!r.loc.ok, t: nm + (r.loc.ok ? ' backup: saved ' + agoTxt(now - r.loc.at) : ' backup FAILED: ' + String(r.loc.err || '').slice(0, 50)) });
+          if (r.xb) L.push(!r.xb.set ? { bk: true, ok: false, soft: true, t: nm + ': second folder not set up' } : { bk: true, ok: !!r.xb.ok, t: nm + (r.xb.ok ? ' second folder: saved ' + agoTxt(now - r.xb.at) : ' second folder FAILED: ' + String(r.xb.err || '').slice(0, 40)) });
+          if (r.web) L.push({ bk: true, ok: !!r.web.ok && now - r.web.at < 30 * 3600000, t: nm + (r.web.ok ? ' website copy: saved ' + agoTxt(now - r.web.at) : ' website copy FAILED') });
+        });
+        else if (devs && devs.devices) devs.devices.forEach(function (d) {
+          var me2 = bk && bk.last !== undefined ? (/Win/i.test(navigator.platform || '') ? 'Windows' : 'Mac') : ''; if (d.name === me2) return; var b = d.bk;
           if (!b) L.push({ bk: true, ok: false, soft: true, t: d.name + ' computer: no backup reported yet' });
           else if (!b.ok) L.push({ bk: true, ok: false, t: d.name + ' computer backup FAILED: ' + String(b.msg || 'see Settings').slice(0, 60) });
           else L.push({ bk: true, ok: devs.now - b.okAt < 30 * 3600000, t: d.name + ' computer: website copy saved ' + agoTxt(devs.now - b.okAt) });

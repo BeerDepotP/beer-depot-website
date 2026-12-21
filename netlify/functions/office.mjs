@@ -12,6 +12,8 @@ import { checkPin, pinUser, json, needsCode, CODE_MSG } from "../lib/pin.mjs";
 import { makeKorona } from "../lib/office-kor.mjs";
 import { makeInvoice } from "../lib/office-inv.mjs";
 import { sendUpdate, readCmd, seen, ack, backupReport, view as cmdView } from "../lib/remote-cmd.mjs";
+import * as comps from "../lib/computers.mjs";
+import { tooMany } from "../lib/throttle.mjs";
 import { refreshSaved } from "./stock.mjs";
 import { okStore, sfx, officeStore, pinStore, keyName, readIdx, putChunk, getChunk, readHist, snapshotKey, restoreVersion, delKey, putJobPiece, getJobPiece, getJobMeta, dropJob, okId } from "../lib/office-store.mjs";
 
@@ -20,9 +22,26 @@ export default async (req) => {
   let b; try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
   // Roles: Owner and Managers can change things (save data, send receipts and stock changes to KORONA); Staff with the
   // "Back Office (View Only)" tab can only look. Only the Owner can start the automatic sales pull by hand.
-  const bad = await checkPin(pinStore(), b.pin, ["boss", "officeview"]);
-  if (bad) return json({ error: bad.error }, bad.status);
-  const who = await pinUser(pinStore(), b.pin), canWrite = !!(who && (who.owner || who.boss));
+  // A computer asks to be approved (or asks where it stands). It has no key yet, so this is the one action that needs no sign-in.
+  // A computer that shows the owner PIN is already trusted and is approved at once (this moves the Mac and Windows apps over without any step).
+  if (b.action === "dev-request") {
+    let owner = false;
+    if (b.pin) { const pb = await checkPin(pinStore(), b.pin, "owner"); if (!pb) { const w = await pinUser(pinStore(), b.pin); owner = !!(w && w.owner && !needsCode(w)); } }
+    if (!owner && await tooMany(getStore({ name: "beer-depot-computers", consistency: "strong" }), "devreq", 40, 3600000)) return json({ error: "Too many tries. Wait a while." }, 429);
+    try { const r = await comps.request({ deviceId: b.deviceId, name: b.name, device: b.device, owner }); return json(r, r.ok ? 200 : 400); } catch (e) { return json({ error: "Could not reach the list. Try again." }, 500); }
+  }
+  // A computer with its own key is checked first: turned Off means no sync and no Back Office (the register on that computer is not affected).
+  let who, devAuth = null;
+  if (b.dkey) {
+    devAuth = await comps.auth(b.dkey);
+    if (!devAuth.ok) return json({ error: devAuth.error, off: !!devAuth.off, state: devAuth.state }, 403);
+    who = { boss: true, device: devAuth.id };
+  } else {
+    const bad = await checkPin(pinStore(), b.pin, ["boss", "officeview"]);
+    if (bad) return json({ error: bad.error }, bad.status);
+    who = await pinUser(pinStore(), b.pin);
+  }
+  const canWrite = !!(who && (who.owner || who.boss));
   if (needsCode(who)) return json({ error: CODE_MSG }, 403);
   const store = okStore(b.store), st = officeStore(store), a = b.action;
   const VIEW = ["ping", "hist", "versions", "load", "get", "photo-get", "inv-info", "print-status", "update-status", "rc-status", "job-status", "job-get"];
@@ -55,10 +74,23 @@ export default async (req) => {
     if (a === "rc-status") { const m = (await getStore({ name: "receipts-sync", consistency: "strong" }).get("meta", { type: "json" })) || {}; return json({ ok: true, meta: m }); }
     if (a === "rc-run") { const base = process.env.URL || process.env.DEPLOY_PRIME_URL || "https://beerdepotpewaukee.com"; await fetch(base + "/.netlify/functions/receipts-refresh-background", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: b.pin }) }); return json({ ok: true }); }
     if (a === "update-send") { await sendUpdate("Back Office"); return json(await cmdView()); }
-    if (a === "update-status") return json(await cmdView());
-    if (a === "backup-report") { await backupReport(b.device, b.ok, b.msg, b.keys); return json({ ok: true }); }
+    if (a === "update-status") { const cv = await cmdView(); cv.computers = (await comps.view().catch(() => ({ computers: [] }))).computers; return json(cv); }
+    if (a === "backup-report") {
+      await backupReport(b.device, b.ok, b.msg, b.keys);
+      if (devAuth && b.rep && typeof b.rep === "object") { const r = b.rep, n = (x) => Number(x) || 0, t = (x) => String(x || "").slice(0, 120); await comps.report(devAuth.id, { loc: r.loc ? { at: n(r.loc.at), ok: r.loc.ok !== false, err: t(r.loc.err) } : undefined, xb: r.xb ? { at: n(r.xb.at), ok: r.xb.ok !== false, err: t(r.xb.err), set: !!r.xb.set } : undefined, web: r.web ? { at: n(r.web.at), ok: r.web.ok !== false, err: t(r.web.err) } : undefined }); }
+      return json({ ok: true });
+    }
+    if (typeof a === "string" && a.startsWith("dev-")) {
+      if (!(who && who.owner)) return json({ error: "Only the owner can do that." }, 403);
+      if (a === "dev-list") return json({ ok: true, computers: await comps.list() });
+      if (a === "dev-approve") { const r = await comps.approve(String(b.id || ""), b.name); return json(r ? { ok: true, computers: await comps.list() } : { error: "Not found." }, r ? 200 : 404); }
+      if (a === "dev-set") { await comps.setOn(String(b.id || ""), !!b.on); return json({ ok: true, computers: await comps.list() }); }
+      if (a === "dev-rename") { await comps.rename(String(b.id || ""), b.name); return json({ ok: true, computers: await comps.list() }); }
+      if (a === "dev-remove") { await comps.remove(String(b.id || "")); return json({ ok: true, computers: await comps.list() }); }
+      return json({ error: "Unknown action." }, 400);
+    }
     if (a === "update-ack") { await ack(b.device, b.id, b.ok, b.msg, b.ver); return json({ ok: true }); }
-    if (a === "versions") { await seen(b.device).catch(() => {}); const cmd = await readCmd().catch(() => null); const idx = await readIdx(st), v = {}; for (const k of Object.keys(idx)) v[k] = { at: idx[k].at || 0, n: idx[k].n, len: idx[k].len }; const out = { v, cmd }; if (b.devs) out.devs = await cmdView().catch(() => null); return json(out); }
+    if (a === "versions") { await seen(b.device).catch(() => {}); const cmd = await readCmd().catch(() => null); const idx = await readIdx(st), v = {}; for (const k of Object.keys(idx)) v[k] = { at: idx[k].at || 0, n: idx[k].n, len: idx[k].len }; const out = { v, cmd }; if (b.devs) { out.devs = await cmdView().catch(() => null); if (out.devs) out.devs.computers = (await comps.view().catch(() => ({ computers: [] }))).computers; } if (devAuth) out.dev = { id: devAuth.id, name: devAuth.name, on: true }; return json(out); }
     if (a === "load") {
       const idx = await readIdx(st), keys = {}, rest = []; let used = 0;
       for (const k of Object.keys(idx)) {
