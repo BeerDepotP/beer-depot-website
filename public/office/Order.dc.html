@@ -254,7 +254,7 @@ class Component extends DCLogic {
   constructor(props) {
     super(props);
     this.data = this.buildReal() || this.mockData(); this.isReal = !!this._real;
-    this.state = { edits: {}, act: {}, showInactive: false, editKey: null, f: {}, fMsg: '', sup: 0, days: this.data[0].cycle || 7, lead: this.data[0].lead, safety: 20, fill: { cases: '10', groups: [], tags: [], names: [], text: '', rows: null, msg: '' }, tg: { name: '', groups: [], text: '', msg: '' }, basis: 'avg', over: {}, overDay: '', status: '', showText: false };
+    this.state = { edits: {}, act: {}, showInactive: false, editKey: null, f: {}, fMsg: '', sup: 0, days: this.data[0].cycle || 7, lead: this.data[0].lead, safety: (function () { try { var v = +window.BD.get('prop:safety', 20); return isFinite(v) && v >= 0 && v <= 50 ? v : 20; } catch (e) { return 20; } })(), fill: { cases: '10', groups: [], tags: [], names: [], text: '', rows: null, msg: '' }, tg: { name: '', groups: [], text: '', msg: '' }, basis: 'avg', over: {}, overDay: '', status: '', showText: false };
   }
   mockData() {
     const P = (name, pack, onHand, w, cost, sold) => ({ name, pack, onHand, w, cost, sold: sold == null ? 2 : sold });
@@ -291,7 +291,7 @@ class Component extends DCLogic {
     const DN = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
     const parse = (t) => { const out = []; String(t || '').toLowerCase().split(/[^a-z]+/).forEach((w) => { const i = DN.indexOf(w.slice(0, 3)); if (i >= 0 && out.indexOf(i) < 0) out.push(i); }); return out.sort((a, b) => a - b); };
     const od = parse(sp && sp.orderDays), dd = parse(sp && sp.deliveryDays);
-    if (!od.length) return { od, dd, lead: 1, cycle: 7 };
+    if (!od.length) return { od, dd, lead: (window.BD ? window.BD.prop('lead', 1) : 1), cycle: (window.BD ? window.BD.prop('days', 7) : 7) };
     const cycle = 7; // orders go out once a week at most
     return { od, dd, lead: 1, cycle };
   }
@@ -593,7 +593,7 @@ class Component extends DCLogic {
       daysPlus: () => { const v = Math.min(60, s.days + 1); this.persistSup({ days: v }); this.setState({ days: v, over: {}, status: '' }); },
       onDays: (e) => { const v = clampInt(e.target.value, 1, 60); this.persistSup({ days: v }); this.setState({ days: v, over: {}, status: '' }); },
       onLead: (e) => { const v = clampInt(e.target.value, 0, 14); this.persistSup({ lead: v }); this.setState({ lead: v, over: {}, status: '' }); },
-      onSafety: (e) => this.setState({ safety: clampInt(e.target.value, 0, 50), over: {}, status: '' }),
+      onSafety: (e) => { const sv = clampInt(e.target.value, 0, 50); try { window.BD.set('prop:safety', sv); } catch (er) { /* keep */ } this.setState({ safety: sv, over: {}, status: '' }); },
       resetAll: () => this.setState({ over: {}, status: '' }),
       addTracked: () => this.setState({ status: 'Pick a product from your catalog to track. The register starts counting its sales right away.' }),
       toggleText: () => this.setState({ showText: !s.showText }), textBtn: s.showText ? 'Hide order text' : 'Show order text', showText: s.showText, orderText,

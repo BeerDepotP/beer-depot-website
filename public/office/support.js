@@ -192,6 +192,7 @@
   BD.savePdf = function (fileName, csvText, title) { try { var blob = BD.pdfFromCsv(csvText, title), u = URL.createObjectURL(blob), el = document.createElement('a'); el.href = u; el.download = fileName; document.body.appendChild(el); el.click(); document.body.removeChild(el); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); } catch (e) { /* ignore */ } };
 
   // The cash drawer starting float (cents): one value for Settings, Cash Drawer, Analytics, Reports and the register.
+  BD.prop = function (k, d) { try { var v = +BD.get('prop:' + k, d); return isFinite(v) && v > 0 ? v : d; } catch (e) { return d; } };
   BD.floatC = function () { var a = BD.get('drawerStart', null); if (a != null && isFinite(a)) return a; var b = BD.get('prop:float', null); return b != null && isFinite(b) ? b : 20000; };
   BD.setFloat = function (c) { BD.set('drawerStart', c); BD.set('prop:float', c); };
 
