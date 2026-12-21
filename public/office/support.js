@@ -770,7 +770,7 @@
         .then(function (res) { SYNC.running = false; return res; });
     }
     if (window.BDKorona && PAGE !== 'Receive') {
-      setTimeout(function () { var run = function () { var st = syncState(); if (st.auto && !BD.isLive()) sync({}); }; run(); setInterval(run, 5 * 60 * 1000); }, 20000);
+      setTimeout(function () { var run = function () { var st = syncState(); if (st.auto) sync({}); /* stays on in live mode too (owner 2026-12-20) */ }; run(); setInterval(run, 5 * 60 * 1000); }, 20000);
     }
     return { parseCSV: parseCSV, detect: detect, run: run, supName: supName, applyApi: applyApi, sync: sync, syncState: syncState };
   })();
