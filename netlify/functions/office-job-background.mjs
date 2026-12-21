@@ -2,14 +2,18 @@
 // the page asks /api/office job-status until the result is saved.
 // POST /.netlify/functions/office-job-background { pin, id, kind:"inv-read"|"kor-pull"|"kor-receipts"|"kor-gift", arg }
 import { checkPin, pinUser, needsCode } from "../lib/pin.mjs";
+import * as comps from "../lib/computers.mjs";
 import { makeKorona } from "../lib/office-kor.mjs";
 import { makeInvoice } from "../lib/office-inv.mjs";
 import { okStore, officeStore, pinStore, setJobMeta, getJobPiece, putJobResult, okId } from "../lib/office-store.mjs";
 
 export default async (req) => {
   let b; try { b = await req.json(); } catch { return; }
-  const bad = await checkPin(pinStore(), b.pin, ["boss"]);
-  if (bad || !okId(b.id) || needsCode(await pinUser(pinStore(), b.pin))) return;
+  // An approved Mac / Windows app (its own device key) may read invoice photos here, using the website's Anthropic key. Nothing else.
+  let allowed = false;
+  if (b.dkey) { const a = await comps.auth(String(b.dkey)).catch(() => null); allowed = !!(a && a.ok) && b.kind === "inv-read"; }
+  else { const bad = await checkPin(pinStore(), b.pin, ["boss"]); allowed = !bad && !needsCode(await pinUser(pinStore(), b.pin)); }
+  if (!allowed || !okId(b.id)) return;
   const st = officeStore(okStore(b.store)), id = b.id;
   await setJobMeta(st, id, { state: "running", inN: b.inN || 0 });
   try {
