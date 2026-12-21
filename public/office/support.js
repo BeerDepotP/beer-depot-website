@@ -355,13 +355,15 @@
             else if (wb.ok && wat) L.push({ bk: true, ok: Date.now() - wat < 30 * 3600000, t: 'Website copy in second folder: saved ' + agoTxt(Date.now() - wat) });
             else L.push({ bk: true, ok: false, soft: true, t: 'Website copy in second folder: not saved yet today' });
           }
-        } else if (devs && devs.devices) {
-          devs.devices.forEach(function (d) {
-            var b = d.bk; if (!b) return;
-            if (!b.ok) L.push({ bk: true, ok: false, t: d.name + ' backup FAILED: ' + String(b.msg || 'see Settings').slice(0, 70) });
-            else L.push({ bk: true, ok: devs.now - b.okAt < 30 * 3600000, t: d.name + ' backup of the website: saved ' + agoTxt(devs.now - b.okAt) });
-          });
         }
+        /* Every computer that has the app: what it last reported to the website (the website copy it saves in its second folder). */
+        var me = bk && bk.last !== undefined ? (/Win/i.test(navigator.platform || '') ? 'Windows' : 'Mac') : '';
+        if (devs && devs.devices) devs.devices.forEach(function (d) {
+          if (d.name === me) return; var b = d.bk;
+          if (!b) L.push({ bk: true, ok: false, soft: true, t: d.name + ' computer: no backup reported yet' });
+          else if (!b.ok) L.push({ bk: true, ok: false, t: d.name + ' computer backup FAILED: ' + String(b.msg || 'see Settings').slice(0, 60) });
+          else L.push({ bk: true, ok: devs.now - b.okAt < 30 * 3600000, t: d.name + ' computer: website copy saved ' + agoTxt(devs.now - b.okAt) });
+        });
       } catch (e) { /* ignore */ }
       return L;
     }
