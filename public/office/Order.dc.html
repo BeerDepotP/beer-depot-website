@@ -427,6 +427,8 @@ class Component extends DCLogic {
     
     const casesFor = (si, ii) => { if (!stat(si, ii).on) return 0; const c = calc(item(si, ii), supLead(si), supDays(si)); const o = s.over[key(si, ii)]; return o == null ? c.auto : o; };
 
+    /* Save every product's suggested cases (the same numbers as this screen, before any hand change) so the Stock Check phone page can show them. */
+    try { if (this.isReal && window.BD) { const R = {}; this.data.forEach((d, si) => d.items.forEach((it0, ii) => { if (!stat(si, ii).on) return; const it = item(si, ii); if (it.pid) R[it.pid] = calc(it, supLead(si), supDays(si)).auto; })); const sig = JSON.stringify(R); if (sig !== this._recSig) { this._recSig = sig; clearTimeout(this._recT); this._recT = setTimeout(() => { try { window.BD.set('orderRec', { at: Date.now(), r: R }); } catch (e) { /* keep going */ } }, 1500); } } } catch (e) { /* the screen still works */ }
     const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Random'];
     const dayOf = (nm) => { const n = String(nm || '').toLowerCase(); const M = [['beechwood', 0], ['frito', 1], ['badger', 2], ['breakthru', 2], ['capitol', 2], ['capital', 2], ['general bev', 2], ['holiday', 2], ['johnson', 2], ['beer capitol', 3], ['wisconsin dist', 3], ['wisconsin lott', 4]]; if (n.indexOf('beer capitol') >= 0 || n.indexOf('beer capital') >= 0) return 3; for (let q = 0; q < M.length; q++) if (n.indexOf(M[q][0]) >= 0) return M[q][1]; return 5; };
     const tabs0 = this.data.map((d, si) => {

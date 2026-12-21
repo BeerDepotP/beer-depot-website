@@ -65,9 +65,10 @@ async function salesRate() {
     if (!e || e.voided || e.live === false) continue; const tt = Date.parse(e.at); if (!tt || tt < cut) continue;
     for (const l of e.lines || []) { if (!l || !l.pid || l.lotto) continue; const u = l.u != null ? Number(l.u) : (Number(l.qty) || 1) * (Number(l.units) || 1); if (u) { byPid[l.pid] = (byPid[l.pid] || 0) + u; any = true; } }
   }
+  const RC = (await rd("orderRec", null)) || null, rec = RC && RC.r && typeof RC.r === "object" ? RC.r : null;
   const P = (await rd("products", {})) || {}, byKid = {};
   for (const k of Object.keys(P)) if (P[k] && P[k].kid) byKid[P[k].kid] = k;
-  salesCache = { at: now, byPid, byKid, any };
+  salesCache = { at: now, byPid, byKid, any, rec };
   return salesCache;
 }
 // Weeks of stock left and a recommended order (enough for about 4 weeks of selling, rounded up to whole cases).
@@ -75,10 +76,10 @@ async function withForecast(items) {
   let S = null; try { S = await salesRate(); } catch { S = null; }
   return items.map(p => {
     const o = out(p); if (!S || !S.any) return o;
-    const pid = S.byPid[p.id] != null ? p.id : (S.byKid[p.id] || p.id), sold = S.byPid[pid] || 0, per = p.per > 0 ? p.per : 1, weekly = sold / 4;
+    const pid = S.byKid[p.id] || p.id, sold = S.byPid[pid] || 0, weekly = sold / 4;
     o.weekly = Math.round(weekly * 10) / 10;
-    if (weekly > 0) { o.weeks = Math.max(0, Math.round((p.stock || 0) / weekly * 10) / 10); const need = weekly * 4 - (p.stock || 0); o.orderCases = need > 0 ? Math.ceil(need / per) : 0; }
-    else { o.weeks = null; o.orderCases = 0; }
+    o.weeks = weekly > 0 ? Math.max(0, Math.round((p.stock || 0) / weekly * 10) / 10) : null;
+    o.orderCases = S.rec && S.rec[pid] != null ? Number(S.rec[pid]) || 0 : null;   // same number as the Ordering screen
     return o;
   });
 }
