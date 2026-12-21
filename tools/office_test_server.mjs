@@ -9,6 +9,14 @@ const J = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: 
 const recs = []; let rcvN = 0; const rcv = {};
 globalThis.fetch = async (u, o = {}) => {
   u = String(u); const m = (o.method || 'GET').toUpperCase();
+  if (u.startsWith('https://api.github.com')) { // fake GitHub: the website's token, the commit, the app file list and two files
+    if (!(o.headers && /Bearer ghp_fake/.test(o.headers.Authorization || ''))) return new Response('{}', { status: 401 });
+    const raw = /raw/.test((o.headers && o.headers.Accept) || ''), p = u.slice('https://api.github.com'.length);
+    if (p.endsWith('/commits/main')) return J({ sha: 'a'.repeat(40), commit: { committer: { date: '2099-01-01T00:00:00Z' } } });
+    if (/contents\/app\?ref=/.test(p)) return J([{ type: 'file', name: 'Main.dc.html', size: 10 }, { type: 'file', name: 'support.js', size: 10 }, { type: 'file', name: 'seed-products.js', size: 4639886 }]);
+    if (/contents\/app\/(Main\.dc\.html|support\.js)/.test(p)) return new Response('hello ' + p.split('/').pop().split('?')[0], { status: 200 });
+    return new Response('{}', { status: 404 });
+  }
   if (u.includes('api.anthropic.com')) { log.push('anthropic'); return J({ content: [{ text: JSON.stringify({ supplier: 'Frito Lay', invoiceNumber: '555', invoiceDate: '2026-11-17', deliveryFee: 0, invoiceTotal: 7.8, lines: [{ itemCode: '00046167', upc: '', description: 'X', cases: 4, unitsPerCase: 1, lineTotal: 7.8, stdName: 'X' }], returns: [] }) }], usage: {} }); }
   if (!u.includes('koronacloud.com')) return realFetch(u, o);
   const p = new URL(u).pathname.replace('/web/api/v3', '');

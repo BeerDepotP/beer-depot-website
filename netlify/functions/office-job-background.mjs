@@ -9,9 +9,9 @@ import { okStore, officeStore, pinStore, setJobMeta, getJobPiece, putJobResult, 
 
 export default async (req) => {
   let b; try { b = await req.json(); } catch { return; }
-  // An approved Mac / Windows app (its own device key) may read invoice photos here, using the website's Anthropic key. Nothing else.
+  // An approved Mac / Windows app (its own device key) may read invoice photos and pull KORONA data here, using the website's keys. Nothing else.
   let allowed = false;
-  if (b.dkey) { const a = await comps.auth(String(b.dkey)).catch(() => null); allowed = !!(a && a.ok) && b.kind === "inv-read"; }
+  if (b.dkey) { const a = await comps.auth(String(b.dkey)).catch(() => null); allowed = !!(a && a.ok) && ["inv-read", "kor-pull", "kor-receipts", "kor-gift"].includes(b.kind); }
   else { const bad = await checkPin(pinStore(), b.pin, ["boss"]); allowed = !bad && !needsCode(await pinUser(pinStore(), b.pin)); }
   if (!allowed || !okId(b.id)) return;
   const st = officeStore(okStore(b.store)), id = b.id;

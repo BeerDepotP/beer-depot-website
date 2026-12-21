@@ -141,6 +141,16 @@ export default async (req) => {
       }
       return json({ error: "Unknown." }, 400);
     }
+    if (a === "gh") { // the apps' updates: the website holds the read-only GitHub token; the app only asks for these exact paths
+      const tok = (typeof process !== "undefined" && process.env && (process.env.GITHUB_READ_TOKEN || process.env.GH_READ_TOKEN)) || "";
+      const pth = String(b.path || ""), R = "/repos/BeerDepotP/beer-depot-pos/";
+      if (!(pth === R + "commits/main" || /^\/repos\/BeerDepotP\/beer-depot-pos\/contents\/app\?ref=[0-9a-f]{40}$/.test(pth) || /^\/repos\/BeerDepotP\/beer-depot-pos\/contents\/app\/[A-Za-z0-9_.-]+\?ref=[0-9a-f]{40}$/.test(pth))) return json({ error: "Not allowed." }, 400);
+      if (!tok) return json({ error: "The website has no GitHub token yet. Add GITHUB_READ_TOKEN in Netlify." }, 503);
+      const r = await fetch("https://api.github.com" + pth, { headers: { Authorization: "Bearer " + tok, "User-Agent": "beer-depot-website", "X-GitHub-Api-Version": "2022-11-28", Accept: b.raw ? "application/vnd.github.raw+json" : "application/vnd.github+json" } });
+      if (!r.ok) return json({ status: r.status, error: "GitHub said " + r.status }, 200);
+      if (b.raw) { const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 4200000) return json({ status: 413, error: "That file is too big to send." }, 200); return json({ status: 200, b64: buf.toString("base64") }); }
+      return json({ status: 200, json: await r.json() });
+    }
     if (a === "photo-put") { // invoice photos: one small JPEG each, kept apart from the shared records
       if (!okId(b.id) || typeof b.b64 !== "string" || b.b64.length > 3 * 1024 * 1024 || !/^[A-Za-z0-9+/=]+$/.test(b.b64)) return json({ error: "Bad photo." }, 400);
       await getStore({ name: "beer-depot-photos" + sfx(store), consistency: "strong" }).set(b.id, b.b64); return json({ ok: true });
