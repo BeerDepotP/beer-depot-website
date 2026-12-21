@@ -2,6 +2,7 @@
 // The website keeps ONE small command {id, at, by}. The Mac and Windows POS look at it every time they check in
 // (office.mjs action "versions"); a new id makes the app fetch the newest back-office screens (never the register) and answer with update-ack.
 import { getStore } from "@netlify/blobs";
+import { scStore } from "./stockcheck-sync.mjs";
 const st = () => getStore({ name: "beer-depot-cmd", consistency: "strong" });
 const DEV = (d) => (String(d || "") === "Windows" ? "Windows" : String(d || "") === "Mac" ? "Mac" : "");
 
@@ -43,5 +44,6 @@ export async function alertMark(set, at) {
 }
 export async function view() {
   const s = st(), cmd = await readCmd(), d = (await s.get("devices", { type: "json" }).catch(() => null)) || {};
-  return { cmd, now: Date.now(), devices: ["Mac", "Windows"].filter((n) => d[n]).map((n) => ({ name: n, at: d[n].at || 0, ack: d[n].ack || null, bk: d[n].bk || null })) };
+  let stock = null; try { const m = await scStore().get("meta", { type: "json" }); stock = { at: (m && m.at) || 0, error: (m && m.error) || "" }; } catch (e) { stock = null; }
+  return { cmd, now: Date.now(), stock, devices: ["Mac", "Windows"].filter((n) => d[n]).map((n) => ({ name: n, at: d[n].at || 0, ack: d[n].ack || null, bk: d[n].bk || null })) };
 }

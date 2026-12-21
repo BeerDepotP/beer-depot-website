@@ -325,6 +325,8 @@
         else if (mine.lastError || !lo || wl > 120000) L.push({ ok: false, t: 'Website: cannot reach it' + (lo ? ', last ok ' + agoTxt(wl) : '') });
         else L.push({ ok: true, t: 'Website: synced' + (mine.waiting ? ' (sending ' + mine.waiting + ' changes)' : '') });
       }
+      if (devs && devs.stock && devs.stock.at) { var sa = devs.now - devs.stock.at; L.push(sa < 1500000 && !devs.stock.error ? { ok: true, t: 'Stock Check: updated ' + agoTxt(sa) } : { ok: false, t: 'Stock Check: stale, last updated ' + agoTxt(sa) }); }
+      else if (devs && devs.stock) L.push({ ok: false, t: 'Stock Check: not updated yet' });
       var lv = null; try { lv = BD.get('live', null); } catch (e) { /* none */ }
       L.push(lv && lv.on ? { ok: true, t: 'Register: live, ringing real sales' } : { ok: false, soft: true, t: 'Register: practice mode (sales are not real)' });
       var ks = null; try { ks = BD.get('korSync', null); } catch (e) { /* none */ }
