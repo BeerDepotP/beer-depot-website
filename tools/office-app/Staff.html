@@ -360,11 +360,6 @@
 <p style="margin:0 0 6px"><a href="/office/Receive.dc.html" style="font-weight:700;color:var(--orange-deep,#BD490B)">&larr; Back to the Back Office</a> &nbsp; <button class="lockbtn" id="so" type="button" style="background:none;border:0;font:600 15px var(--body);text-decoration:underline;cursor:pointer;color:var(--muted)">Sign out</button></p>
 <div id="gate"></div>
 <div id="app" hidden>
-  <section id="p-comp">
-    <h2 class="sec">Computers</h2>
-    <p class="help">Every computer that runs your register and Back Office app is listed here. A new computer shows up as <b>Waiting</b> with a short code. Check that the same code is on that computer's screen, then tap <b>Approve</b>. <b>Turn Off</b> stops a computer from syncing and from opening the Back Office. The register on that computer still rings sales. Nothing is lost.</p>
-    <div id="comp-list"><p class="help">Loading...</p></div>
-  </section>
   <section id="p-staff">
     <h2 class="sec">Staff Sign-Ins</h2>
     <p class="help">Only you see this tab. Give each person their own username and password. <b>Staff</b> can only use the tabs you tick, and can only look at the Back Office. A <b>Manager</b> can use every tab and can send receipts and stock changes to KORONA. Only you can add people, reset passwords and turn people off.</p>
@@ -551,37 +546,11 @@ async function start(){
   if(!pin){ showGate(""); return; }
   try{ await api("/api/staff", {action:"list"}); }
   catch(err){ if(err.status === 401 || err.status === 403 || err.status === 429){ ls.set("bdo-pin",""); pin = ""; showGate(err.status === 403 && /Back Office|code/i.test(err.message) ? err.message : (err.message || "Please sign in again.")); return; } $("#gate").innerHTML = '<p class="help">' + esc(err.message) + '</p>'; return; }
-  $("#gate").hidden = true; $("#app").hidden = false; me = { owner:true }; loadStaff(); compLoad();
+  $("#gate").hidden = true; $("#app").hidden = false; me = { owner:true }; loadStaff();
 }
 $("#so").onclick = async () => { try{ await api("/api/login", {action:"logout"}); }catch(e){} ls.set("bdo-pin",""); pin = ""; showGate(""); };
 start();
 
-/* ---------- computers (owner only) ---------- */
-const agoT = ms => { const m = Math.round(ms/60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m/60) + " h ago" : Math.round(m/1440) + " days ago"; };
-function compBk(r){ if(!r) return '<div class="help" style="margin:2px 0 0">No backup report yet.</div>';
-  const L = [], ok = (g,t)=>L.push('<div style="color:'+(g?"#14572D":"#B3261E")+'">'+(g?"\u2714 ":"\u2716 ")+esc(t)+'</div>'), now = Date.now();
-  if(r.loc) ok(r.loc.ok, r.loc.ok ? "Backup on the computer: saved " + agoT(now - r.loc.at) : "Backup on the computer FAILED: " + (r.loc.err||""));
-  if(r.xb){ if(!r.xb.set) L.push('<div style="color:#B3261E">\u2716 Second backup folder: not set up</div>'); else ok(r.xb.ok, r.xb.ok ? "Second backup folder: saved " + agoT(now - r.xb.at) : "Second backup folder FAILED: " + (r.xb.err||"")); }
-  if(r.web) ok(r.web.ok && now - r.web.at < 30*3600000, r.web.ok ? "Website copy: saved " + agoT(now - r.web.at) : "Website copy FAILED: " + (r.web.err||""));
-  return '<div style="margin-top:4px;font-size:15px;font-weight:700">' + L.join("") + '</div>'; }
-function compPaint(list){
-  const box = $("#comp-list"); if(!list.length){ box.innerHTML = '<div class="card sp-card bt-card"><p class="help" style="margin:0">No computers yet. Open the POS app on a computer and tap Settings to ask for approval.</p></div>'; return; }
-  box.innerHTML = list.map(c => { const st = c.state === "pending" ? '<b style="color:#B3261E">Waiting for approval</b> \u00B7 code <b>' + esc(c.code) + '</b>' : c.on ? '<b style="color:#14572D">On</b>' : '<b style="color:#B3261E">Turned Off</b>';
-    return '<div class="card sp-card bt-card" data-cid="' + esc(c.id) + '"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 class="grp" style="margin:0">' + (c.state === "approved" && c.no ? 'Computer ' + c.no + ' \u00B7 ' : '') + esc(c.name) + '</h3><span class="help" style="margin:0">' + esc(c.device || "") + '</span></div>'
-      + '<p class="help" style="margin:0">' + st + (c.state === "approved" ? ' \u00B7 last seen ' + (c.seen ? agoT(Date.now() - c.seen) : "never") : "") + '</p>' + (c.state === "approved" ? compBk(c.rep) : "")
-      + '<div class="gp-btns" style="margin-top:8px">' + (c.state === "pending" ? '<button class="btn" type="button" data-cact="approve">Approve</button>' : '<button class="btn ghost" type="button" data-cact="' + (c.on ? "off" : "on") + '">' + (c.on ? "Turn Off" : "Turn On") + '</button>')
-      + (c.state === "approved" ? '<button class="btn ghost" type="button" data-cact="num">Change Number</button>' : '') + '<button class="btn ghost" type="button" data-cact="rename">Rename</button><button class="btn ghost" type="button" data-cact="remove">Remove</button></div></div>'; }).join("");
-}
-async function compLoad(){ try{ const r = await api("/api/office", {action:"dev-list"}); compPaint(r.computers || []); }catch(e){ $("#comp-list").innerHTML = '<p class="help">' + esc(e.message) + '</p>'; } }
-async function compCall(body, msg){ try{ const r = await api("/api/office", body); compPaint(r.computers || []); if(msg) toast(msg); }catch(e){ toast(e.message, true); } }
-document.addEventListener("click", async e => { const b = e.target.closest("[data-cact]"); if(!b) return; const card = b.closest("[data-cid]"), id = card.dataset.cid, nm = (card.querySelector("h3")||{}).textContent || "this computer", a = b.dataset.cact;
-  if(a === "approve"){ if(!(await askYes("Approve " + nm + "? Only do this if the code matches the one on that computer's screen.", "Approve"))) return; return compCall({action:"dev-approve", id}, "Approved."); }
-  if(a === "off"){ if(!(await askYes("Turn off " + nm + "? It stops syncing and can't open the Back Office. The register on it still works.", "Turn Off", true))) return; return compCall({action:"dev-set", id, on:false}, "Turned off."); }
-  if(a === "on") return compCall({action:"dev-set", id, on:true}, "Turned on.");
-  if(a === "num"){ const v = await askText("Computer number (1 to 9). Receipts on this computer start with this number, like 10000001 for computer 1. If another computer has that number the two swap numbers. Each number keeps counting up, so nothing repeats.", "Save", String((card.querySelector("h3").textContent.match(/Computer (\d)/) || [])[1] || "")); if(v){ try{ const r = await api("/api/office", {action:"dev-no", id, no:Number(v)}); compPaint(r.computers || []); toast(r.swapped ? "Saved. " + r.swapped + " took the other number." : "Saved."); }catch(e){ toast(e.message, true); } } return; }
-  if(a === "rename"){ const v = await askText("New name for this computer", "Save", nm); if(v) return compCall({action:"dev-rename", id, name:v}, "Saved."); return; }
-  if(a === "remove"){ if(!(await askYes("Remove " + nm + "? It has to be approved again before it can sync. Its saved sales stay on that computer.", "Remove", true))) return; return compCall({action:"dev-remove", id}, "Removed."); } });
-setInterval(()=>{ if(!document.hidden && !$("#app").hidden) compLoad(); }, 20000);
 
 /* ---------- go back in time ---------- */
 const HIST_NAMES = { products:"Products", orders:"Orders", supSet:"Supplier settings", pendingProducts:"New products from invoices", "state:Receive:v1":"Receive screen", "state:Order:v1":"Ordering screen", "state:Settings:v1":"Settings" };
