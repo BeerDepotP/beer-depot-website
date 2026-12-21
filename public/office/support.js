@@ -330,7 +330,7 @@
       check(); setInterval(check, 10000);
     })();
     /* Status box under the Sync button: which computers are on, register mode, KORONA sync. */
-    var stLines = null, stAt = 0, stBusy = false;
+    var stLines = null, stAt = 0, stBusy = false, stDevs = null;
     function agoTxt(ms) { var m = Math.round(ms / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; }
     function statusLines(devs, mine, bk) {
       var L = [], i;
@@ -396,7 +396,7 @@
     }
     function refreshStatus() {
       if (stBusy || Date.now() - stAt < 15000) return; stBusy = true; stAt = Date.now();
-      var oi = null, bki = null, finish = function (devs) { stBusy = false; stLines = statusLines(devs, oi, bki); paintStatus(); };
+      var oi = null, bki = null, finish = function (devs) { stBusy = false; stDevs = devs; stLines = statusLines(devs, oi, bki); paintStatus(); };
       try {
         var pi = (window.BDOffice && window.BDOffice.info) ? window.BDOffice.info().then(function (i) { oi = i || {}; }, function () { oi = {}; }) : Promise.resolve();
         if (window.BDBackup && window.BDBackup.info) pi = pi.then(function () { return window.BDBackup.info().then(function (i) { bki = i || null; }, function () { bki = null; }); });
@@ -406,6 +406,22 @@
           finish(null);
         });
       } catch (e) { stBusy = false; }
+    }
+    /* Small "Computers" box under Backups: green when every approved computer is linked and checking in, red when one is down. Tap it to list them. */
+    function paintComp(nav, after) {
+      var c = document.getElementById('bdcomp'), list = [], now = stDevs && stDevs.now ? stDevs.now : Date.now();
+      if (stDevs && stDevs.computers && stDevs.computers.length) stDevs.computers.forEach(function (x) { list.push({ name: (x.no ? 'Computer ' + x.no + ': ' : '') + x.name, ok: !!x.on && x.at && now - x.at < 180000, why: !x.on ? 'turned off' : (!x.at ? 'never checked in' : 'last seen ' + agoTxt(now - x.at)) }); });
+      else if (stDevs && stDevs.devices && stDevs.devices.length) stDevs.devices.forEach(function (x) { list.push({ name: x.name + ' computer', ok: now - x.at < 180000, why: 'last seen ' + agoTxt(now - x.at) }); });
+      if (!list.length) { if (c && c.parentNode) c.parentNode.removeChild(c); return; }
+      var up = list.filter(function (x) { return x.ok; }).length, bad = up < list.length, open = !!window.__bdCompOpen;
+      if (!c) { c = document.createElement('div'); c.id = 'bdcomp'; c.addEventListener('click', function () { window.__bdCompOpen = !window.__bdCompOpen; c.__h = ''; paintComp(nav, document.getElementById('bdbk') || document.getElementById('bdstat')); }); }
+      c.style.cssText = 'border:2px solid ' + (bad ? '#B3261E' : '#1F7A3F') + ';border-radius:14px;padding:6px 10px 8px;background:' + (bad ? '#FBE9E7' : '#EAF6EE') + ';color:' + (bad ? '#8C1D14' : '#14572D') + ';font:700 12.5px system-ui,sans-serif;line-height:1.4;flex:0 0 auto;width:100%;box-sizing:border-box;align-self:stretch;cursor:pointer';
+      c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); c.setAttribute('aria-expanded', open ? 'true' : 'false');
+      var h = '<div style="display:flex;justify-content:space-between;gap:6px"><span>Computers - ' + (bad ? up + ' of ' + list.length : up) + ' linked</span><span>' + (open ? '\u25B4' : '\u25BE') + '</span></div>';
+      if (open) list.forEach(function (x) { h += '<div style="font-weight:600;color:' + (x.ok ? '#14572D' : '#B3261E') + '">' + (x.ok ? '\u2714 ' : '\u2716 ') + String(x.name).replace(/</g, '&lt;') + (x.ok ? '' : ': NOT LINKED (' + x.why + ')') + '</div>'; });
+      h += '<!--' + (bad ? 'r' : 'g') + (open ? 'o' : 'c') + '-->';
+      if (c.__h !== h) { c.innerHTML = h; c.__h = h; }
+      if (c.parentNode !== nav || after.nextSibling !== c) nav.insertBefore(c, after.nextSibling);
     }
     function paintStatus() {
       var nav = document.querySelector('nav[aria-label="Back office"]'); if (!nav || !stLines || !nav.querySelector('button.bdsync')) return;
@@ -428,13 +444,14 @@
       if (d.parentNode !== nav || after.nextSibling !== d) nav.insertBefore(d, after.nextSibling);
       /* Backups get their own box under the sync box: green when every backup place is fine, red when one failed. */
       var bl2 = stLines.filter(function (l) { return l.bk; }), e = document.getElementById('bdbk');
-      if (!bl2.length) { if (e && e.parentNode) e.parentNode.removeChild(e); return; }
+      if (!bl2.length) { if (e && e.parentNode) e.parentNode.removeChild(e); paintComp(nav, d); return; }
       if (!e) { e = document.createElement('div'); e.id = 'bdbk'; }
       var bbad = bl2.some(function (l) { return !l.ok && !l.soft; });
       e.style.cssText = 'border:2px solid ' + (bbad ? '#B3261E' : '#1F7A3F') + ';border-radius:14px;padding:6px 10px 8px;background:' + (bbad ? '#FBE9E7' : '#EAF6EE') + ';font:700 12.5px system-ui,sans-serif;line-height:1.4;flex:0 0 auto;width:100%;box-sizing:border-box;align-self:stretch';
       var hb = '<div style="font-size:12px;letter-spacing:.04em;color:' + (bbad ? '#8C1D14' : '#14572D') + '">BACKUPS</div>'; bl2.forEach(function (l) { hb += '<div style="color:' + (l.ok ? '#14572D' : '#B3261E') + '">' + (l.ok ? '\u2714 ' : '\u2716 ') + l.t.replace(/</g, '&lt;') + '</div>'; }); hb += '<!--' + (bbad ? 'r' : 'g') + '-->';
       if (e.__h !== hb) { e.innerHTML = hb; e.__h = hb; }
       if (e.parentNode !== nav || d.nextSibling !== e) nav.insertBefore(e, d.nextSibling);
+      paintComp(nav, e);
     }
     setInterval(function () { refreshStatus(); paintStatus(); }, 1000);
     /* Rebuild at once (before the screen paints) whenever a screen redraw puts the old menu back: no flicker while typing. */
