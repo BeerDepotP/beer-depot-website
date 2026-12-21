@@ -42,8 +42,16 @@ export async function alertMark(set, at) {
   const s = st(), a = (await s.get("backup-alert", { type: "json" }).catch(() => null)) || {};
   if (set) { const t = at || Date.now(); await s.setJSON("backup-alert", { at: t }); return t; } return a.at || 0;
 }
+// When the customer website's stock list (Blob "stock-latest") was last rebuilt. Cached a minute so the 3-second app check-ins stay light.
+let siteCache = { at: 0, v: 0 };
+async function siteAt() {
+  if (Date.now() - siteCache.at < 60000) return siteCache.v;
+  let v = 0; try { const d = await getStore({ name: "beer-depot", consistency: "strong" }).get("stock-latest", { type: "json" }); v = d && d.updated ? Date.parse(d.updated) || 0 : 0; } catch { v = siteCache.v; }
+  siteCache = { at: Date.now(), v }; return v;
+}
 export async function view() {
   const s = st(), cmd = await readCmd(), d = (await s.get("devices", { type: "json" }).catch(() => null)) || {};
   let stock = null; try { const m = await scStore().get("meta", { type: "json" }); stock = { at: (m && m.at) || 0, error: (m && m.error) || "" }; } catch (e) { stock = null; }
+  if (stock) stock.site = await siteAt();
   return { cmd, now: Date.now(), stock, devices: ["Mac", "Windows"].filter((n) => d[n]).map((n) => ({ name: n, at: d[n].at || 0, ack: d[n].ack || null, bk: d[n].bk || null })) };
 }

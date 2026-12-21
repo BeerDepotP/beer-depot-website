@@ -327,6 +327,7 @@
       }
       if (devs && devs.stock && devs.stock.at) { var sa = devs.now - devs.stock.at; L.push(sa < 1500000 && !devs.stock.error ? { ok: true, t: 'Stock Check: updated ' + agoTxt(sa) } : { ok: false, t: 'Stock Check: stale, last updated ' + agoTxt(sa) }); }
       else if (devs && devs.stock) L.push({ ok: false, t: 'Stock Check: not updated yet' });
+      if (devs && devs.stock && devs.stock.site !== undefined) { var cs = devs.stock.site, hr = new Date().getHours() + new Date().getMinutes() / 60, day = hr >= 6.5 && hr < 22, ca = devs.now - cs; L.push(!cs ? { ok: false, t: 'Customer website: not updated yet' } : (ca < 1500000 || !day) ? { ok: true, t: 'Customer website: updated ' + agoTxt(ca) } : { ok: false, t: 'Customer website: stale, last updated ' + agoTxt(ca) }); }
       var lv = null; try { lv = BD.get('live', null); } catch (e) { /* none */ }
       L.push(lv && lv.on ? { ok: true, t: 'Register: live, ringing real sales' } : { ok: false, soft: true, t: 'Register: practice mode (sales are not real)' });
       var ks = null; try { ks = BD.get('korSync', null); } catch (e) { /* none */ }
