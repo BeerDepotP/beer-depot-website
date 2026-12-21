@@ -52,6 +52,36 @@ async function loadMac(st) {
   cache = { at: e.at, list, src: "mac" };
   return list;
 }
+// How fast it sells: units sold in the last 28 days (register sales that reached the website), per week. Simple estimate for the phone page.
+let salesCache = { at: 0, byPid: null, byKid: null };
+async function salesRate() {
+  if (salesCache.byPid && Date.now() - salesCache.at < 300000) return salesCache;
+  const st = officeStore(), idx = await readIdx(st);
+  const rd = async (key, fb) => { const e = idx[key]; if (!e) return fb; let s = ""; for (let i = 0; i < e.n; i++) s += await getChunk(st, key, i); try { return JSON.parse(s); } catch { return fb; } };
+  const now = Date.now(), cut = now - 28 * 86400000, mk = d => "sales:" + d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0");
+  const months = [mk(new Date(now)), mk(new Date(cut))].filter((m, i, a) => a.indexOf(m) === i);
+  const byPid = {}; let any = false;
+  for (const m of months) for (const e of (await rd(m, [])) || []) {
+    if (!e || e.voided || e.live === false) continue; const tt = Date.parse(e.at); if (!tt || tt < cut) continue;
+    for (const l of e.lines || []) { if (!l || !l.pid || l.lotto) continue; const u = l.u != null ? Number(l.u) : (Number(l.qty) || 1) * (Number(l.units) || 1); if (u) { byPid[l.pid] = (byPid[l.pid] || 0) + u; any = true; } }
+  }
+  const P = (await rd("products", {})) || {}, byKid = {};
+  for (const k of Object.keys(P)) if (P[k] && P[k].kid) byKid[P[k].kid] = k;
+  salesCache = { at: now, byPid, byKid, any };
+  return salesCache;
+}
+// Weeks of stock left and a recommended order (enough for about 4 weeks of selling, rounded up to whole cases).
+async function withForecast(items) {
+  let S = null; try { S = await salesRate(); } catch { S = null; }
+  return items.map(p => {
+    const o = out(p); if (!S || !S.any) return o;
+    const pid = S.byPid[p.id] != null ? p.id : (S.byKid[p.id] || p.id), sold = S.byPid[pid] || 0, per = p.per > 0 ? p.per : 1, weekly = sold / 4;
+    o.weekly = Math.round(weekly * 10) / 10;
+    if (weekly > 0) { o.weeks = Math.max(0, Math.round((p.stock || 0) / weekly * 10) / 10); const need = weekly * 4 - (p.stock || 0); o.orderCases = need > 0 ? Math.ceil(need / per) : 0; }
+    else { o.weeks = null; o.orderCases = 0; }
+    return o;
+  });
+}
 const out = p => ({ id: p.id, name: p.name, stock: p.stock, per: p.per, retail: p.retail, cost: p.cost, dist: p.dist, group: p.group, supNo: p.supNo, info: p.info, active: p.active, last: p.last, upcs: p.upcs });
 
 export default async (req) => {
@@ -73,14 +103,14 @@ export default async (req) => {
     if (b.upc != null && digits(b.upc)) {
       const want = forms(b.upc); let hit = list.filter(p => p.keys.some(k => want.has(k)));
       if (!hit.length) { const w = [...want][0]; hit = list.filter(p => p.codes.some(c => c.endsWith(w) || w.endsWith(c.replace(/^0+/, "")) && c.length > 6)); }
-      return json({ ok: true, at: cache.at, items: hit.slice(0, 5).map(out) });
+      return json({ ok: true, at: cache.at, items: await withForecast(hit.slice(0, 5)) });
     }
     const q = String(b.q || "").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter(Boolean).slice(0, 6);
     if (!q.length) return json({ ok: true, items: [] });
-    if (q.length === 1 && /^\d{4,}$/.test(q[0])) { const w = q[0]; const hit = list.filter(p => p.codes.some(c => c.includes(w))).slice(0, 20); return json({ ok: true, at: cache.at, items: hit.map(out) }); }
+    if (q.length === 1 && /^\d{4,}$/.test(q[0])) { const w = q[0]; const hit = list.filter(p => p.codes.some(c => c.includes(w))).slice(0, 20); return json({ ok: true, at: cache.at, items: await withForecast(hit) }); }
     const hit = list.filter(p => q.every(w => p.up.includes(w)));
     hit.sort((a, c) => (c.active - a.active) || (a.up.startsWith(q[0]) ? 0 : 1) - (c.up.startsWith(q[0]) ? 0 : 1) || a.up.length - c.up.length);
-    return json({ ok: true, at: cache.at, items: hit.slice(0, 25).map(out), more: hit.length > 25 });
+    return json({ ok: true, at: cache.at, items: await withForecast(hit.slice(0, 25)), more: hit.length > 25 });
   } catch (e) { return json({ error: "Something went wrong. Try again." }, 500); }
 };
 export const config = { path: "/api/stockcheck" };
