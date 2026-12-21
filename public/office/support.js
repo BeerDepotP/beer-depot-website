@@ -332,7 +332,13 @@
       L.push(lv && lv.on ? { ok: true, t: 'Register: live, ringing real sales' } : { ok: false, soft: true, t: 'Register: practice mode (sales are not real)' });
       var ks = null; try { ks = BD.get('korSync', null); } catch (e) { /* none */ }
       var last = ks && ks.last;
-      L.push(!last ? { ok: false, t: 'KORONA: never synced' } : last.ok ? { ok: Date.now() - Date.parse(last.at) <= 15 * 60000, t: 'KORONA: synced ' + agoTxt(Date.now() - Date.parse(last.at)) } : { ok: false, t: 'KORONA: last sync FAILED' });
+      /* The website's own KORONA pull (Stock Check list, every 10 min) counts too, so the website does not say 1 day ago when KORONA was reached minutes ago. */
+      var srvAt = (devs && devs.stock && devs.stock.at && !devs.stock.error) ? (devs.stock.at - (devs.now - Date.now())) : 0;
+      if (srvAt) { try { window.__bdKorAt = srvAt; } catch (e) { /* ignore */ } }
+      var locAt = last && last.ok && last.at ? Date.parse(last.at) : 0, bestAt = Math.max(locAt, srvAt || 0);
+      if (!last && !srvAt) L.push({ ok: false, t: 'KORONA: never synced' });
+      else if (last && !last.ok && !srvAt) L.push({ ok: false, t: 'KORONA: last sync FAILED' });
+      else L.push({ ok: Date.now() - bestAt <= 15 * 60000, t: 'KORONA: synced ' + agoTxt(Date.now() - bestAt) });
       return L;
     }
     function refreshStatus() {
