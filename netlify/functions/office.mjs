@@ -85,12 +85,13 @@ export default async (req) => {
       if (a === "dev-list") return json({ ok: true, computers: await comps.list() });
       if (a === "dev-approve") { const r = await comps.approve(String(b.id || ""), b.name); return json(r ? { ok: true, computers: await comps.list() } : { error: "Not found." }, r ? 200 : 404); }
       if (a === "dev-set") { await comps.setOn(String(b.id || ""), !!b.on); return json({ ok: true, computers: await comps.list() }); }
+      if (a === "dev-no") { const r = await comps.setNo(String(b.id || ""), b.no); if (!r.ok) return json({ error: r.error }, 400); return json({ ok: true, swapped: r.swapped || "", computers: await comps.list() }); }
       if (a === "dev-rename") { await comps.rename(String(b.id || ""), b.name); return json({ ok: true, computers: await comps.list() }); }
       if (a === "dev-remove") { await comps.remove(String(b.id || "")); return json({ ok: true, computers: await comps.list() }); }
       return json({ error: "Unknown action." }, 400);
     }
     if (a === "update-ack") { await ack(b.device, b.id, b.ok, b.msg, b.ver); return json({ ok: true }); }
-    if (a === "versions") { await seen(b.device).catch(() => {}); const cmd = await readCmd().catch(() => null); const idx = await readIdx(st), v = {}; for (const k of Object.keys(idx)) v[k] = { at: idx[k].at || 0, n: idx[k].n, len: idx[k].len }; const out = { v, cmd }; if (b.devs) { out.devs = await cmdView().catch(() => null); if (out.devs) out.devs.computers = (await comps.view().catch(() => ({ computers: [] }))).computers; } if (devAuth) out.dev = { id: devAuth.id, name: devAuth.name, on: true }; return json(out); }
+    if (a === "versions") { await seen(b.device).catch(() => {}); const cmd = await readCmd().catch(() => null); const idx = await readIdx(st), v = {}; for (const k of Object.keys(idx)) v[k] = { at: idx[k].at || 0, n: idx[k].n, len: idx[k].len }; const out = { v, cmd }; if (b.devs) { out.devs = await cmdView().catch(() => null); if (out.devs) out.devs.computers = (await comps.view().catch(() => ({ computers: [] }))).computers; } if (devAuth) { if (b.rc) await comps.noteRc(devAuth.id, b.rc).catch(() => {}); const di = await comps.infoOf(devAuth.id).catch(() => ({})); out.dev = { id: devAuth.id, name: devAuth.name, on: true, no: di.no || 0, floor: di.floor || 0 }; } return json(out); }
     if (a === "load") {
       const idx = await readIdx(st), keys = {}, rest = []; let used = 0;
       for (const k of Object.keys(idx)) {

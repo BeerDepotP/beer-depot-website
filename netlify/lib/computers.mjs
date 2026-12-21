@@ -16,6 +16,33 @@ const DEV = (d) => (String(d || "") === "Windows" ? "Windows" : String(d || "") 
 export const OFF_MSG = "This computer is turned off. Ask the owner to turn it on.";
 const cleanName = (n, d) => String(n || "").replace(/[<>"'&]/g, "").trim().slice(0, 40) || (d ? d + " computer" : "New computer");
 
+const BASE = 10000000; // receipt numbers = computer number x 10,000,000 + a count (computer 1 = 10000001, computer 2 = 20000001)
+const okNo = (n) => Number.isInteger(n) && n >= 1 && n <= 9;
+async function allRecs() { const s = cs(), l = await s.list({ prefix: "c-" }).catch(() => ({ blobs: [] })), out = []; for (const b of l.blobs || []) { const r = await s.get(b.key, { type: "json" }).catch(() => null); if (r) out.push(r); } return out; }
+// Lowest free register number (1-9); a number can be reused by a new computer, it then continues after the highest receipt ever seen on that number.
+async function ensureNo(rec) {
+  if (rec.state !== "approved" || okNo(rec.no)) return rec;
+  const used = new Set((await allRecs()).filter((r) => r.id !== rec.id && okNo(r.no)).map((r) => r.no));
+  for (let n = 1; n <= 9; n++) if (!used.has(n)) { rec.no = n; break; }
+  if (okNo(rec.no)) await cs().setJSON("c-" + rec.id, rec);
+  return rec;
+}
+export async function floorOf(no) { if (!okNo(no)) return 0; const h = await cs().get("hw-" + no, { type: "json" }).catch(() => null); return (h && h.rc) || 0; }
+// A computer reports the newest receipt number it used; the highest per register number is kept even if the computer is later removed.
+export async function noteRc(id, rc) {
+  rc = Number(rc) || 0; const r = await getRec(id); if (!r || !okNo(r.no) || rc < r.no * BASE + 1 || rc > r.no * BASE + BASE - 1) return;
+  if (rc > (await floorOf(r.no))) await cs().setJSON("hw-" + r.no, { rc, at: Date.now() });
+}
+export async function setNo(id, no) {
+  no = Number(no); if (!okNo(no)) return { ok: false, error: "Pick a number from 1 to 9." };
+  const s = cs(), r = await getRec(id); if (!r || r.state !== "approved") return { ok: false, error: "Approve this computer first." };
+  if (r.no === no) return { ok: true };
+  const other = (await allRecs()).find((x) => x.id !== id && x.no === no);
+  if (other) { other.no = r.no; await s.setJSON("c-" + other.id, other); }
+  r.no = no; await s.setJSON("c-" + id, r); return { ok: true, swapped: other ? other.name : "" };
+}
+export async function infoOf(id) { const r = await getRec(id); if (!r) return {}; await ensureNo(r); return { no: r.no || 0, floor: await floorOf(r.no) }; }
+
 async function getRec(id) { return (await cs().get("c-" + id, { type: "json" }).catch(() => null)) || null; }
 
 // A computer asks where it stands. `owner` = true when the owner PIN/session was shown (a computer that already holds the PIN is trusted: approve it at once).
@@ -46,7 +73,7 @@ export async function approve(id, name) {
   const s = cs(), rec = await getRec(id); if (!rec) return null;
   if (rec.state === "approved") return rec;
   const key = "bdk." + randomBytes(24).toString("hex"), h = sha(key);
-  rec.state = "approved"; rec.on = true; rec.keyHash = h; rec.pendingKey = key; rec.approvedAt = Date.now();
+  rec.state = "approved"; rec.on = true; await ensureNo(rec); rec.keyHash = h; rec.pendingKey = key; rec.approvedAt = Date.now();
   if (name) rec.name = cleanName(name, rec.device);
   await s.setJSON("k-" + h, { id }); await s.setJSON("c-" + id, rec);
   return rec;
@@ -76,7 +103,7 @@ export async function list() {
   for (const b of l.blobs || []) {
     const r = await s.get(b.key, { type: "json" }).catch(() => null); if (!r) continue;
     const sn = (await s.get("s-" + r.id, { type: "json" }).catch(() => null)) || {};
-    out.push({ id: r.id, name: r.name, device: r.device, code: r.code, state: r.state, on: !!r.on, createdAt: r.createdAt || 0, approvedAt: r.approvedAt || 0, seen: sn.at || 0, rep: sn.rep || null });
+    out.push({ id: r.id, no: r.no || 0, name: r.name, device: r.device, code: r.code, state: r.state, on: !!r.on, createdAt: r.createdAt || 0, approvedAt: r.approvedAt || 0, seen: sn.at || 0, rep: sn.rep || null });
   }
   out.sort((a, b) => (a.state === b.state ? (a.createdAt - b.createdAt) : a.state === "pending" ? -1 : 1));
   return out;
@@ -93,5 +120,5 @@ export async function remove(id) {
 // For the sync box: every approved computer with when it last checked in and its backup report.
 export async function view() {
   const now = Date.now(); const l = await list();
-  return { now, computers: l.filter((c) => c.state === "approved").map((c) => ({ id: c.id, name: c.name, device: c.device, on: c.on, at: c.seen, rep: c.rep })) };
+  return { now, computers: l.filter((c) => c.state === "approved").map((c) => ({ id: c.id, no: c.no, name: c.name, device: c.device, on: c.on, at: c.seen, rep: c.rep })) };
 }
