@@ -448,7 +448,11 @@
       if (!e) { e = document.createElement('div'); e.id = 'bdbk'; }
       var bbad = bl2.some(function (l) { return !l.ok && !l.soft; });
       e.style.cssText = 'border:2px solid ' + (bbad ? '#B3261E' : '#1F7A3F') + ';border-radius:14px;padding:6px 10px 8px;background:' + (bbad ? '#FBE9E7' : '#EAF6EE') + ';font:700 12.5px system-ui,sans-serif;line-height:1.4;flex:0 0 auto;width:100%;box-sizing:border-box;align-self:stretch';
-      var hb = '<div style="font-size:12px;letter-spacing:.04em;color:' + (bbad ? '#8C1D14' : '#14572D') + '">BACKUPS</div>'; bl2.forEach(function (l) { hb += '<div style="color:' + (l.ok ? '#14572D' : '#B3261E') + '">' + (l.ok ? '\u2714 ' : '\u2716 ') + l.t.replace(/</g, '&lt;') + '</div>'; }); hb += '<!--' + (bbad ? 'r' : 'g') + '-->';
+      var bopen = !!window.__bdBkOpen, nbad = bl2.filter(function (l) { return !l.ok && !l.soft; }).length;
+      if (!e.__c) { e.__c = 1; e.addEventListener('click', function () { window.__bdBkOpen = !window.__bdBkOpen; e.__h = ''; paintStatus(); }); }
+      e.style.cursor = 'pointer'; e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.setAttribute('aria-expanded', bopen ? 'true' : 'false');
+      var hb = '<div style="display:flex;justify-content:space-between;gap:6px;font-size:12.5px;color:' + (bbad ? '#8C1D14' : '#14572D') + '"><span>Backups - ' + (bbad ? nbad + ' failed' : 'all saved') + '</span><span>' + (bopen ? '\u25B4' : '\u25BE') + '</span></div>';
+      if (bopen || bbad) bl2.forEach(function (l) { if (!bopen && l.ok) return; hb += '<div style="color:' + (l.ok ? '#14572D' : '#B3261E') + '">' + (l.ok ? '\u2714 ' : '\u2716 ') + l.t.replace(/</g, '&lt;') + '</div>'; }); hb += '<!--' + (bbad ? 'r' : 'g') + (bopen ? 'o' : 'c') + '-->';
       if (e.__h !== hb) { e.innerHTML = hb; e.__h = hb; }
       if (e.parentNode !== nav || d.nextSibling !== e) nav.insertBefore(e, d.nextSibling);
       paintComp(nav, e);
