@@ -363,14 +363,12 @@
           var bl = bk.last || {}, bat = bl.at ? Date.parse(bl.at) : 0;
           if (bl.warn) L.push({ bk: true, ok: false, t: 'Backup on this computer: check your data, see Settings' });
           else if (bl.ok === false) L.push({ bk: true, ok: false, t: 'Backup on this computer FAILED: ' + String(bl.error || 'see Settings').slice(0, 70) });
-          else if (bat) L.push({ bk: true, ok: true, t: 'Backup on this computer: saved ' + agoTxt(Date.now() - bat) });
-          if (!bk.extraDir) L.push({ bk: true, ok: false, soft: true, t: 'Second backup folder: not set up (Settings)' });
+          if (!bk.extraDir) L.push({ bk: true, ok: false, soft: true, t: 'Second folder for the website copy: not set up (Settings)' });
           else {
             if (bl.extraOk === false) L.push({ bk: true, ok: false, t: 'Second backup folder FAILED: ' + String(bl.extraError || 'cannot save there').slice(0, 70) });
-            else if (bl.extraOk && bat) L.push({ bk: true, ok: true, t: 'Second backup folder: saved ' + agoTxt(Date.now() - bat) });
             var wb = bk.web || {}, wat = wb.at ? Date.parse(wb.at) : 0;
             if (wb.ok === false) L.push({ bk: true, ok: false, t: 'Website copy FAILED: ' + String(wb.error || 'see Settings').slice(0, 70) });
-            else if (wb.ok && wat) L.push({ bk: true, ok: Date.now() - wat < 30 * 3600000, t: 'Website copy in second folder: saved ' + agoTxt(Date.now() - wat) });
+            else if (wb.ok && wat) L.push({ bk: true, ok: Date.now() - wat < 30 * 3600000, t: 'Website copy: saved ' + agoTxt(Date.now() - wat) + (wb.places && wb.places.here && wb.places.here.ok && wb.places.second && wb.places.second.ok ? ' (2 places)' : '') });
             else L.push({ bk: true, ok: false, soft: true, t: 'Website copy in second folder: not saved yet today' });
           }
         }
@@ -381,9 +379,9 @@
           var r = c.rep, nm = c.name, now = devs.now;
           if (!c.on) { L.push({ bk: true, ok: false, soft: true, t: nm + ': turned off' }); return; }
           if (!r) { L.push({ bk: true, ok: false, soft: true, t: nm + ': no backup reported yet' }); return; }
-          if (r.loc) L.push({ bk: true, ok: !!r.loc.ok, t: nm + (r.loc.ok ? ' backup: saved ' + agoTxt(now - r.loc.at) : ' backup FAILED: ' + String(r.loc.err || '').slice(0, 50)) });
-          if (r.xb) L.push(!r.xb.set ? { bk: true, ok: false, soft: true, t: nm + ': second folder not set up' } : { bk: true, ok: !!r.xb.ok, t: nm + (r.xb.ok ? ' second folder: saved ' + agoTxt(now - r.xb.at) : ' second folder FAILED: ' + String(r.xb.err || '').slice(0, 40)) });
-          if (r.web) L.push({ bk: true, ok: !!r.web.ok && now - r.web.at < 30 * 3600000, t: nm + (r.web.ok ? ' website copy: saved ' + agoTxt(now - r.web.at) : ' website copy FAILED') });
+          if (r.loc && !r.loc.ok) L.push({ bk: true, ok: false, t: nm + ' backup FAILED: ' + String(r.loc.err || '').slice(0, 50) });
+          if (r.xb && r.xb.set && !r.xb.ok) L.push({ bk: true, ok: false, t: nm + ' second folder FAILED: ' + String(r.xb.err || '').slice(0, 40) });
+          if (r.web) L.push({ bk: true, ok: !!r.web.ok && now - r.web.at < 30 * 3600000, t: nm + (r.web.ok ? ' website copy: saved ' + agoTxt(now - r.web.at) + (r.web.two ? ' (2 places)' : '') : ' website copy FAILED' + (r.web.err ? ': ' + String(r.web.err).slice(0, 50) : '')) });
         });
         else if (devs && devs.devices) devs.devices.forEach(function (d) {
           var me2 = bk && bk.last !== undefined ? (/Win/i.test(navigator.platform || '') ? 'Windows' : 'Mac') : ''; if (d.name === me2) return; var b = d.bk;

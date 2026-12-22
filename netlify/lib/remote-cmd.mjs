@@ -27,10 +27,12 @@ export async function ack(device, id, ok, msg, ver) {
   await s.setJSON("devices", d);
 }
 // The home computer answers each night's website copy (second backup folder): {at, ok, msg, keys}; okAt = last good one.
-export async function backupReport(device, ok, msg, keys) {
+export async function backupReport(device, ok, msg, keys, places) {
   const n = DEV(device); if (!n) return;
   const s = st(), d = (await s.get("devices", { type: "json" }).catch(() => null)) || {}, now = Date.now(), old = (d[n] && d[n].bk) || {};
-  d[n] = Object.assign({}, d[n], { at: now, bk: { at: now, ok: !!ok, msg: String(msg || "").slice(0, 160), keys: Number(keys) || 0, okAt: ok ? now : old.okAt || 0 } });
+  // The copy is saved in two places on each computer: "here" (its own folder) and "second" (e.g. the My Cloud drive). Each keeps its own last good time.
+  const pl = {}; for (const k of ["here", "second"]) { const p = places && places[k], o = (old.places && old.places[k]) || {}; if (p) pl[k] = { at: now, ok: !!p.ok, msg: String(p.error || "").slice(0, 120), okAt: p.ok ? now : o.okAt || 0 }; else if (o.at) pl[k] = o; }
+  d[n] = Object.assign({}, d[n], { at: now, bk: { at: now, ok: !!ok, msg: String(msg || "").slice(0, 160), keys: Number(keys) || 0, okAt: ok ? now : old.okAt || 0, places: pl } });
   await s.setJSON("devices", d);
 }
 // Used by the missed-backup watcher: the newest good copy from any computer, and whether the last try failed.
@@ -38,6 +40,14 @@ export async function backupState() {
   const d = (await st().get("devices", { type: "json" }).catch(() => null)) || {}; let best = null;
   for (const n of Object.keys(d)) { const b = d[n] && d[n].bk; if (b && b.okAt && (!best || b.okAt > best.okAt)) best = { name: n, okAt: b.okAt, last: b }; }
   return best;
+}
+// Per computer and place: newest good copy. Used by the alert so a failing second place is noticed even when the first place still works.
+export async function backupPlaces() {
+  const d = (await st().get("devices", { type: "json" }).catch(() => null)) || {}, out = [];
+  for (const n of Object.keys(d)) { const b = d[n] && d[n].bk; if (!b) continue;
+    if (b.places) for (const k of Object.keys(b.places)) { const p = b.places[k]; out.push({ name: n, place: k, okAt: p.okAt || 0, msg: p.ok === false ? p.msg || "" : "" }); }
+    else if (b.okAt) out.push({ name: n, place: "second", okAt: b.okAt, msg: b.ok === false ? b.msg || "" : "" }); }
+  return out;
 }
 export async function alertMark(set, at) {
   const s = st(), a = (await s.get("backup-alert", { type: "json" }).catch(() => null)) || {};

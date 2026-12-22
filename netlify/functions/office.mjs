@@ -107,8 +107,8 @@ async function handle(req) {
       return json({ error: "Unknown action." }, 400);
     }
     if (a === "backup-report") {
-      await backupReport(b.device, b.ok, b.msg, b.keys);
-      if (devAuth && b.rep && typeof b.rep === "object") { const r = b.rep, n = (x) => Number(x) || 0, t = (x) => String(x || "").slice(0, 120); await comps.report(devAuth.id, { loc: r.loc ? { at: n(r.loc.at), ok: r.loc.ok !== false, err: t(r.loc.err) } : undefined, xb: r.xb ? { at: n(r.xb.at), ok: r.xb.ok !== false, err: t(r.xb.err), set: !!r.xb.set } : undefined, web: r.web ? { at: n(r.web.at), ok: r.web.ok !== false, err: t(r.web.err) } : undefined }); }
+      await backupReport(b.device, b.ok, b.msg, b.keys, b.places);
+      if (devAuth && b.rep && typeof b.rep === "object") { const r = b.rep, n = (x) => Number(x) || 0, t = (x) => String(x || "").slice(0, 120); await comps.report(devAuth.id, { loc: r.loc ? { at: n(r.loc.at), ok: r.loc.ok !== false, err: t(r.loc.err) } : undefined, xb: r.xb ? { at: n(r.xb.at), ok: r.xb.ok !== false, err: t(r.xb.err), set: !!r.xb.set } : undefined, web: r.web ? { at: n(r.web.at), ok: r.web.ok !== false, err: t(r.web.err), two: !!r.web.two } : undefined }); }
       return json({ ok: true });
     }
     if (typeof a === "string" && a.startsWith("dev-")) {
