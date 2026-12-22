@@ -365,10 +365,27 @@
     <p class="help">Every computer that runs your register and Back Office app is listed here. A new computer shows up as <b>Waiting</b> with a short code. Check that the same code is on that computer's screen, then tap <b>Approve</b>. <b>Turn Off</b> stops a computer from syncing and from opening the Back Office. The register on that computer still rings sales. Nothing is lost.</p>
     <div id="comp-list"><p class="help">Loading...</p></div>
   </section>
+  <section id="p-term">
+    <h2 class="sec">Card Terminals</h2>
+    <p class="help">Add each card machine here once, then pick which one each computer uses (in that computer's box above). A change reaches the register within a minute. The register tests the new terminal first and only switches between sales. If the test fails it keeps the old one and the computer shows red. Card payments themselves never go through this website.</p>
+    <div id="term-list"><p class="help">Loading...</p></div>
+    <div class="gp-btns" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px"><button class="btn" type="button" id="term-add">Add a Terminal</button></div>
+    <h3 class="grp" style="margin:16px 0 4px">Recent Changes</h3>
+    <div id="term-log" class="help">Nothing yet.</div>
+  </section>
 </div>
 </main>
 <div class="ask" id="ask" hidden role="dialog" aria-modal="true" aria-labelledby="ask-msg"><div class="ask-box"><p id="ask-msg"></p>
   <div class="ask-btns"><button class="btn" type="button" id="ask-yes">Yes</button><button class="btn ghost" type="button" id="ask-no">Cancel</button></div></div></div>
+<div class="ask" id="tf" hidden role="dialog" aria-modal="true" aria-labelledby="tf-h"><div class="ask-box" style="max-width:460px;text-align:left"><h3 id="tf-h" class="grp" style="margin:0 0 8px">Card Terminal</h3>
+  <label class="help" style="display:block;margin:6px 0 2px">Name (for example Register 1 Z8)</label><input id="tf-name" maxlength="40" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;color:#1D1B16;background:#fff;border:1px solid #CFC7B4;border-radius:8px">
+  <label class="help" style="display:block;margin:6px 0 2px">Model (optional)</label><input id="tf-model" maxlength="30" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;color:#1D1B16;background:#fff;border:1px solid #CFC7B4;border-radius:8px">
+  <label class="help" style="display:block;margin:6px 0 2px">Practice or live</label><select id="tf-env" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;color:#1D1B16;background:#fff;border:1px solid #CFC7B4;border-radius:8px"><option value="practice">Practice (no real money)</option><option value="live">Live (real cards)</option></select>
+  <label class="help" style="display:block;margin:6px 0 2px">Terminal ID (TPN)</label><input id="tf-tpn" maxlength="40" autocomplete="off" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;color:#1D1B16;background:#fff;border:1px solid #CFC7B4;border-radius:8px">
+  <label class="help" style="display:block;margin:6px 0 2px">Register ID (only if the machine uses one)</label><input id="tf-reg" maxlength="40" autocomplete="off" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;color:#1D1B16;background:#fff;border:1px solid #CFC7B4;border-radius:8px">
+  <label class="help" style="display:block;margin:6px 0 2px">Auth Key <span id="tf-keynote"></span></label><input id="tf-key" type="password" autocomplete="new-password" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;color:#1D1B16;background:#fff;border:1px solid #CFC7B4;border-radius:8px">
+  <label class="help" style="display:block;margin:6px 0 2px">Web address (leave empty unless Dejavoo gave you one)</label><input id="tf-host" maxlength="120" autocomplete="off" style="width:100%;box-sizing:border-box;font:inherit;padding:8px;color:#1D1B16;background:#fff;border:1px solid #CFC7B4;border-radius:8px">
+  <div class="ask-btns" style="margin-top:12px"><button class="btn" type="button" id="tf-save">Save</button><button class="btn ghost" type="button" id="tf-no">Cancel</button></div></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="/signin.js"></script>
 <script>
@@ -420,24 +437,56 @@ function compBk(r){ if(!r) return '<div class="help" style="margin:2px 0 0">No b
   if(r.xb){ if(!r.xb.set) L.push('<div style="color:#B3261E">\u2716 Second backup folder: not set up</div>'); else ok(r.xb.ok, r.xb.ok ? "Second backup folder: saved " + agoT(now - r.xb.at) : "Second backup folder FAILED: " + (r.xb.err||"")); }
   if(r.web) ok(r.web.ok && now - r.web.at < 30*3600000, r.web.ok ? "Website copy: saved " + agoT(now - r.web.at) : "Website copy FAILED: " + (r.web.err||""));
   return '<div style="margin-top:4px;font-size:15px;font-weight:700">' + L.join("") + '</div>'; }
-function compPaint(list){
+let TERM = {list:[], assign:{}, log:[]}, COMPS = [];
+function compSync(r){ const now = Date.now(); if(!r || !r.sync) return '<div class="help" style="margin:2px 0 0">No sync report yet.</div>';
+  const good = r.sync.ok && now - r.sync.at < 10*60000;
+  return '<div style="margin-top:4px;font-size:15px;font-weight:700;color:' + (good ? "#14572D" : "#B3261E") + '">' + (good ? "\u2714 Synced " + agoT(now - r.sync.at) : "\u2716 " + (r.sync.ok ? "Last sync " + agoT(now - r.sync.at) + " (not reporting)" : "Sync problem: " + esc(r.sync.err || "unknown"))) + '</div>'; }
+function compTerm(c){ const r = c.rep || {}, tid = TERM.assign[c.id] || "", now = Date.now();
+  const opts = '<option value="">No terminal</option>' + TERM.list.map(t => '<option value="' + esc(t.id) + '"' + (t.id === tid ? " selected" : "") + '>' + esc(t.name) + (t.env === "live" ? "" : " (practice)") + '</option>').join("");
+  let st = ""; const t = TERM.list.find(x => x.id === tid);
+  if(tid && t){ if(r.term && r.term.id === tid){ st = r.term.ok ? '<span style="color:#14572D">\u2714 Terminal answered ' + agoT(now - r.term.at) + '</span>' : '<span style="color:#B3261E">\u2716 ' + esc(r.term.err || "Cannot reach the terminal") + '</span>'; }
+    else if(r.term && r.term.ok === false){ st = '<span style="color:#B3261E">\u2716 ' + esc(r.term.err || "Could not switch") + '</span>'; }
+    else st = '<span style="color:#6F645C">Waiting for the register to switch (within a minute, between sales)</span>'; }
+  else if(r.term && r.term.id){ st = '<span style="color:#6F645C">Using ' + esc(r.term.name || "a terminal") + '</span>'; }
+  return '<div style="margin-top:6px"><label class="help" style="margin:0">Card terminal</label><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select data-tsel style="font:inherit;padding:8px;color:#1D1B16;background:#fff;border:1px solid #CFC7B4;border-radius:8px;width:100%;max-width:100%;box-sizing:border-box">' + opts + '</select><span style="font-weight:700">' + st + '</span></div></div>'; }
+function compPaint(list){ COMPS = list || [];
   const box = $("#comp-list"); if(!list.length){ box.innerHTML = '<div class="card sp-card bt-card"><p class="help" style="margin:0">No computers yet. Open the POS app on a computer and tap Settings to ask for approval.</p></div>'; return; }
   box.innerHTML = list.map(c => { const st = c.state === "pending" ? '<b style="color:#B3261E">Waiting for approval</b> \u00B7 code <b>' + esc(c.code) + '</b>' : c.on ? '<b style="color:#14572D">On</b>' : '<b style="color:#B3261E">Turned Off</b>';
-    return '<div class="card sp-card bt-card" data-cid="' + esc(c.id) + '"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><h3 class="grp" style="margin:0">' + (c.state === "approved" && c.no ? 'Computer ' + c.no + ' \u00B7 ' : '') + esc(c.name) + '</h3><span class="help" style="margin:0">' + esc(c.device || "") + '</span></div>'
-      + '<p class="help" style="margin:0">' + st + (c.state === "approved" ? ' \u00B7 last seen ' + (c.seen ? agoT(Date.now() - c.seen) : "never") : "") + '</p>' + (c.state === "approved" ? compBk(c.rep) : "")
-      + '<div class="gp-btns" style="margin-top:8px">' + (c.state === "pending" ? '<button class="btn" type="button" data-cact="approve">Approve</button>' : '<button class="btn ghost" type="button" data-cact="' + (c.on ? "off" : "on") + '">' + (c.on ? "Turn Off" : "Turn On") + '</button>')
+    return '<div class="card sp-card bt-card" data-cid="' + esc(c.id) + '"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h3 class="grp" style="margin:0">' + (c.state === "approved" && c.no ? 'Computer ' + c.no + ' \u00B7 ' : '') + esc(c.name) + '</h3><span class="help" style="margin:0">' + esc(c.device || "") + '</span></div>'
+      + '<p class="help" style="margin:0">' + st + (c.state === "approved" ? ' \u00B7 last seen ' + (c.seen ? agoT(Date.now() - c.seen) : "never") : "") + '</p>' + (c.state === "approved" ? compSync(c.rep) + compTerm(c) + compBk(c.rep) : "")
+      + '<div class="gp-btns" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px">' + (c.state === "pending" ? '<button class="btn" type="button" data-cact="approve">Approve</button>' : '<button class="btn ghost" type="button" data-cact="' + (c.on ? "off" : "on") + '">' + (c.on ? "Turn Off" : "Turn On") + '</button>')
+      + (c.state === "approved" && c.on ? '<button class="btn" type="button" data-cact="sync">Sync Now</button>' : '')
       + (c.state === "approved" ? '<button class="btn ghost" type="button" data-cact="num">Change Number</button>' : '') + '<button class="btn ghost" type="button" data-cact="rename">Rename</button><button class="btn ghost" type="button" data-cact="remove">Remove</button></div></div>'; }).join("");
 }
-async function compLoad(){ try{ const r = await api("/api/office", {action:"dev-list"}); compPaint(r.computers || []); }catch(e){ $("#comp-list").innerHTML = '<p class="help">' + esc(e.message) + '</p>'; } }
-async function compCall(body, msg){ try{ const r = await api("/api/office", body); compPaint(r.computers || []); if(msg) toast(msg); }catch(e){ toast(e.message, true); } }
+function termPaint(){ const box = $("#term-list");
+  box.innerHTML = TERM.list.length ? TERM.list.map(t => { const users = COMPS.filter(c => TERM.assign[c.id] === t.id).map(c => (c.no ? "Computer " + c.no : c.name)).join(", ");
+    return '<div class="card sp-card bt-card" data-tid="' + esc(t.id) + '"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h3 class="grp" style="margin:0">' + esc(t.name) + '</h3><span class="help" style="margin:0">' + esc(t.model || "") + '</span></div><p class="help" style="margin:0">' + (t.env === "live" ? '<b style="color:#14572D">Live</b>' : '<b>Practice</b>') + ' \u00B7 Terminal ID ' + esc(t.tpn || t.registerId || "not set") + ' \u00B7 Auth Key ' + (t.hasKey ? "saved (ends " + esc(t.keyEnd) + ")" : '<b style="color:#B3261E">missing</b>') + '</p><p class="help" style="margin:0">Used by: ' + (users ? esc(users) : "no computer") + '</p><div class="gp-btns" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:8px"><button class="btn ghost" type="button" data-tact="edit">Edit</button><button class="btn ghost" type="button" data-tact="del">Remove</button></div></div>'; }).join("") : '<div class="card sp-card bt-card"><p class="help" style="margin:0">No terminals yet. Tap Add a Terminal.</p></div>';
+  const lg = $("#term-log"); lg.innerHTML = (TERM.log || []).length ? TERM.log.map(x => '<div>' + esc(new Date(x.at).toLocaleString()) + ' \u00B7 ' + esc(x.text) + '</div>').join("") : "Nothing yet."; }
+async function termLoad(){ try{ const r = await api("/api/office", {action:"term-list"}); TERM = {list:r.list||[], assign:r.assign||{}, log:r.log||[]}; }catch(e){ /* keep the old list */ } }
+async function compLoad(){ try{ await termLoad(); const r = await api("/api/office", {action:"dev-list"}); compPaint(r.computers || []); termPaint(); }catch(e){ $("#comp-list").innerHTML = '<p class="help">' + esc(e.message) + '</p>'; } }
+async function compCall(body, msg){ try{ const r = await api("/api/office", body); compPaint(r.computers || []); termPaint(); if(msg) toast(msg); }catch(e){ toast(e.message, true); } }
+function termForm(t){ return new Promise(res => { const d = $("#tf"); $("#tf-h").textContent = t ? "Edit Terminal" : "Add a Terminal"; const set = (id, v) => { $(id).value = v || ""; };
+  set("#tf-name", t && t.name); set("#tf-model", t && t.model); set("#tf-env", t ? t.env : "practice"); set("#tf-tpn", t && t.tpn); set("#tf-reg", t && t.registerId); set("#tf-key", ""); set("#tf-host", t && t.host);
+  $("#tf-keynote").textContent = t && t.hasKey ? "(saved, ends " + t.keyEnd + ". Leave empty to keep it)" : "";
+  d.hidden = false; $("#tf-name").focus();
+  const done = v => { d.hidden = true; $("#tf-save").onclick = $("#tf-no").onclick = null; res(v); };
+  $("#tf-no").onclick = () => done(null);
+  $("#tf-save").onclick = () => done({ id: t ? t.id : undefined, name: $("#tf-name").value, model: $("#tf-model").value, env: $("#tf-env").value, tpn: $("#tf-tpn").value, registerId: $("#tf-reg").value, host: $("#tf-host").value, authKey: $("#tf-key").value }); }); }
+$("#term-add").onclick = async () => { const v = await termForm(null); if(!v) return; try{ const r = await api("/api/office", {action:"term-save", t:v}); TERM = {list:r.list||[], assign:r.assign||{}, log:r.log||[]}; compPaint(COMPS); termPaint(); toast("Saved."); }catch(e){ toast(e.message, true); } };
+document.addEventListener("click", async e => { const b = e.target.closest("[data-tact]"); if(!b) return; const id = b.closest("[data-tid]").dataset.tid, t = TERM.list.find(x => x.id === id); if(!t) return;
+  if(b.dataset.tact === "edit"){ const v = await termForm(t); if(!v) return; try{ const r = await api("/api/office", {action:"term-save", t:v}); TERM = {list:r.list||[], assign:r.assign||{}, log:r.log||[]}; compPaint(COMPS); termPaint(); toast("Saved. Registers using it pick up the change within a minute."); }catch(err){ toast(err.message, true); } }
+  if(b.dataset.tact === "del"){ if(!(await askYes("Remove " + t.name + "? Computers using it keep their current terminal until you pick another.", "Remove", true))) return; try{ const r = await api("/api/office", {action:"term-del", id}); TERM = {list:r.list||[], assign:r.assign||{}, log:r.log||[]}; compPaint(COMPS); termPaint(); toast("Removed."); }catch(err){ toast(err.message, true); } } });
+document.addEventListener("change", async e => { const sel = e.target.closest("[data-tsel]"); if(!sel) return; const card = sel.closest("[data-cid]"), cid = card.dataset.cid, c = COMPS.find(x => x.id === cid) || {};
+  try{ const r = await api("/api/office", {action:"term-assign", computerId:cid, terminalId:sel.value, computerName:(c.no ? "Computer " + c.no : c.name)}); TERM = {list:r.list||[], assign:r.assign||{}, log:r.log||[]}; compPaint(COMPS); termPaint(); toast(sel.value ? "Saved. The register switches within a minute, between sales, after a test." : "Saved."); }catch(err){ toast(err.message, true); } });
 document.addEventListener("click", async e => { const b = e.target.closest("[data-cact]"); if(!b) return; const card = b.closest("[data-cid]"), id = card.dataset.cid, nm = (card.querySelector("h3")||{}).textContent || "this computer", a = b.dataset.cact;
   if(a === "approve"){ if(!(await askYes("Approve " + nm + "? Only do this if the code matches the one on that computer's screen.", "Approve"))) return; return compCall({action:"dev-approve", id}, "Approved."); }
   if(a === "off"){ if(!(await askYes("Turn off " + nm + "? It stops syncing and can't open the Back Office. The register on it still works.", "Turn Off", true))) return; return compCall({action:"dev-set", id, on:false}, "Turned off."); }
   if(a === "on") return compCall({action:"dev-set", id, on:true}, "Turned on.");
+  if(a === "sync"){ try{ await api("/api/office", {action:"update-send", target:id}); toast("Sync asked. Check the green line in about 30 seconds."); }catch(err){ toast(err.message, true); } return; }
   if(a === "num"){ const v = await askText("Computer number (1 to 9). Receipts on this computer start with this number, like 10000001 for computer 1. If another computer has that number the two swap numbers. Each number keeps counting up, so nothing repeats.", "Save", String((card.querySelector("h3").textContent.match(/Computer (\d)/) || [])[1] || "")); if(v){ try{ const r = await api("/api/office", {action:"dev-no", id, no:Number(v)}); compPaint(r.computers || []); toast(r.swapped ? "Saved. " + r.swapped + " took the other number." : "Saved."); }catch(e){ toast(e.message, true); } } return; }
   if(a === "rename"){ const v = await askText("New name for this computer", "Save", nm); if(v) return compCall({action:"dev-rename", id, name:v}, "Saved."); return; }
   if(a === "remove"){ if(!(await askYes("Remove " + nm + "? It has to be approved again before it can sync. Its saved sales stay on that computer.", "Remove", true))) return; return compCall({action:"dev-remove", id}, "Removed."); } });
-setInterval(()=>{ if(!document.hidden && !$("#app").hidden) compLoad(); }, 20000);
+setInterval(()=>{ const ae = document.activeElement; if(ae && ae.matches && ae.matches("[data-tsel]")) return; if(!document.hidden && !$("#app").hidden && $("#tf").hidden) compLoad(); }, 20000);
 </script>
 </body>
 </html>

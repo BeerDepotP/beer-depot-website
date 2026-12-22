@@ -94,7 +94,7 @@ export async function auth(dkey) {
 // A computer reports its own backups (local copy, second folder, website copy) so every computer shows in one list.
 export async function report(id, rep) {
   const s = cs(), sn = (await s.get("s-" + id, { type: "json" }).catch(() => null)) || {};
-  sn.at = Date.now(); sn.rep = Object.assign({}, sn.rep, rep || {});
+  sn.at = Date.now(); sn.rep = Object.assign({}, sn.rep); Object.keys(rep || {}).forEach((k) => { if (rep[k] !== undefined) sn.rep[k] = rep[k]; }); // a report that leaves a part out keeps the old part
   await s.setJSON("s-" + id, sn);
 }
 

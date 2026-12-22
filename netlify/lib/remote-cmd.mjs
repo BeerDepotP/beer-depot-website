@@ -7,8 +7,9 @@ const st = () => getStore({ name: "beer-depot-cmd", consistency: "strong" });
 const DEV = (d) => (String(d || "") === "Windows" ? "Windows" : String(d || "") === "Mac" ? "Mac" : "");
 
 export async function readCmd() { return (await st().get("cmd", { type: "json" }).catch(() => null)) || null; }
-export async function sendUpdate(by) {
+export async function sendUpdate(by, target) {
   const c = { id: "u" + Date.now().toString(36), at: Date.now(), by: String(by || "").slice(0, 40) };
+  if (target) c.target = String(target).slice(0, 40); // only that computer runs it
   await st().setJSON("cmd", c); return c;
 }
 // A computer checked in: remember when (at most one write every 30 s per computer).
