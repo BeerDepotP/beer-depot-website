@@ -311,6 +311,36 @@
     st2.textContent = 'nav.bdnav2>button.bdsync{position:static !important;display:block;width:100%;margin-top:8px;min-height:48px !important;font-size:14px !important;border-radius:14px !important;box-shadow:none !important;flex:0 0 auto;z-index:auto !important}';
     document.head.appendChild(st2);
     setInterval(moveSync, 400);
+    /* Register Sync button (owner 2026-12-22): sits in the register header next to "Open back office": "Sync · 3 min ago", green when fresh,
+       red when old or failing. Tapping it only pulls data in the background: it never reloads the register or touches a sale. */
+    (function () {
+      if (PAGE !== 'Main' || !window.BDOffice || !window.BDOffice.info) return;
+      var busy = false;
+      function ago(ms) { var m = Math.round(ms / 60000); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; var h = Math.round(m / 60); return h < 48 ? h + ' hr ago' : Math.round(h / 24) + ' days ago'; }
+      function el() {
+        var b = document.getElementById('bdregsync'); if (b && document.body.contains(b)) return b;
+        var a = null; document.querySelectorAll('header a').forEach(function (x) { if (/back office/i.test(x.textContent || '')) a = x; });
+        if (!a || !a.parentNode) return null;
+        b = document.createElement('button'); b.id = 'bdregsync'; b.type = 'button'; b.setAttribute('aria-label', 'Sync this register with the website');
+        b.style.cssText = 'min-height:44px;padding:0 16px;font-size:14px;font-weight:700;border:1px solid #E9DFCC;border-radius:8px;color:#fff;cursor:pointer;font-family:inherit';
+        b.addEventListener('click', function () { if (busy) return; busy = true; paint(null, 'Syncing...'); Promise.resolve(window.BDOffice.sync && window.BDOffice.sync()).catch(function () {}).then(function () { busy = false; check(); }); });
+        a.parentNode.insertBefore(b, a); return b;
+      }
+      function paint(i, txt) {
+        var b = el(); if (!b) return; var bg = '#2E7D4F', t = txt || 'Sync';
+        if (!txt) {
+          if (!i || !i.linked) { bg = '#B3261E'; t = 'Sync - not linked'; }
+          else { var lo = i.lastOk ? Date.parse(i.lastOk) : 0, age = lo ? Date.now() - lo : 0;
+            if (!lo) { bg = '#B3261E'; t = 'Sync - never synced'; }
+            else if (i.lastError || age > 10 * 60000) { bg = '#B3261E'; t = 'Sync - last ' + ago(age); }
+            else t = 'Sync - ' + ago(age); }
+        } else bg = '#7D7D7D';
+        b.textContent = t.replace(' - ', ' \u00B7 '); b.style.background = bg;
+      }
+      function check() { try { window.BDOffice.info().then(function (i) { paint(i); }, function () { /* keep what it was */ }); } catch (e) { /* ignore */ } }
+      check(); setInterval(function () { if (!busy) check(); }, 15000);
+      setInterval(function () { if (!document.getElementById('bdregsync')) check(); }, 700); /* the header may draw late, or be redrawn */
+    })();
     /* Computer approval (owner 2026-12-20): a computer that is turned Off or was never approved cannot open the Back Office screens.
        The REGISTER (Main) and Settings are never blocked. Only an explicit answer from the app blocks: "can't reach the website" or an older app never does. */
     (function () {

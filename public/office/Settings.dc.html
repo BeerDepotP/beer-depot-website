@@ -265,7 +265,9 @@ class Component extends DCLogic {
     const cats = ['All'].concat(Array.from(new Set(L.map((x) => x[1]))));
     const q = s.q.trim().toLowerCase(), words = q.split(/\s+/).filter(Boolean);
     const list = L.filter((x) => (s.cat === 'All' || x[1] === s.cat) && words.every((w) => (x[0] + ' ' + x[1] + ' ' + x[2] + ' ' + x[4] + ' ' + x[5]).toLowerCase().indexOf(w) >= 0));
-    const rows = list.map((x) => ({ name: x[0], crumb: x[1] + ' › ' + x[2], desc: x[4], href: x[3], page: x[2], editable: !!x[6], fixed: !x[6], val: x[6] ? s.vals[x[6]] : x[7], unit: x[7],
+    /* On an approved register the card fee is set on the website only (the website copy of this page can still change it). */
+    const lockFee = (k) => k === 'credit' && typeof window !== 'undefined' && typeof window.BDWeb === 'undefined' && !!(s.off && s.off.linked && s.off.access === 'approved');
+    const rows = list.map((x) => ({ name: x[0], crumb: x[1] + ' › ' + x[2], desc: x[4], href: x[3], page: x[2], editable: !!x[6] && !lockFee(x[6]), fixed: !x[6] || lockFee(x[6]), val: x[6] ? (lockFee(x[6]) ? s.vals[x[6]] + '% (change it on the website)' : s.vals[x[6]]) : x[7], unit: x[7],
       onVal: (e) => { const v = String(e.target.value); this.setState({ vals: Object.assign({}, s.vals, { [x[6]]: v }) });
         if (typeof window !== 'undefined' && window.BD) { const n = parseFloat(v); if (isFinite(n)) { if (x[6] === 'tax') window.BD.set('prop:taxRate', n); else if (x[6] === 'credit') window.BD.set('prop:creditPct', n); else if (['round', 'age', 'margin', 'safety', 'days', 'lead', 'maxqty'].indexOf(x[6]) >= 0) window.BD.set('prop:' + x[6], n); else if (x[6] === 'float') window.BD.setFloat(Math.round(n * 100)); else if (x[6] === 'regmode' && (n === 1 || n === 2 || n === 3)) window.BD.set('state:Main:regmode', { m: n }); } } } }));
     const BDx = typeof window !== 'undefined' ? window.BD : null; const live = !!(BDx && BDx.isLive && BDx.isLive()); const queued = BDx && BDx.outboxCount ? BDx.outboxCount() : 0;
