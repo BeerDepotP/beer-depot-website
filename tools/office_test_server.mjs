@@ -42,7 +42,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 http.createServer(async (rq, rs) => {
   const url = new URL(rq.url, 'http://x'); const chunks = []; for await (const c of rq) chunks.push(c); const body = Buffer.concat(chunks);
   const mk = () => new Request('http://x' + rq.url, { method: rq.method, headers: rq.headers, body: rq.method === 'GET' ? undefined : body });
-  if (url.pathname === '/api/office') { const r = await office(mk()); rs.writeHead(r.status, { 'content-type': 'application/json' }); return rs.end(await r.text()); }
+  if (url.pathname === '/api/office') { if (rq.method === 'GET') console.log('GETPIECE ' + rq.url); const r = await office(mk()); const hh = { 'content-type': 'application/json' }; if (r.headers.get('cache-control')) hh['cache-control'] = r.headers.get('cache-control'); rs.writeHead(r.status, hh); return rs.end(await r.text()); }
   if (url.pathname === '/.netlify/functions/office-job-background') { bg(mk()).catch((e) => console.error('BG', e)); rs.writeHead(202); return rs.end(); }
   if (url.pathname === '/__log') { rs.writeHead(200); return rs.end(JSON.stringify(log)); }
   let f = path.join(root, 'public', url.pathname); if (!f.startsWith(path.join(root, 'public'))) { rs.writeHead(403); return rs.end(); }

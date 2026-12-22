@@ -17,9 +17,22 @@ import { tooMany } from "../lib/throttle.mjs";
 import { refreshSaved } from "./stock.mjs";
 import { okStore, sfx, officeStore, pinStore, keyName, readIdx, putChunk, getChunk, readHist, snapshotKey, restoreVersion, delKey, putJobPiece, getJobPiece, getJobMeta, dropJob, okId } from "../lib/office-store.mjs";
 
+// A saved piece of data never changes under the same version number, so the browser may keep it: reading one piece with GET
+// (version in the address, sign-in in a header) lets every back office screen after the first one skip the download.
 export default async (req) => {
-  if (req.method !== "POST") return json({ error: "Not allowed." }, 405);
-  let b; try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); }
+  const r = await handle(req);
+  if (req.method === "GET" && r.status === 200) { const h = new Headers(r.headers); h.set("Cache-Control", "private, max-age=31536000, immutable"); return new Response(r.body, { status: 200, headers: h }); }
+  return r;
+};
+
+async function handle(req) {
+  if (req.method !== "POST" && req.method !== "GET") return json({ error: "Not allowed." }, 405);
+  let b;
+  if (req.method === "GET") {
+    const q = new URL(req.url).searchParams;
+    if (!q.get("key") || !q.get("v")) return json({ error: "Bad request." }, 400);
+    b = { action: "get", key: q.get("key"), i: Number(q.get("i")) || 0, store: q.get("s") || "1", pin: req.headers.get("x-bd-pin") || "" };
+  } else { try { b = await req.json(); } catch { return json({ error: "Bad request." }, 400); } }
   // Roles: Owner and Managers can change things (save data, send receipts and stock changes to KORONA); Staff with the
   // "Back Office (View Only)" tab can only look. Only the Owner can start the automatic sales pull by hand.
   // A computer asks to be approved (or asks where it stands). It has no key yet, so this is the one action that needs no sign-in.
@@ -96,7 +109,8 @@ export default async (req) => {
       const idx = await readIdx(st), keys = {}, rest = []; let used = 0;
       for (const k of Object.keys(idx)) {
         const m = idx[k];
-        if (m.n === 1 && used + m.len <= 4 * 1024 * 1024) { keys[k] = await getChunk(st, k, 0); used += m.len; }
+        if (b.lite) rest.push({ key: k, n: m.n }); /* lite: only the list; the screen reads each piece itself (kept by the browser) */
+        else if (m.n === 1 && used + m.len <= 4 * 1024 * 1024) { keys[k] = await getChunk(st, k, 0); used += m.len; }
         else rest.push({ key: k, n: m.n });
       }
       const at = {}; for (const k of Object.keys(idx)) at[k] = idx[k].at || 0;

@@ -26,8 +26,19 @@
     return fetch(URL_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }, function () { return { status: r.status, data: { error: 'Unreadable answer (' + r.status + ').' } }; }); });
   }
 
+  // One saved piece, read with GET and the version in the address: the browser keeps it, so the next screen does not download it again.
+  function piece(k, i, at) {
+    if (at) {
+      try {
+        var x = new XMLHttpRequest(); x.open('GET', URL_API + '?key=' + encodeURIComponent(k) + '&i=' + i + '&v=' + encodeURIComponent(at) + '&s=' + encodeURIComponent(store), false); x.setRequestHeader('X-Bd-Pin', pin); x.send();
+        if (x.status === 200) { var d = JSON.parse(x.responseText); if (d && typeof d.text === 'string') return { status: 200, data: d }; }
+      } catch (e) { /* fall back to the normal way below */ }
+    }
+    return post({ action: 'get', key: k, i: i });
+  }
+
   // ---- load the POS data (blocks, so the screens start with everything in place) ----
-  var first = post({ action: 'load' });
+  var first = post({ action: 'load', lite: true });
   if (first.status === 401 || first.status === 403 || first.status === 429) { try { localStorage.removeItem(PIN_KEY); } catch (e) { /* none */ } login(first.data.error || 'Please sign in again.'); return; }
   if (first.status !== 200) { login('Could not load: ' + (first.data.error || first.status)); return; }
   var cache = first.data.keys || {}, ver = first.data.at || {}, loadFailed = '';
@@ -35,7 +46,7 @@
   (first.data.rest || []).forEach(function (r) {
     if (isSalesKey(r.key)) { lazy[r.key] = r.n; return; } /* sales months are big: fetched only when a screen asks for them */
     var t = ''; for (var i = 0; i < r.n; i++) {
-      var g = null; for (var tries = 0; tries < 4; tries++) { g = post({ action: 'get', key: r.key, i: i }); if (g.status === 200 && g.data && typeof g.data.text === 'string') break; }
+      var g = null; for (var tries = 0; tries < 4; tries++) { g = piece(r.key, i, ver[r.key]); if (g.status === 200 && g.data && typeof g.data.text === 'string') break; }
       if (!(g.status === 200 && g.data && typeof g.data.text === 'string')) { loadFailed = 'Part ' + (i + 1) + ' of ' + r.n + ' of "' + r.key + '" would not load (' + ((g.data && g.data.error) || g.status) + ').'; break; }
       t += g.data.text;
     } cache[r.key] = t;
@@ -112,7 +123,7 @@
   window.BDDisk = {
     get: function (k) {
       if (Object.prototype.hasOwnProperty.call(cache, k)) return cache[k];
-      if (lazy[k]) { var t = '', ok = true; for (var i = 0; i < lazy[k]; i++) { var g = null; for (var tr = 0; tr < 3; tr++) { g = post({ action: 'get', key: k, i: i }); if (g.status === 200 && g.data && typeof g.data.text === 'string') break; } if (!(g.status === 200 && g.data && typeof g.data.text === 'string')) { ok = false; break; } t += g.data.text; } if (ok) { cache[k] = t; delete lazy[k]; return t; } }
+      if (lazy[k]) { var t = '', ok = true; for (var i = 0; i < lazy[k]; i++) { var g = null; for (var tr = 0; tr < 3; tr++) { g = piece(k, i, ver[k]); if (g.status === 200 && g.data && typeof g.data.text === 'string') break; } if (!(g.status === 200 && g.data && typeof g.data.text === 'string')) { ok = false; break; } t += g.data.text; } if (ok) { cache[k] = t; delete lazy[k]; return t; } }
       return null;
     },
     set: function (k, text) { text = String(text); if (cache[k] === text && !pending[k]) return true; /* nothing changed: do not save it again (that made other devices refresh) */ cache[k] = text; queue(k); return true; },
