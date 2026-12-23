@@ -10,6 +10,7 @@
 // POST /api/staff { pin, action:"whoami" }   (anyone signed in)             -> { owner, name, tabs }
 import { getStore } from "@netlify/blobs";
 import { randomBytes } from "node:crypto";
+import { officeStore, readIdx, getChunk, putChunk } from "../lib/office-store.mjs";
 import { checkPin, pinUser, hashPin, hashPw, okUsername, cleanUsername, json, AREAS, needsCode, CODE_MSG } from "../lib/pin.mjs";
 
 const one = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
@@ -86,9 +87,30 @@ export default async (req) => {
   } else if (b.action === "remove") {
     d.members = d.members.filter(x => x.id !== b.id);
   }
-  if (b.action !== "list") await store.setJSON("staff", d);
+  if (b.action !== "list") { await store.setJSON("staff", d); try { await syncRegisterManagers(d.members); } catch (e) { console.error("register managers sync", e); } }
   const activity = ((await store.get("activity", { type: "json" })) || []).slice(0, 300);
   return json({ ok: true, areas: AREAS, members: d.members.map(({ salt, hash, pwSalt, pwHash, scSalt, scHash, ...m }) => ({ ...m, hasPassword: !!pwHash })), activity });
 };
 
 export const config = { path: "/api/staff" };
+
+// A staff member with the Manager box ticked AND a Stock Check PIN becomes a register manager (same PIN).
+// They are written into the POS "managers" list (entries with fromStaff:true); hand-made register managers are left alone.
+async function syncRegisterManagers(members) {
+  const st = officeStore("1"), idx = await readIdx(st), e = idx.managers;
+  let list = [];
+  if (e && e.n) { let t = ""; for (let i = 0; i < e.n; i++) t += await getChunk(st, "managers", i); try { list = JSON.parse(t); } catch { list = null; } }
+  if (!Array.isArray(list)) return; // unreadable: do not touch it
+  const keep = list.filter(x => !x.fromStaff);
+  const used = new Set(keep.map(x => String(x.pin)));
+  const add = [];
+  for (const m of members) {
+    if (!m.manager || !m.scPin || used.has(String(m.scPin))) continue;
+    used.add(String(m.scPin));
+    add.push({ id: "staff-" + m.id, name: m.name, pin: String(m.scPin), on: m.on !== false, role: "manager", fromStaff: true });
+  }
+  const next = keep.concat(add);
+  if (JSON.stringify(next) === JSON.stringify(list)) return;
+  const text = JSON.stringify(next);
+  await putChunk(st, "managers", 0, 1, text, text.length);
+}
