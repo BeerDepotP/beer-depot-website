@@ -278,6 +278,55 @@
     }
   };
 
+  // ---- Receipt for the real receipt printer (ESC/POS), built from the Receipt designer layout ----
+  BD.receipt = (function () {
+    var cfg = { on: true, pin: 0 }, cfgAt = 0;
+    var refresh = function () { try { if (window.BDReceipt && window.BDReceipt.info && Date.now() - cfgAt > 20000) { cfgAt = Date.now(); window.BDReceipt.info().then(function (i) { if (i && i.drawer) cfg = i.drawer; }, function () {}); } } catch (e) { /* ignore */ } };
+    refresh(); setInterval(refresh, 30000);
+    var money = function (c) { return (c < 0 ? '-$' : '$') + (Math.abs(c || 0) / 100).toFixed(2); };
+    var asc = function (t) { return String(t == null ? '' : t).replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/[^\x20-\x7E]/g, ''); };
+    function layout() {
+      var d = null; try { d = BD.get('state:ReceiptDesigner:v1', null); } catch (e) { d = null; }
+      return d && d.blocks && d.blocks.length ? d : { paper: 80, drawer: true, blocks: [
+        { type: 'text', text: 'THE BEER DEPOT', size: 'L', bold: true, align: 'center' }, { type: 'text', text: 'N27 W26 N26980 Prospect Ave\nPewaukee, WI 53072\n262-696-4602', size: 'S', align: 'center' }, { type: 'divider', text: 'dashed' },
+        { type: 'sale', align: 'left', o: { number: true, date: true, time: true } }, { type: 'items', o: { price: true } }, { type: 'divider', text: 'solid' }, { type: 'totals', o: { subtotal: true, promo: true, tax: true, rounding: true } }, { type: 'payment', o: { method: true, change: true } },
+        { type: 'divider', text: 'dashed' }, { type: 'text', text: 'Thank you for shopping at The Beer Depot', bold: true, align: 'center' } ] };
+    }
+    function build(e, opts) {
+      opts = opts || {}; var L = layout(), cols = (L.paper === 58 ? 32 : 48), out = [];
+      var raw = function () { for (var i = 0; i < arguments.length; i++) out.push(arguments[i] & 255); };
+      var txt = function (t) { t = asc(t); for (var i = 0; i < t.length; i++) out.push(t.charCodeAt(i)); };
+      var al = function (a) { raw(0x1B, 0x61, a === 'left' ? 0 : a === 'right' ? 2 : 1); };
+      var big = function (on) { raw(0x1D, 0x21, on ? 0x11 : 0x00); }, bold = function (on) { raw(0x1B, 0x45, on ? 1 : 0); };
+      var line = function (t) { txt(t); raw(0x0A); };
+      var wrap = function (t, w) { var r = []; String(t == null ? '' : t).split('\n').forEach(function (p) { p = asc(p); while (p.length > w) { var k = p.lastIndexOf(' ', w); if (k < 1) k = w; r.push(p.slice(0, k)); p = p.slice(k).replace(/^ /, ''); } r.push(p); }); return r; };
+      var two = function (l, r, w) { l = asc(l); r = asc(r); w = w || cols; if (l.length + r.length + 1 > w) { l = l.slice(0, Math.max(1, w - r.length - 1)); } return l + new Array(Math.max(1, w - l.length - r.length + 1)).join(' ') + r; };
+      raw(0x1B, 0x40); // start fresh
+      var cash = /cash/i.test(e.tender || '') && !/gift/i.test(e.tender || '');
+      (L.blocks || []).forEach(function (b) {
+        var o = b.o || {}, a = b.align || 'center';
+        if (b.type === 'text') { al(a); bold(!!b.bold); big(b.size === 'L'); wrap(b.text || '', b.size === 'L' ? Math.floor(cols / 2) : cols).forEach(line); big(false); bold(false); }
+        else if (b.type === 'divider') { al('left'); if (b.text === 'blank') raw(0x0A); else line(new Array(cols + 1).join(b.text === 'solid' ? '=' : '-')); }
+        else if (b.type === 'sale') { al(a); if (o.number) line('Sale #' + e.no); if (o.date || o.time) { var d = new Date(e.at || Date.now()); line((o.date ? d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : '') + (o.date && o.time ? ' ' : '') + (o.time ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '')); } if (o.cashier && e.cashier) line('Cashier: ' + e.cashier); if (o.register && opts.register) line('Register ' + opts.register); }
+        else if (b.type === 'customer') { al(a); if (o.name && e.custName) line('Customer: ' + e.custName); }
+        else if (b.type === 'items') { al('left'); (e.lines || []).forEach(function (l) { var q = l.qty && l.qty !== 1 ? (Math.round(l.qty * 100) / 100) + '  ' : ''; var nm = q + (l.name || ''), pr = money(l.cents), w = cols - pr.length - 1; var parts = wrap(nm, w); parts.forEach(function (p, i) { line(i === parts.length - 1 ? two(p, pr) : p); }); if (o.price && l.detail) line('     ' + l.detail); }); if (o.count) line('Items: ' + (e.itemCount || (e.lines || []).length)); }
+        else if (b.type === 'totals') { al('left'); if (o.subtotal) line(two('Subtotal', money(e.sub))); if (o.promo && e.disc) line(two('Promo: ' + (e.promos || []).map(function (x) { return x.name; }).join(', ').slice(0, cols - 20), '-' + money(e.disc))); if (o.tax) line(two('Tax', money(e.tax))); if (e.fee) line(two('Card fee', money(e.fee))); if (o.rounding && e.round) line(two('Rounding', money(e.round))); if (e.gift) line(two('Gift card', '-' + money(e.gift))); bold(true); big(false); raw(0x1D, 0x21, 0x01); line(two('TOTAL', money(e.total), Math.floor(cols / 2))); raw(0x1D, 0x21, 0x00); bold(false); }
+        else if (b.type === 'payment') { al('left'); if (o.method) line(two(e.tender || '', money(e.total))); if (o.change && cash && e.change > 0) line(two('Change', money(e.change))); }
+        else if (b.type === 'barcode') { al('center'); var data = '{B' + String(e.no); raw(0x1D, 0x68, 60, 0x1D, 0x77, 2, 0x1D, 0x48, 0); raw(0x1D, 0x6B, 73, data.length); txt(data); raw(0x0A); }
+      });
+      al('left'); raw(0x0A, 0x0A, 0x0A, 0x1D, 0x56, 66, 0); // feed and cut
+      if (cfg.on !== false && (opts.kick || (L.drawer !== false && cash && opts.kick !== false))) raw(0x1B, 0x70, cfg.pin ? 1 : 0, 25, 250);
+      return out;
+    }
+    var b64 = function (bytes) { var s = ''; for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]); return btoa(s); };
+    var send = function (bytes) { try { if (!window.BDReceipt || !window.BDReceipt.print) return Promise.resolve({ ok: false, error: 'Printing only works in the installed app.' }); return window.BDReceipt.print(b64(bytes)).catch(function () { return { ok: false, error: 'Printing failed.' }; }); } catch (e) { return Promise.resolve({ ok: false, error: 'Printing failed.' }); } };
+    return {
+      build: build, layout: layout,
+      printSale: function (e, o) { return send(build(e, o)); },
+      kick: function () { refresh(); if (cfg.on === false) return Promise.resolve({ ok: false, error: 'This register is set to have no cash drawer (website, Computers page).' }); return send([0x1B, 0x40, 0x1B, 0x70, cfg.pin ? 1 : 0, 25, 250]); },
+      test: function (kick) { var t = new Date(); return send(build({ no: 'TEST', at: t.toISOString(), tender: 'Cash', tx: 0, lines: [{ qty: 1, name: 'TEST RECEIPT', cents: 100 }, { qty: 2, name: 'SECOND TEST ITEM', detail: '@ $0.50 each', cents: 100 }], sub: 200, tax: 0, total: 200, change: 0, itemCount: 3, cashier: 'Test' }, { kick: !!kick, register: '' })); }
+    };
+  })();
   // Plain PDF maker (no libraries): turns the CSV text of a report into printable pages (Courier, columns lined up).
   BD.pdfFromCsv = function (csvText, title) {
     var parse = function (line) { var out = [], cur = '', q = false; for (var i = 0; i < line.length; i++) { var ch = line.charAt(i); if (q) { if (ch === '"') { if (line.charAt(i + 1) === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else if (ch === '"') q = true; else if (ch === ',') { out.push(cur); cur = ''; } else cur += ch; } out.push(cur); return out; };

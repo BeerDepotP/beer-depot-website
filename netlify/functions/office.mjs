@@ -103,11 +103,14 @@ async function handle(req) {
       if (a === "term-list") return json({ ok: true, ...(await terms.view()) });
       if (a === "term-save") { const r = await terms.save(b.t, by); return r.error ? json(r, 400) : json({ ok: true, ...(await terms.view()) }); }
       if (a === "term-del") { const r = await terms.del(String(b.id || ""), by); return r.error ? json(r, 400) : json({ ok: true, ...(await terms.view()) }); }
+      if (a === "term-printer") { const r = await terms.setPrinter(b.computerId, b.name, by, b.computerName); return r.error ? json(r, 400) : json({ ok: true, ...(await terms.view()) }); }
+      if (a === "term-drawer") { const r = await terms.setDrawer(b.computerId, b.on !== false, b.pin, by, b.computerName); return r.error ? json(r, 400) : json({ ok: true, ...(await terms.view()) }); }
       if (a === "term-assign") { const r = await terms.assign(b.computerId, b.terminalId, by, b.computerName); return r.error ? json(r, 400) : json({ ok: true, ...(await terms.view()) }); }
       return json({ error: "Unknown action." }, 400);
     }
     if (a === "backup-report") {
       await backupReport(b.device, b.ok, b.msg, b.keys, b.places);
+      if (devAuth && b.rep && Array.isArray(b.rep.printers)) { try { await terms.reportPrinters(devAuth.id, b.rep.printers); } catch (e) { /* next time */ } }
       if (devAuth && b.rep && typeof b.rep === "object") { const r = b.rep, n = (x) => Number(x) || 0, t = (x) => String(x || "").slice(0, 120); await comps.report(devAuth.id, { loc: r.loc ? { at: n(r.loc.at), ok: r.loc.ok !== false, err: t(r.loc.err) } : undefined, xb: r.xb ? { at: n(r.xb.at), ok: r.xb.ok !== false, err: t(r.xb.err), set: !!r.xb.set } : undefined, web: r.web ? { at: n(r.web.at), ok: r.web.ok !== false, err: t(r.web.err), two: !!r.web.two } : undefined }); }
       return json({ ok: true });
     }
