@@ -434,7 +434,7 @@
       if (PAGE !== 'Main' || !window.BDOffice || !window.BDOffice.info) return;
       var busy = false;
       function ago(ms) { var m = Math.round(ms / 60000); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; var h = Math.round(m / 60); return h < 48 ? h + ' hr ago' : Math.round(h / 24) + ' days ago'; }
-      var cur = { t: 'Sync', bg: '#6B6558' };
+      var cur = { t: 'Sync', bg: '#7FA88C' };
       function anchor() { var a = null; document.querySelectorAll('header a').forEach(function (x) { if (/back office/i.test(x.textContent || '')) a = x; }); return a && a.parentNode ? a : null; }
       /* The button lives in the header next to "Open back office". When a screen hides or redraws the header it moves to the top right corner of the window, so it is never gone. */
       function el() {
@@ -443,22 +443,22 @@
           b = document.createElement('button'); b.id = 'bdregsync'; b.type = 'button'; b.setAttribute('aria-label', 'Sync this register with the website');
           b.addEventListener('click', function () { if (busy) return; busy = true; paint(null, 'Syncing...'); Promise.resolve(window.BDOffice.sync && window.BDOffice.sync()).catch(function () {}).then(function () { busy = false; check(); }); });
         }
-        var base = 'padding:0 16px;font-size:14px;font-weight:700;border:1px solid #E9DFCC;border-radius:8px;color:#fff;cursor:pointer;font-family:inherit;';
+        var base = 'padding:0 16px;font-size:14px;font-weight:700;border:2px solid #7FA88C;border-radius:8px;background:transparent;color:#E9DFCC;cursor:pointer;font-family:inherit;';
         if (a) { if (b.parentNode !== a.parentNode || b.nextSibling !== a) a.parentNode.insertBefore(b, a); if (b.__fx !== 'a') { b.style.cssText = base + 'min-height:44px;'; b.__fx = 'a'; } }
         else if (document.body) { if (b.parentNode !== document.body) document.body.appendChild(b); if (b.__fx !== 'f') { b.style.cssText = base + 'position:fixed;top:8px;right:8px;z-index:2147482000;min-height:36px;'; b.__fx = 'f'; } }
-        b.style.background = cur.bg; if (b.textContent !== cur.t) b.textContent = cur.t;
+        b.style.borderColor = cur.bg; if (b.textContent !== cur.t) b.textContent = cur.t;
         return b;
       }
       function paint(i, txt) {
-        var b = el(); if (!b) return; var bg = '#6B6558', t = txt || 'Sync';
+        var b = el(); if (!b) return; var bg = '#7FA88C', t = txt || 'Sync';
         if (!txt) {
-          if (!i || !i.linked) { bg = '#B3261E'; t = 'Sync - not linked'; }
+          if (!i || !i.linked) { bg = '#D07A72'; t = 'Sync - not linked'; }
           else { var lo = i.lastOk ? Date.parse(i.lastOk) : 0, age = lo ? Date.now() - lo : 0;
-            if (!lo) { bg = '#B3261E'; t = 'Sync - never synced'; }
-            else if (i.lastError || age > 10 * 60000) { bg = '#B3261E'; t = 'Sync - last ' + ago(age); }
+            if (!lo) { bg = '#D07A72'; t = 'Sync - never synced'; }
+            else if (i.lastError || age > 10 * 60000) { bg = '#D07A72'; t = 'Sync - last ' + ago(age); }
             else t = 'Sync - ' + ago(age); }
-        } else bg = '#7D7D7D';
-        cur = { t: t.replace(' - ', ' \u00B7 '), bg: bg }; b.textContent = cur.t; b.style.background = bg;
+        } else bg = '#9A9484';
+        cur = { t: t.replace(' - ', ' \u00B7 '), bg: bg }; b.textContent = cur.t; b.style.borderColor = bg;
       }
       function check() { try { window.BDOffice.info().then(function (i) { paint(i); }, function () { /* keep what it was */ }); } catch (e) { /* ignore */ } }
       check(); setInterval(function () { if (!busy) check(); }, 15000);
