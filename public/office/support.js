@@ -77,7 +77,7 @@
       var ks = BD.get('korSync', null) || {}, last = ks.last || null, age = last && last.at ? Math.max(0, Math.round((Date.now() - Date.parse(last.at)) / 60000)) : null;
       var fresh = !!(last && last.ok && age != null && age <= 15), when = age == null ? '' : age < 1 ? 'just now' : age < 60 ? age + ' min ago' : age < 1440 ? Math.round(age / 60) + ' hr ago' : Math.round(age / 1440) + ' days ago';
       var text = !last ? 'never synced' : !last.ok ? 'last try failed ' + when : 'synced ' + when;
-      return { fresh: fresh, text: text, bg: fresh ? '#E7F4EC' : '#FBE3E1', border: fresh ? '#1F7A3F' : '#B3261E', color: fresh ? '#14572D' : '#8C1D14' };
+      return { fresh: fresh, text: text, bg: fresh ? '#F3F1EC' : '#FBE3E1', border: fresh ? '#CFC8B8' : '#B3261E', color: fresh ? '#4A453A' : '#8C1D14' };
     },
     // Several names at once: "fireball, jim beam, seagrams, skol" (separate with commas). A product matches if it matches ANY of them;
     // words inside one name must all be there. Empty text matches everything.
@@ -159,6 +159,115 @@
     find: function (pin, needMgr) { var p = String(pin || '').trim(); if (!p) return null; var a = BD.mgr.all(); for (var i = 0; i < a.length; i++) { if (a[i].on !== false && String(a[i].pin) === p && !(needMgr && a[i].role === 'cashier')) return a[i]; } return null; },
     log: function (e) { var l = BD.get('pricelog', []); e.at = new Date().toISOString(); e.live = BD.isLive(); l.push(e); if (l.length > 5000) l = l.slice(l.length - 5000); BD.set('pricelog', l); },
     logs: function () { return BD.get('pricelog', []); }
+  };
+
+  // ---------- Promotions ----------
+  // Saved as the list 'promoList': [{ id, name, on, type, start, end, days:[0-6], from:'HH:MM', to:'HH:MM',
+  //   who:{ all, pids:[], groups:[], dists:[] }, n, m, pct, off (cents), price (cents), minSpend (cents), max }]
+  // type: pct (percent off each) | off ($ off each) | price (sale price each) | multi (N for $price) | buyget (buy N, get M at pct off) | spend (spend $ get $ or % off)
+  // BD.promo.apply(cart) works out what the register takes off; entries are saved with receipt.promos so the Promotions screen can track them.
+  BD.promo = {
+    all: function () { var a = BD.get('promoList', []); return Array.isArray(a) ? a : []; },
+    save: function (a) { return BD.set('promoList', a); },
+    live: function (p, now) {
+      if (!p || p.on === false) return false; now = now || new Date();
+      var iso = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+      if (p.start && iso < p.start) return false; if (p.end && iso > p.end) return false;
+      if (p.days && p.days.length && p.days.indexOf(now.getDay()) < 0) return false;
+      var hm = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
+      if (p.from && p.to) { if (p.from <= p.to) { if (hm < p.from || hm > p.to) return false; } else if (hm < p.from && hm > p.to) return false; }
+      return true;
+    },
+    hits: function (p, prod) {
+      var w = p.who || {}; if (w.all) return true; if (!prod) return false;
+      var lc = function (x) { return String(x || '').trim().toLowerCase(); };
+      if ((w.pids || []).indexOf(prod.__pid) >= 0) return true;
+      if ((w.groups || []).some(function (g) { return lc(g) === lc(prod.group); })) return true;
+      if ((w.dists || []).some(function (g) { return lc(g) === lc(prod.dist); })) return true;
+      return false;
+    },
+    apply: function (cart, now) {
+      var out = { list: [], off: 0, taxOff: 0 }, promos = BD.promo.all().filter(function (p) { return BD.promo.live(p, now); });
+      if (!promos.length || !cart || !cart.length) return out;
+      promos = promos.filter(function (p) { return p.type !== 'spend'; }).concat(promos.filter(function (p) { return p.type === 'spend'; })); // spend-X-get-Y-off always last, on what is left
+      var prods = BD.get('products', {}) || {}, used = cart.map(function () { return 0; });
+      promos.forEach(function (p) {
+        var units = [];
+        cart.forEach(function (l, li) {
+          if (!l || l.lotto || l.disc || l.gcNo || !(l.price > 0)) return;
+          var prod = l.pid && prods[l.pid] ? Object.assign({ __pid: l.pid }, prods[l.pid]) : null;
+          if (!BD.promo.hits(p, prod)) return;
+          var q = Math.round(l.qty * 1000) / 1000; if (q % 1 && !(l.detail)) return; // part-quantity lines only as one piece
+          var cnt = q % 1 ? 1 : Math.floor(q);
+          var uc = prod ? Math.round((prod.cost || 0) * (l.units || 1)) : 0; for (var k = used[li]; k < cnt; k++) units.push({ li: li, price: Math.round(l.price), tx: !!l.taxable, pid: l.pid || '', name: l.name || (prod && prod.name) || '', cost: uc });
+        });
+        if (!units.length) return;
+        var got = 0, taxOff = 0, times = 0, taken = 0, gross = 0, cost = 0, items = {}, pk = function (arr, d) { arr.forEach(function (u, i) { var x = Math.max(0, Math.min(u.price, d[i] || 0)); got += x; if (u.tx) taxOff += x; if (x > 0) { taken++; gross += u.price; cost += u.cost || 0; var it = items[u.pid || u.name] || (items[u.pid || u.name] = { pid: u.pid, name: u.name, u: 0, off: 0 }); it.u++; it.off += x; } }); };
+        var mk = function (arr) { arr.forEach(function (u) { used[u.li]++; }); };
+        var max = p.max > 0 ? p.max : 1e9, type = p.type;
+        if (type === 'pct' || type === 'off' || type === 'price') {
+          var use = units.slice(0, max), d = use.map(function (u) { return type === 'pct' ? Math.round(u.price * (p.pct || 0) / 100) : type === 'off' ? (p.off || 0) : u.price - (p.price || 0); });
+          pk(use, d); times = taken; if (got > 0) mk(use.filter(function (u, i) { return d[i] > 0; }));
+        } else if (type === 'multi' || type === 'buyget') {
+          var n = Math.max(1, p.n | 0), m = type === 'buyget' ? Math.max(1, p.m | 0) : 0, size = type === 'buyget' ? n + m : n;
+          units.sort(function (a, b) { return b.price - a.price; });
+          var groups = Math.min(Math.floor(units.length / size), max);
+          for (var g = 0; g < groups; g++) {
+            var set = units.slice(g * size, g * size + size), d2;
+            if (type === 'multi') {
+              var sum = set.reduce(function (t, u) { return t + u.price; }, 0), tot = Math.max(0, sum - (p.price || 0)), left = tot;
+              d2 = set.map(function (u, i) { var x = i === set.length - 1 ? left : Math.round(tot * u.price / (sum || 1)); left -= x; return x; });
+            } else d2 = set.map(function (u, i) { return i >= n ? Math.round(u.price * (p.pct == null ? 100 : p.pct) / 100) : 0; });
+            var before = got; pk(set, d2); if (got > before) { times++; mk(set); }
+          }
+        } else if (type === 'spend') {
+          var left2 = units.filter(function (u) { return true; }), total = left2.reduce(function (t, u) { return t + u.price; }, 0);
+          if (total >= (p.minSpend || 0) && total > 0) {
+            var tot2 = p.pct > 0 ? Math.round(total * p.pct / 100) : Math.min(p.off || 0, total), left3 = tot2;
+            var d3 = left2.map(function (u, i) { var x = i === left2.length - 1 ? left3 : Math.round(tot2 * u.price / total); left3 -= x; return x; });
+            pk(left2, d3); if (got > 0) { times = 1; mk(left2); }
+          }
+        }
+        if (got > 0) { out.list.push({ id: p.id, name: p.name, off: got, taxOff: taxOff, times: times, units: taken, gross: gross, cost: cost, items: Object.keys(items).map(function (k) { return items[k]; }) }); out.off += got; out.taxOff += taxOff; }
+      });
+      return out;
+    },
+    // One row per product per receipt, for the rebate company: [date, time, sale no, promotion, product, UPC, items, discount cents, cashier]
+    rows: function (fromIso, toIso) {
+      var out = [], P = BD.get('products', {}) || {};
+      raw.keys().filter(function (k) { return k.indexOf('sales:') === 0; }).forEach(function (k) {
+        (BD.get(k, []) || []).forEach(function (e) {
+          if (!e || !e.at || e.voided || !e.promos || !e.promos.length) return; if (!!e.live !== BD.isLive() && !e.kor) return;
+          var d = new Date(e.at), iso = localISO(d); if ((fromIso && iso < fromIso) || (toIso && iso > toIso)) return;
+          var tm = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+          e.promos.forEach(function (x) {
+            var its = x.items && x.items.length ? x.items : [{ name: '', u: x.units || x.times || 0, off: x.off || 0 }];
+            its.forEach(function (it) { var pr = it.pid ? P[it.pid] : null; out.push([iso, tm, e.no, x.name, it.name || (pr && pr.name) || '', pr ? ((pr.upcs && pr.upcs[0] && pr.upcs[0].code) || pr.upc || '') : '', it.u || 0, it.off || 0, e.cashier || '']); });
+          });
+        });
+      });
+      out.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+      return out;
+    },
+    // What was sold under each promotion between two dates (local ISO yyyy-mm-dd, inclusive; blanks = everything).
+    sold: function (fromIso, toIso) {
+      var res = {};
+      raw.keys().filter(function (k) { return k.indexOf('sales:') === 0; }).forEach(function (k) {
+        (BD.get(k, []) || []).forEach(function (e) {
+          if (!e || !e.at || e.voided || !e.promos || !e.promos.length) return; if (!!e.live !== BD.isLive() && !e.kor) return;
+          var iso = localISO(new Date(e.at)); if ((fromIso && iso < fromIso) || (toIso && iso > toIso)) return;
+          e.promos.forEach(function (x) {
+            var r = res[x.id] || (res[x.id] = { id: x.id, name: x.name, times: 0, units: 0, off: 0, gross: 0, cost: 0, sales: 0, days: {}, items: {}, receipts: [], first: '', last: '' });
+            r.name = x.name || r.name; r.times += x.times || 0; r.units += x.units || x.times || 0; r.off += x.off || 0; r.gross += x.gross || 0; r.cost += x.cost || 0; r.sales += 1;
+            if (!r.first || e.at < r.first) r.first = e.at; if (!r.last || e.at > r.last) r.last = e.at;
+            var d = r.days[iso] || (r.days[iso] = { times: 0, off: 0, sales: 0, units: 0, gross: 0 }); d.times += x.times || 0; d.off += x.off || 0; d.sales += 1; d.units += x.units || x.times || 0; d.gross += x.gross || 0;
+            (x.items || []).forEach(function (it) { var q = r.items[it.pid || it.name] || (r.items[it.pid || it.name] = { name: it.name, u: 0, off: 0 }); q.u += it.u || 0; q.off += it.off || 0; });
+            r.receipts.push({ no: e.no, at: e.at, cashier: e.cashier || '', off: x.off || 0, total: e.total || 0, tender: e.tender || '' });
+          });
+        });
+      });
+      return res;
+    }
   };
 
   // Plain PDF maker (no libraries): turns the CSV text of a report into printable pages (Courier, columns lined up).
@@ -299,7 +408,7 @@
       if (!btn) {
         /* Screens with no Sync button of their own (Reports, Receipts, Customers...) get one here, so the sync box is on every back office screen. */
         if (!window.BD || !BD.kor || !BD.kor.sync) return;
-        if (!own) { own = document.createElement('button'); own.id = 'bdsynx'; own.className = 'bdsync'; own.type = 'button'; own.style.cssText = 'cursor:pointer;font:700 14px system-ui,sans-serif;border:2px solid #1F7A3F;text-align:center'; own.onclick = function () { if (own.__busy) return; own.__busy = true; own.textContent = 'Syncing...'; BD.kor.sync({ enable: true }).then(function (r) { if (r && r.ok) { setTimeout(function () { window.location.reload(); }, 800); } else { own.__busy = false; stAt = 0; window.alert('Sync problem: ' + ((r && r.error) || 'try again')); } }, function () { own.__busy = false; }); }; nav.appendChild(own); }
+        if (!own) { own = document.createElement('button'); own.id = 'bdsynx'; own.className = 'bdsync'; own.type = 'button'; own.style.cssText = 'cursor:pointer;font:700 14px system-ui,sans-serif;border:2px solid #CFC8B8;text-align:center'; own.onclick = function () { if (own.__busy) return; own.__busy = true; own.textContent = 'Syncing...'; BD.kor.sync({ enable: true }).then(function (r) { if (r && r.ok) { setTimeout(function () { window.location.reload(); }, 800); } else { own.__busy = false; stAt = 0; window.alert('Sync problem: ' + ((r && r.error) || 'try again')); } }, function () { own.__busy = false; }); }; nav.appendChild(own); }
         if (!own.__busy) { var sb = BD.syncBadge(), tx = 'Sync now \u00B7 ' + sb.text; if (own.textContent !== tx) own.textContent = tx; }
         var tb0 = document.getElementById('bdtoast'); if (tb0 && nav.contains(tb0) && own.nextSibling !== tb0) own.parentNode.insertBefore(tb0, own.nextSibling);
         return;
@@ -317,17 +426,23 @@
       if (PAGE !== 'Main' || !window.BDOffice || !window.BDOffice.info) return;
       var busy = false;
       function ago(ms) { var m = Math.round(ms / 60000); if (m < 1) return 'just now'; if (m < 60) return m + ' min ago'; var h = Math.round(m / 60); return h < 48 ? h + ' hr ago' : Math.round(h / 24) + ' days ago'; }
+      var cur = { t: 'Sync', bg: '#6B6558' };
+      function anchor() { var a = null; document.querySelectorAll('header a').forEach(function (x) { if (/back office/i.test(x.textContent || '')) a = x; }); return a && a.parentNode ? a : null; }
+      /* The button lives in the header next to "Open back office". When a screen hides or redraws the header it moves to the top right corner of the window, so it is never gone. */
       function el() {
-        var b = document.getElementById('bdregsync'); if (b && document.body.contains(b)) return b;
-        var a = null; document.querySelectorAll('header a').forEach(function (x) { if (/back office/i.test(x.textContent || '')) a = x; });
-        if (!a || !a.parentNode) return null;
-        b = document.createElement('button'); b.id = 'bdregsync'; b.type = 'button'; b.setAttribute('aria-label', 'Sync this register with the website');
-        b.style.cssText = 'min-height:44px;padding:0 16px;font-size:14px;font-weight:700;border:1px solid #E9DFCC;border-radius:8px;color:#fff;cursor:pointer;font-family:inherit';
-        b.addEventListener('click', function () { if (busy) return; busy = true; paint(null, 'Syncing...'); Promise.resolve(window.BDOffice.sync && window.BDOffice.sync()).catch(function () {}).then(function () { busy = false; check(); }); });
-        a.parentNode.insertBefore(b, a); return b;
+        var b = document.getElementById('bdregsync'), a = anchor();
+        if (!b) {
+          b = document.createElement('button'); b.id = 'bdregsync'; b.type = 'button'; b.setAttribute('aria-label', 'Sync this register with the website');
+          b.addEventListener('click', function () { if (busy) return; busy = true; paint(null, 'Syncing...'); Promise.resolve(window.BDOffice.sync && window.BDOffice.sync()).catch(function () {}).then(function () { busy = false; check(); }); });
+        }
+        var base = 'padding:0 16px;font-size:14px;font-weight:700;border:1px solid #E9DFCC;border-radius:8px;color:#fff;cursor:pointer;font-family:inherit;';
+        if (a) { if (b.parentNode !== a.parentNode || b.nextSibling !== a) a.parentNode.insertBefore(b, a); if (b.__fx !== 'a') { b.style.cssText = base + 'min-height:44px;'; b.__fx = 'a'; } }
+        else if (document.body) { if (b.parentNode !== document.body) document.body.appendChild(b); if (b.__fx !== 'f') { b.style.cssText = base + 'position:fixed;top:8px;right:8px;z-index:2147482000;min-height:36px;'; b.__fx = 'f'; } }
+        b.style.background = cur.bg; if (b.textContent !== cur.t) b.textContent = cur.t;
+        return b;
       }
       function paint(i, txt) {
-        var b = el(); if (!b) return; var bg = '#2E7D4F', t = txt || 'Sync';
+        var b = el(); if (!b) return; var bg = '#6B6558', t = txt || 'Sync';
         if (!txt) {
           if (!i || !i.linked) { bg = '#B3261E'; t = 'Sync - not linked'; }
           else { var lo = i.lastOk ? Date.parse(i.lastOk) : 0, age = lo ? Date.now() - lo : 0;
@@ -335,11 +450,12 @@
             else if (i.lastError || age > 10 * 60000) { bg = '#B3261E'; t = 'Sync - last ' + ago(age); }
             else t = 'Sync - ' + ago(age); }
         } else bg = '#7D7D7D';
-        b.textContent = t.replace(' - ', ' \u00B7 '); b.style.background = bg;
+        cur = { t: t.replace(' - ', ' \u00B7 '), bg: bg }; b.textContent = cur.t; b.style.background = bg;
       }
       function check() { try { window.BDOffice.info().then(function (i) { paint(i); }, function () { /* keep what it was */ }); } catch (e) { /* ignore */ } }
       check(); setInterval(function () { if (!busy) check(); }, 15000);
-      setInterval(function () { if (!document.getElementById('bdregsync')) check(); }, 700); /* the header may draw late, or be redrawn */
+      setInterval(function () { el(); }, 700); /* the header may draw late, or be redrawn */
+      try { var raf = 0; new MutationObserver(function () { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; el(); }); }).observe(document.documentElement, { childList: true, subtree: true }); } catch (e) { /* the timer still works */ }
     })();
     /* Computer approval (owner 2026-12-20): a computer that is turned Off or was never approved cannot open the Back Office screens.
        The REGISTER (Main) and Settings are never blocked. Only an explicit answer from the app blocks: "can't reach the website" or an older app never does. */
@@ -360,7 +476,7 @@
       check(); setInterval(check, 10000);
     })();
     /* Status box under the Sync button: which computers are on, register mode, KORONA sync. */
-    var stLines = null, stAt = 0, stBusy = false, stDevs = null;
+    var stLines = null, stAt = 0, stBusy = false, stDevs = null, lastBki = null, lastOi = null;
     function agoTxt(ms) { var m = Math.round(ms / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' days ago'; }
     function statusLines(devs, mine, bk) {
       var L = [], i;
@@ -424,7 +540,7 @@
     }
     function refreshStatus() {
       if (stBusy || Date.now() - stAt < 15000) return; stBusy = true; stAt = Date.now();
-      var oi = null, bki = null, finish = function (devs) { stBusy = false; stDevs = devs; stLines = statusLines(devs, oi, bki); paintStatus(); };
+      var oi = null, bki = null, finish = function (devs) { stBusy = false; /* a failed or empty answer never wipes the boxes: keep the last good one */ if (devs) stDevs = devs; else devs = stDevs; if (bki) lastBki = bki; else bki = lastBki; if (oi && Object.keys(oi).length) lastOi = oi; else if (lastOi) oi = lastOi; stLines = statusLines(devs, oi, bki); paintStatus(); };
       try {
         var pi = (window.BDOffice && window.BDOffice.info) ? window.BDOffice.info().then(function (i) { oi = i || {}; }, function () { oi = {}; }) : Promise.resolve();
         if (window.BDBackup && window.BDBackup.info) pi = pi.then(function () { return window.BDBackup.info().then(function (i) { bki = i || null; }, function () { bki = null; }); });
@@ -443,10 +559,10 @@
       if (!list.length) { if (c && c.parentNode) c.parentNode.removeChild(c); return; }
       var up = list.filter(function (x) { return x.ok; }).length, bad = up < list.length, open = !!window.__bdCompOpen;
       if (!c) { c = document.createElement('div'); c.id = 'bdcomp'; c.addEventListener('click', function () { window.__bdCompOpen = !window.__bdCompOpen; c.__h = ''; paintComp(nav, document.getElementById('bdbk') || document.getElementById('bdstat')); }); }
-      c.style.cssText = 'border:2px solid ' + (bad ? '#B3261E' : '#1F7A3F') + ';border-radius:14px;padding:6px 10px 8px;background:' + (bad ? '#FBE9E7' : '#EAF6EE') + ';color:' + (bad ? '#8C1D14' : '#14572D') + ';font:700 12.5px system-ui,sans-serif;line-height:1.4;flex:0 0 auto;width:100%;box-sizing:border-box;align-self:stretch;cursor:pointer';
+      c.style.cssText = 'border:2px solid ' + (bad ? '#B3261E' : '#CFC8B8') + ';border-radius:14px;padding:6px 10px 8px;background:' + (bad ? '#FBE9E7' : '#F3F1EC') + ';color:' + (bad ? '#8C1D14' : '#4A453A') + ';font:700 12.5px system-ui,sans-serif;line-height:1.4;flex:0 0 auto;width:100%;box-sizing:border-box;align-self:stretch;cursor:pointer';
       c.setAttribute('role', 'button'); c.setAttribute('tabindex', '0'); c.setAttribute('aria-expanded', open ? 'true' : 'false');
       var h = '<div style="display:flex;justify-content:space-between;gap:6px"><span>Computers - ' + (bad ? up + ' of ' + list.length : up) + ' linked</span><span>' + (open ? '\u25B4' : '\u25BE') + '</span></div>';
-      if (open) list.forEach(function (x) { h += '<div style="font-weight:600;color:' + (x.ok ? '#14572D' : '#B3261E') + '">' + (x.ok ? '\u2714 ' : '\u2716 ') + String(x.name).replace(/</g, '&lt;') + (x.ok ? '' : ': NOT LINKED (' + x.why + ')') + '</div>'; });
+      if (open) list.forEach(function (x) { h += '<div style="font-weight:600;color:' + (x.ok ? '#4A453A' : '#B3261E') + '">' + (x.ok ? '\u2714 ' : '\u2716 ') + String(x.name).replace(/</g, '&lt;') + (x.ok ? '' : ': NOT LINKED (' + x.why + ')') + '</div>'; });
       h += '<!--' + (bad ? 'r' : 'g') + (open ? 'o' : 'c') + '-->';
       if (c.__h !== h) { c.innerHTML = h; c.__h = h; }
       if (c.parentNode !== nav || after.nextSibling !== c) nav.insertBefore(c, after.nextSibling);
@@ -461,13 +577,13 @@
       try { fresh = !!BD.syncBadge().fresh; } catch (e) { fresh = true; }
       stLines.forEach(function (l) { if (l.bk) return; if (/computer: on/.test(l.t)) anyOn = true; if (/computer: /.test(l.t)) anyDev = true; if (!l.ok && !l.soft && !/computer: /.test(l.t) && !/^KORONA/.test(l.t)) hard = true; });
       var bad = !fresh || hard || (anyDev && !anyOn);
-      var bc = bad ? '#B3261E' : '#1F7A3F', bg = bad ? '#FBE9E7' : '#EAF6EE', fg = bad ? '#8C1D14' : '#14572D';
+      var bc = bad ? '#B3261E' : '#CFC8B8', bg = bad ? '#FBE9E7' : '#F3F1EC', fg = bad ? '#8C1D14' : '#4A453A';
       var gp = 0; try { gp = parseFloat(getComputedStyle(nav).rowGap) || 0; } catch (e) { gp = 0; }
       d.style.cssText = 'margin-top:' + (-gp) + 'px;border:2px solid ' + bc + ';border-top:0;border-radius:0 0 14px 14px;padding:8px 10px 10px;background:' + bg + ';color:' + fg + ';font:700 13px system-ui,sans-serif;line-height:1.5;flex:0 0 auto;width:100%;box-sizing:border-box;align-self:stretch;margin-left:0;margin-right:0';
-      btn.style.setProperty('border-radius', '14px 14px 0 0', 'important'); btn.style.setProperty('width', '100%', 'important'); btn.style.setProperty('box-sizing', 'border-box', 'important'); btn.style.setProperty('align-self', 'stretch', 'important'); btn.style.setProperty('margin-left', '0', 'important'); btn.style.setProperty('margin-right', '0', 'important'); btn.style.setProperty('border-style', 'solid', 'important'); btn.style.setProperty('border-top-width', '2px', 'important'); btn.style.setProperty('border-left-width', '2px', 'important'); btn.style.setProperty('border-right-width', '2px', 'important'); btn.style.setProperty('border-bottom-width', '1px', 'important'); btn.style.setProperty('border-bottom-color', bad ? '#E5A9A2' : '#9BD0AE', 'important');
-      void ('1px solid ' + (bad ? '#E5A9A2' : '#9BD0AE'), 'important'); btn.style.setProperty('margin-bottom', '0', 'important');
+      btn.style.setProperty('border-radius', '14px 14px 0 0', 'important'); btn.style.setProperty('width', '100%', 'important'); btn.style.setProperty('box-sizing', 'border-box', 'important'); btn.style.setProperty('align-self', 'stretch', 'important'); btn.style.setProperty('margin-left', '0', 'important'); btn.style.setProperty('margin-right', '0', 'important'); btn.style.setProperty('border-style', 'solid', 'important'); btn.style.setProperty('border-top-width', '2px', 'important'); btn.style.setProperty('border-left-width', '2px', 'important'); btn.style.setProperty('border-right-width', '2px', 'important'); btn.style.setProperty('border-bottom-width', '1px', 'important'); btn.style.setProperty('border-bottom-color', bad ? '#E5A9A2' : '#D8D2C4', 'important');
+      void ('1px solid ' + (bad ? '#E5A9A2' : '#D8D2C4'), 'important'); btn.style.setProperty('margin-bottom', '0', 'important');
       btn.style.setProperty('border-color', bc, 'important'); btn.style.setProperty('background', bg, 'important'); btn.style.setProperty('color', fg, 'important');
-      var h = ''; stLines.filter(function (l) { return !l.bk; }).forEach(function (l) { h += '<div style="color:' + (l.ok ? '#14572D' : '#B3261E') + '">' + (l.ok ? '\u2714 ' : '\u2716 ') + l.t.replace(/</g, '&lt;') + '</div>'; }); h += '<!--' + (bad ? 'r' : 'g') + '-->'; if (d.__h !== h) { d.innerHTML = h; d.__h = h; }
+      var h = ''; stLines.filter(function (l) { return !l.bk; }).forEach(function (l) { h += '<div style="color:' + (l.ok ? '#4A453A' : '#B3261E') + '">' + (l.ok ? '\u2714 ' : '\u2716 ') + l.t.replace(/</g, '&lt;') + '</div>'; }); h += '<!--' + (bad ? 'r' : 'g') + '-->'; if (d.__h !== h) { d.innerHTML = h; d.__h = h; }
       var tb = document.getElementById('bdtoast'); var after = tb && nav.contains(tb) ? tb : btn;
       if (d.parentNode !== nav || after.nextSibling !== d) nav.insertBefore(d, after.nextSibling);
       /* Backups get their own box under the sync box: green when every backup place is fine, red when one failed. */
@@ -475,12 +591,12 @@
       if (!bl2.length) { if (e && e.parentNode) e.parentNode.removeChild(e); paintComp(nav, d); return; }
       if (!e) { e = document.createElement('div'); e.id = 'bdbk'; }
       var bbad = bl2.some(function (l) { return !l.ok && !l.soft; });
-      e.style.cssText = 'border:2px solid ' + (bbad ? '#B3261E' : '#1F7A3F') + ';border-radius:14px;padding:6px 10px 8px;background:' + (bbad ? '#FBE9E7' : '#EAF6EE') + ';font:700 12.5px system-ui,sans-serif;line-height:1.4;flex:0 0 auto;width:100%;box-sizing:border-box;align-self:stretch';
+      e.style.cssText = 'border:2px solid ' + (bbad ? '#B3261E' : '#CFC8B8') + ';border-radius:14px;padding:6px 10px 8px;background:' + (bbad ? '#FBE9E7' : '#F3F1EC') + ';font:700 12.5px system-ui,sans-serif;line-height:1.4;flex:0 0 auto;width:100%;box-sizing:border-box;align-self:stretch';
       var bopen = !!window.__bdBkOpen, nbad = bl2.filter(function (l) { return !l.ok && !l.soft; }).length;
       if (!e.__c) { e.__c = 1; e.addEventListener('click', function () { window.__bdBkOpen = !window.__bdBkOpen; e.__h = ''; paintStatus(); }); }
       e.style.cursor = 'pointer'; e.setAttribute('role', 'button'); e.setAttribute('tabindex', '0'); e.setAttribute('aria-expanded', bopen ? 'true' : 'false');
-      var hb = '<div style="display:flex;justify-content:space-between;gap:6px;font-size:12.5px;color:' + (bbad ? '#8C1D14' : '#14572D') + '"><span>Backups - ' + (bbad ? nbad + ' failed' : 'all saved') + '</span><span>' + (bopen ? '\u25B4' : '\u25BE') + '</span></div>';
-      if (bopen || bbad) bl2.forEach(function (l) { if (!bopen && l.ok) return; hb += '<div style="color:' + (l.ok ? '#14572D' : '#B3261E') + '">' + (l.ok ? '\u2714 ' : '\u2716 ') + l.t.replace(/</g, '&lt;') + '</div>'; }); hb += '<!--' + (bbad ? 'r' : 'g') + (bopen ? 'o' : 'c') + '-->';
+      var hb = '<div style="display:flex;justify-content:space-between;gap:6px;font-size:12.5px;color:' + (bbad ? '#8C1D14' : '#4A453A') + '"><span>Backups - ' + (bbad ? nbad + ' failed' : 'all saved') + '</span><span>' + (bopen ? '\u25B4' : '\u25BE') + '</span></div>';
+      if (bopen || bbad) bl2.forEach(function (l) { if (!bopen && l.ok) return; hb += '<div style="color:' + (l.ok ? '#4A453A' : '#B3261E') + '">' + (l.ok ? '\u2714 ' : '\u2716 ') + l.t.replace(/</g, '&lt;') + '</div>'; }); hb += '<!--' + (bbad ? 'r' : 'g') + (bopen ? 'o' : 'c') + '-->';
       if (e.__h !== hb) { e.innerHTML = hb; e.__h = hb; }
       if (e.parentNode !== nav || d.nextSibling !== e) nav.insertBefore(e, d.nextSibling);
       paintComp(nav, e);

@@ -38,6 +38,7 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 <a href="Transactions.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Transactions</a>
 <a href="Customers.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Customers</a>
 <a href="GiftCards.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Gift cards</a>
+<a href="Promotions.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Promotions</a>
 <a href="Managers.dc.html" style="color: #FFFFFF; background: #8A5A14; font-weight: 600; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Managers &amp; price log</a>
 <a href="CashDrawer.dc.html" style="color: #E9DFCC; text-decoration: none; padding: 8px 10px; border-radius: 8px; font-size: 15px">Cash drawer</a>
 <div style="font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #CDBF9F; padding: 10px 10px 2px">Setup</div>
@@ -55,18 +56,10 @@ button{font-family:Inter,system-ui,sans-serif;cursor:pointer}
 </div>
 <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px">
 <section style="flex: 1 1 360px; max-width: 480px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
-<div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
-<div style="font-size: 16px; font-weight: 800">Add a manager</div>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end">
-<div style="flex: 2 1 150px; display: flex; flex-direction: column; gap: 4px"><label for="mname" style="font-size: 13px; color: #6B6558">Name</label><input id="mname" type="text" autocomplete="off" value="{{ addName }}" onInput="{{ onAddName }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%"></div>
-<div style="flex: 1 1 110px; display: flex; flex-direction: column; gap: 4px"><label for="mpin" style="font-size: 13px; color: #6B6558">Password (4 to 8 digits)</label><input id="mpin" type="text" inputmode="numeric" autocomplete="off" value="{{ addPin }}" onInput="{{ onAddPin }}" onKeyDown="{{ onAddKey }}" style="font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid #DED8C8; border-radius: 8px; min-height: 44px; box-sizing: border-box; width: 100%"></div>
-<label style="flex: 1 1 100%; display: flex; align-items: center; gap: 8px; font-size: 14px"><input type="checkbox" checked="{{ addIsMgr }}" onChange="{{ toggleIsMgr }}" style="width: 20px; height: 20px">Manager (can approve price changes, discounts, refunds). Untick for a cashier who only signs in to ring sales.</label>
-<button onClick="{{ addMgr }}" style="min-height: 44px; padding: 0 16px; font-size: 15px; font-weight: 700; border: 0; border-radius: 8px; background: #1F7A3F; color: #FFFFFF">Add</button>
-</div>
-<sc-if value="{{ hasMsg }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; font-weight: 600; color: {{ msgColor }}">{{ msg }}</div></sc-if>
-</div>
 <div style="background: #FFFFFF; border: 1px solid #DED8C8; border-radius: 14px; padding: 6px 12px 12px; display: flex; flex-direction: column">
 <div style="font-size: 16px; font-weight: 800; padding: 10px 0 4px">Managers</div>
+<div style="font-size: 13px; color: #4A453A; padding-bottom: 6px">To add a manager, open <b>Staff logins</b>, give the person a Stock Check PIN and turn on Manager. That PIN works here at the register.</div>
+<sc-if value="{{ hasMsg }}" hint-placeholder-val="{{ false }}"><div style="font-size: 14px; font-weight: 600; color: {{ msgColor }}">{{ msg }}</div></sc-if>
 <sc-for list="{{ mgrs }}" as="m" hint-placeholder-count="3">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #EFE7D6">
 <div style="flex: 1 1 140px"><div style="font-size: 16px; font-weight: 700">{{ m.name }}</div><div style="font-size: 13px; color: #6B6558">{{ m.sub }}</div></div>
@@ -132,15 +125,15 @@ class Component extends DCLogic {
       onAddKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); addMgr(); } }, addMgr, hasMsg: !!s.msg, msg: s.msg, msgColor: s.msgOk ? '#1F7A3F' : '#B3261E',
       newPin: s.newPin, onNewPin: (e) => this.setState({ newPin: String(e.target.value).replace(/\D/g, '').slice(0, 8) }),
       mgrs: M.map((m) => ({
-        name: m.name, sub: (m.owner ? 'Owner' : m.role === 'cashier' ? 'Cashier' : 'Manager') + (m.on === false ? ' · turned off' : ''), editing: s.edit === m.id,
+        name: m.name, sub: (m.owner ? 'Owner' : m.role === 'cashier' ? 'Cashier' : 'Manager') + (m.fromStaff ? ' (set in Staff logins)' : '') + (m.on === false ? ' · turned off' : ''), editing: s.edit === m.id,
         pinText: s.show[m.id] ? String(m.pin) : '\u2022\u2022\u2022\u2022',
         reveal: () => this.setState({ show: Object.assign({}, s.show, { [m.id]: !s.show[m.id] }) }),
         toggleText: s.edit === m.id ? 'Cancel' : 'Change password',
-        toggle: () => this.setState({ edit: s.edit === m.id ? null : m.id, newPin: '' }),
+        toggle: () => { if (m.fromStaff) { this.setState({ msg: 'Change this person in Staff logins.', msgOk: false }); return; } this.setState({ edit: s.edit === m.id ? null : m.id, newPin: '' }); },
         savePin: () => { const bad = pinOk(s.newPin, m.id); if (bad) { this.setState({ msg: bad, msgOk: false }); return; } save(M.map((x) => (x.id === m.id ? Object.assign({}, x, { pin: s.newPin }) : x)), { edit: null, newPin: '', msg: 'Password changed for ' + m.name + '.', msgOk: true }); },
         removeText: m.owner ? 'Owner' : (m.on === false ? 'Turn on' : 'Turn off'),
         removeStyle: 'min-height: 40px; padding: 0 12px; font-size: 14px; font-weight: 600; border: 1px solid #DED8C8; border-radius: 8px; background: #FFFFFF; color: ' + (m.owner ? '#8A8472' : '#B3261E'),
-        remove: () => { if (m.owner) return; save(M.map((x) => (x.id === m.id ? Object.assign({}, x, { on: x.on === false }) : x))); }
+        remove: () => { if (m.owner) return; if (m.fromStaff) { this.setState({ msg: 'Turn this person off in Staff logins.', msgOk: false }); return; } save(M.map((x) => (x.id === m.id ? Object.assign({}, x, { on: x.on === false }) : x))); }
       })),
       ranges: [['today', 'Today'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['all', 'All time']].map((r) => ({ label: r[1], go: () => this.setState({ range: r[0] }), style: 'min-height: 44px; padding: 0 16px; font-size: 14px; font-weight: 700; border-radius: 10px; border: ' + (s.range === r[0] ? '0' : '1px solid #DED8C8') + '; background: ' + (s.range === r[0] ? '#2A2118' : '#FFFFFF') + '; color: ' + (s.range === r[0] ? '#FFFFFF' : '#1D1B16') })),
       sums, q: s.q, onQ: (e) => this.setState({ q: String(e.target.value) }), countText: list.length + (list.length === 1 ? ' entry' : ' entries'), none: list.length === 0,

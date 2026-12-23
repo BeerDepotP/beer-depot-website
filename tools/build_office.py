@@ -8,7 +8,7 @@ here = os.path.dirname(os.path.abspath(__file__))
 pos = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', '..', 'pos-app'))
 dst = os.path.join(here, '..', 'public', 'office')
 os.makedirs(dst, exist_ok=True)
-PAGES = ['Receive', 'Order', 'Settings', 'Analytics', 'Reports', 'TaxReport', 'Receipts', 'Transactions', 'Customers', 'GiftCards', 'Managers', 'CashDrawer', 'CardMachine', 'ReceiptDesigner', 'Buttons']  # everything except the register (Main)
+PAGES = ['Receive', 'Order', 'Settings', 'Analytics', 'Reports', 'TaxReport', 'Receipts', 'Transactions', 'Customers', 'GiftCards', 'Managers', 'CashDrawer', 'CardMachine', 'ReceiptDesigner', 'Buttons', 'Promotions']  # everything except the register (Main)
 GONE = 'Main'
 for f in os.listdir(dst):
     os.remove(os.path.join(dst, f))
