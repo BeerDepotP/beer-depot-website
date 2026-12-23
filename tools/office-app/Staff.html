@@ -382,6 +382,8 @@
       <span class="help" style="margin:0">Tabs They Can Use</span><div class="stf-tabs" id="stf-tabs"></div>
       <button class="btn" type="button" id="stf-add">Add Staff Member</button>
     </div>
+    <h3 class="grp">Signed-In Devices</h3>
+    <div class="card sp-card bt-card"><p class="help" style="margin:0">Every phone and computer that is signed in right now. You also get a phone alert when someone signs in on a device they have not used before. Sign Out kicks a device off at once.</p><div id="dev-list"></div><button class="btn ghost" type="button" id="dev-all">Sign Out Everyone Else</button></div>
     <h3 class="grp">Staff Members</h3>
     <div id="stf-list"></div>
     <h3 class="grp">Changes</h3>
@@ -460,7 +462,12 @@ function renderActivity(){
 $("#act-who").onchange = () => { actShown = 5; renderActivity(); };
 $("#act-list").addEventListener("click", e => { if(e.target.closest("#act-more")){ actShown += 10; renderActivity(); } });
 async function staffCall(body, msg){ try{ staff = await api("/api/staff", body); renderStaff(); if(msg) toast(msg); }catch(err){ toast(err.message,true); } }
-const loadStaff = () => { $("#stf-tabs").innerHTML = tabBoxes(["food"], 'data-newtab'); staffCall({action:"list"}); meLoad(); };
+const devWhen = t => { const m = Math.round((Date.now() - t) / 60000); return m < 2 ? "just now" : m < 60 ? m + " min ago" : m < 1440 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; };
+async function devLoad(body){ try{ const r = await api("/api/staff", body || {action:"sessions"}); const l = r.sessions || [];
+  $("#dev-list").innerHTML = l.length ? l.map(x => `<div style="display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #E3DCCB"><div><b>${esc(x.name)}${x.owner ? " (Owner)" : ""}</b>${x.you ? ' <span class="help" style="margin:0">(this device)</span>' : ""}<br><span class="help" style="margin:0">${esc(x.device)} \u00B7 ${x.site === "office" ? "Back Office" : x.site === "stock" ? "Stock Check" : x.site === "tools" ? "Store Tools" : "Signed in"} \u00B7 signed in ${esc(devWhen(x.at))} \u00B7 last used ${esc(devWhen(x.seen))}${x.ip && x.ip !== "unknown" ? " \u00B7 " + esc(x.ip) : ""}</span></div>${x.you ? "" : `<button class="btn ghost" type="button" data-devkick="${esc(x.id)}">Sign Out</button>`}</div>`).join("") : '<p class="help">Nobody is signed in with a password yet.</p>'; }catch(err){ toast(err.message, true); } }
+document.addEventListener("click", async e => { const k = e.target.closest("[data-devkick]"); if(k){ if(await askYes("Sign this device out now?", "Sign Out", true)){ await devLoad({action:"kick", id:k.dataset.devkick}); toast("Signed out."); } return; }
+  if(e.target.closest("#dev-all")){ if(await askYes("Sign every other device out now? Everyone has to sign in again.", "Sign Everyone Out", true)){ await devLoad({action:"kickAll"}); toast("Everyone else is signed out."); } } });
+const loadStaff = () => { devLoad(); $("#stf-tabs").innerHTML = tabBoxes(["food"], 'data-newtab'); staffCall({action:"list"}); meLoad(); };
 /* ---- the owner's own username, password and phone code ---- */
 async function meLoad(){
   if(!me || !me.owner){ return; }

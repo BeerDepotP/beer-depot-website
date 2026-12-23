@@ -40,19 +40,35 @@ export const cleanUsername = u => String(u || "").trim().toLowerCase();
 // ---- sessions: one small blob per token in the "sessions" store (the token itself is never saved, only its hash) ----
 const sessStore = () => getStore({ name: "sessions", consistency: "strong" });
 const tokHash = t => createHash("sha256").update("s:" + String(t)).digest("hex");
-export async function newSession(uid, pv, days, full) {
+export async function newSession(uid, pv, days, full, info) {
   const token = "bd." + randomBytes(24).toString("hex"), exp = Date.now() + days * 86400000, ss = sessStore();
-  await ss.setJSON(tokHash(token), { uid, pv: pv || 0, exp, at: Date.now(), full: !!full });
+  await ss.setJSON(tokHash(token), { uid, pv: pv || 0, exp, at: Date.now(), seen: Date.now(), full: !!full, ua: String((info && info.ua) || "").slice(0, 300), ip: String((info && info.ip) || "").slice(0, 60), site: String((info && info.site) || "").slice(0, 20) });
   try {   // tidy a few old ones now and then
     if (Math.random() < 0.1) { const l = await ss.list(); let n = 0; for (const b of l.blobs || []) { if (n++ > 40) break; const r = await ss.get(b.key, { type: "json" }); if (!r || r.exp < Date.now()) await ss.delete(b.key); } }
   } catch {}
   return { token, exp };
+}
+// Every active sign-in (never shows the token itself). id = the saved hash, only useful to the owner's Staff Logins page.
+export async function listSessions() {
+  const ss = sessStore(), out = [];
+  try { const l = await ss.list(); for (const b of (l.blobs || []).slice(0, 300)) { const r = await ss.get(b.key, { type: "json" }); if (r && r.exp > Date.now()) out.push({ id: b.key, uid: r.uid, at: r.at || 0, seen: r.seen || r.at || 0, exp: r.exp, full: !!r.full, ua: r.ua || "", ip: r.ip || "", site: r.site || "" }); } } catch {}
+  return out.sort((a, b) => b.seen - a.seen);
+}
+export async function killSession(id) { try { if (/^[0-9a-f]{64}$/.test(String(id))) await sessStore().delete(String(id)); } catch {} }
+export async function killAllSessions(exceptId) { for (const x of await listSessions()) if (x.id !== exceptId) await killSession(x.id); }
+export const sessionIdOf = tok => tokHash(tok);
+export function deviceLabel(ua) {
+  ua = String(ua || ""); if (!ua) return "Unknown device";
+  const os = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X|Macintosh/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "Device";
+  const br = /Edg\//.test(ua) ? "Edge" : /Firefox\//.test(ua) ? "Firefox" : /(Chrome|CriOS)\//.test(ua) ? "Chrome" : /Safari\//.test(ua) ? "Safari" : /Electron/.test(ua) ? "App" : "Browser";
+  return os + " " + br;
 }
 export async function endSession(token) { try { await sessStore().delete(tokHash(token)); } catch {} }
 const isToken = p => /^bd\.[0-9a-f]{48}$/.test(String(p || ""));
 async function sessionUser(store, token) {
   let r = null; try { r = await sessStore().get(tokHash(token), { type: "json" }); } catch {}
   if (!r || !r.exp || r.exp < Date.now()) return null;
+  if (!r.seen || Date.now() - r.seen > 300000) { try { r.seen = Date.now(); await sessStore().setJSON(tokHash(token), r); } catch {} }   // remembers when this sign-in was last used
   if (r.uid === "owner") {
     const a = await store.get("owner-account", { type: "json" });
     if (!a || a.on === false || (a.pwAt || 0) !== (r.pv || 0)) return null;

@@ -8,8 +8,10 @@
 //   account { pin }                          owner only -> { username, totp }
 // The owner has a phone code (authenticator app) once turned on. Managers and staff use just a username and password.
 import { getStore } from "@netlify/blobs";
-import { randomBytes } from "node:crypto";
-import { checkPin, json, guardIp, hashPw, pwOk, okUsername, cleanUsername, newSession, endSession, pinUser, needsCode, CODE_MSG } from "../lib/pin.mjs";
+import { randomBytes, createHash } from "node:crypto";
+import { visitorIp } from "../lib/throttle.mjs";
+import { sendPush } from "../lib/push.mjs";
+import { deviceLabel, checkPin, json, guardIp, hashPw, pwOk, okUsername, cleanUsername, newSession, endSession, pinUser, needsCode, CODE_MSG } from "../lib/pin.mjs";
 import { newSecret, checkCode, otpUri } from "../lib/totp.mjs";
 
 const DAYS_OWNER = 14, DAYS_STAFF = 30;
@@ -44,8 +46,14 @@ export default async (req) => {
     }
     await g.clear();
     const days = kind === "owner" ? DAYS_OWNER : DAYS_STAFF;
-    const s = await newSession(kind === "owner" ? "owner" : rec.id, rec.pwAt || 0, days, full);
+    const ua = req.headers.get("user-agent") || "", ip = visitorIp();
+    const s = await newSession(kind === "owner" ? "owner" : rec.id, rec.pwAt || 0, days, full, { ua, ip, site });
     const who = await pinUser(store, s.token);
+    try {   // a person signing in on a device they have not used before: phone alert to the owner
+      const uid = kind === "owner" ? "owner" : rec.id, fp = createHash("sha256").update(uid + "|" + deviceLabel(ua) + "|" + ua.slice(0, 120)).digest("hex").slice(0, 16);
+      const kd = (await store.get("known-devices", { type: "json" })) || {}; const mine = Array.isArray(kd[uid]) ? kd[uid] : [];
+      if (!mine.includes(fp)) { kd[uid] = [...mine, fp].slice(-30); await store.setJSON("known-devices", kd); await sendPush(["owner"], "New sign-in", (who.name || "Someone") + " signed in on a new device: " + deviceLabel(ua) + (site === "office" ? " (Back Office)" : site === "stock" ? " (Stock Check)" : " (Store Tools)") + ". Open Staff Logins to sign it out."); }
+    } catch (e) { /* never block a sign-in */ }
     return json({ ok: true, token: s.token, days, name: who.name, owner: !!who.owner, full, boss: !!who.boss, tabs: who.tabs });
   }
   if (a === "logout") { if (b.token) await endSession(String(b.token)); return json({ ok: true }); }

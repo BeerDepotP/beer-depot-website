@@ -11,7 +11,7 @@
 import { getStore } from "@netlify/blobs";
 import { randomBytes } from "node:crypto";
 import { officeStore, readIdx, getChunk, putChunk } from "../lib/office-store.mjs";
-import { checkPin, pinUser, hashPin, hashPw, okUsername, cleanUsername, json, AREAS, needsCode, CODE_MSG } from "../lib/pin.mjs";
+import { listSessions, killSession, killAllSessions, sessionIdOf, deviceLabel, checkPin, pinUser, hashPin, hashPw, okUsername, cleanUsername, json, AREAS, needsCode, CODE_MSG } from "../lib/pin.mjs";
 
 const one = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
 const okColor = c => /^#[0-9A-Fa-f]{6}$/.test(String(c || ""));
@@ -36,6 +36,16 @@ export default async (req) => {
   const d = (await store.get("staff", { type: "json" })) || { members: [] };
   const tabs = t => [...new Set((Array.isArray(t) ? t : []).filter(x => AREAS.includes(x) && x !== "schedule"))];
   const pinTaken = (p, exceptId) => p === process.env.FOOD_PIN || d.members.some(m => m.id !== exceptId && ((m.hash && hashPin(p, m.salt) === m.hash) || (m.scHash && hashPin(p, m.scSalt) === m.scHash)));
+
+  if (b.action === "sessions" || b.action === "kick" || b.action === "kickAll") {
+    const mine = /^bd\./.test(String(b.pin || "")) ? sessionIdOf(b.pin) : "";
+    if (b.action === "kick") await killSession(b.id);
+    if (b.action === "kickAll") await killAllSessions(mine);
+    const acct = (await store.get("owner-account", { type: "json" })) || {}, names = { owner: (acct.name || "Owner") };
+    d.members.forEach(m => { names[m.id] = m.name; });
+    const list = (await listSessions()).map(x => ({ id: x.id, name: names[x.uid] || "Removed person", owner: x.uid === "owner", device: deviceLabel(x.ua), ip: x.ip, site: x.site, at: x.at, seen: x.seen, you: x.id === mine }));
+    return json({ ok: true, sessions: list });
+  }
 
   if (b.action === "update" && b.newPin) {
     if (!okPin(b.newPin)) return json({ error: "PINs are 6 to 12 numbers." }, 400);
