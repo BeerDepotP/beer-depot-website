@@ -167,6 +167,14 @@
   // type: pct (percent off each) | off ($ off each) | price (sale price each) | multi (N for $price) | buyget (buy N, get M at pct off) | spend (spend $ get $ or % off)
   // BD.promo.apply(cart) works out what the register takes off; entries are saved with receipt.promos so the Promotions screen can track them.
   BD.promo = {
+    // Whole-promotion limits: stop after capUnits items or capOff cents given (counted from the saved sales)
+    capped: function (p) {
+      if (!(p.capUnits > 0 || p.capOff > 0)) return false;
+      var c = BD.promo._cc = BD.promo._cc || {}, t = Date.now(), e = c[p.id];
+      if (!e || t - e.t > 20000) { var x = (BD.promo.sold('', '') || {})[p.id] || {}; e = c[p.id] = { t: t, u: x.units || 0, o: x.off || 0 }; }
+      return (p.capUnits > 0 && e.u >= p.capUnits) || (p.capOff > 0 && e.o >= p.capOff);
+    },
+    used: function (p) { var x = (BD.promo.sold('', '') || {})[p.id] || {}; return { units: x.units || 0, off: x.off || 0 }; },
     all: function () { var a = BD.get('promoList', []); return Array.isArray(a) ? a : []; },
     save: function (a) { return BD.set('promoList', a); },
     live: function (p, now) {
@@ -187,7 +195,7 @@
       return false;
     },
     apply: function (cart, now) {
-      var out = { list: [], off: 0, taxOff: 0 }, promos = BD.promo.all().filter(function (p) { return BD.promo.live(p, now); });
+      var out = { list: [], off: 0, taxOff: 0 }, promos = BD.promo.all().filter(function (p) { return BD.promo.live(p, now) && !BD.promo.capped(p); });
       if (!promos.length || !cart || !cart.length) return out;
       promos = promos.filter(function (p) { return p.type !== 'spend'; }).concat(promos.filter(function (p) { return p.type === 'spend'; })); // spend-X-get-Y-off always last, on what is left
       var prods = BD.get('products', {}) || {}, used = cart.map(function () { return 0; });
