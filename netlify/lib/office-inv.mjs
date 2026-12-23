@@ -30,8 +30,9 @@ export function makeInvoice(o) {
   const key = () => ((typeof process !== 'undefined' && process.env && process.env.ANTHROPIC_API_KEY) || '').trim();
   const RATE = (m) => (/haiku/i.test(m) ? [1, 5] : [3, 15]); // dollars per million tokens (estimate)
   async function call(model, b64, mediaType, extra, acc) {
-    const r = await doFetch(api + '/v1/messages', { method: 'POST', headers: { 'x-api-key': key(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model, max_tokens: 16000, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: mediaType, data: b64 } }, { type: 'text', text: PROMPT + (extra ? '\n' + String(extra).slice(0, 8000) : '') }] }] }) });
+    const ac = typeof AbortController === 'function' ? new AbortController() : null, tm = ac ? setTimeout(() => ac.abort(), 170000) : null; let r;
+    try { r = await doFetch(api + '/v1/messages', { signal: ac ? ac.signal : undefined, method: 'POST', headers: { 'x-api-key': key(), 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+      body: JSON.stringify({ model, max_tokens: 16000, messages: [{ role: 'user', content: [{ type: 'image', source: { type: 'base64', media_type: mediaType, data: b64 } }, { type: 'text', text: PROMPT + (extra ? '\n' + String(extra).slice(0, 8000) : '') }] }] }) }); } catch (e) { if (ac && ac.signal.aborted) { const t = new Error('The reader took too long on this photo (almost 3 minutes). Try the photo again, or a sharper one.'); t.status = 504; throw t; } throw e; } finally { if (tm) clearTimeout(tm); }
     if (!r.ok) { let m = ''; try { m = (await r.json()).error.message; } catch (e) { /* none */ } const e = new Error(r.status === 401 ? 'Anthropic refused the key (401). Check ANTHROPIC_API_KEY in Netlify.' : r.status === 429 ? 'Anthropic says slow down or the spending limit was reached (429).' : 'Anthropic answered ' + r.status + (m ? ': ' + m : '')); e.status = r.status; throw e; }
     const j = await r.json(); const text = (j.content || []).map((c) => c.text || '').join('');
     const a = text.indexOf('{'), z = text.lastIndexOf('}'); if (a < 0 || z < a) throw new Error('The reply was not readable data. It said: ' + text.replace(/\s+/g, ' ').slice(0, 160) + (j.stop_reason === 'max_tokens' ? ' (the invoice was too long for one reply)' : ''));
@@ -49,6 +50,8 @@ export function makeInvoice(o) {
       let d, firstErr = null; const acc = { in: 0, out: 0, cents: 0 };
       try { d = await call(cheap, b64, mediaType || 'image/jpeg', extra, acc); } catch (e) { if (e.status === 401 || e.status === 429) throw e; firstErr = e; }
       // The first read is accepted as is when its lines add up to the printed invoice total (the cheap one-read case, about a third of the cost).
+      // A page with no product rows (only totals, tax or a message) has nothing to double check: accept it.
+      if (d && !(d.lines || []).length && !(d.returns || []).length) { d.checked = true; d.escalated = false; d.verified = true; d.cost = acc; return d; }
       if (d && Number(d.invoiceTotal) > 0 && ok(d)) { d.checked = true; d.escalated = false; d.verified = true; d.cost = acc; return d; }
       // Otherwise read twice (cheap + strong model). If every row agrees, it is verified. If not, take the strong read and re-read once more; majority wins per row.
       let d2 = null; try { d2 = await call(strong, b64, mediaType || 'image/jpeg', extra, acc); } catch (e) { if (!d) throw firstErr || e; }
@@ -56,6 +59,9 @@ export function makeInvoice(o) {
       const same = (x, y) => { if (!x || !y) return false; const A = x.lines || [], B = y.lines || []; if (A.length !== B.length) return false; const m = new Map(B.map((l) => [key2(l), l])); return A.every((l) => { const o = m.get(key2(l)); return o && Number(o.cases) === Number(l.cases) && Math.abs(Number(o.lineTotal) - Number(l.lineTotal)) < 0.005; }); };
       if (d && d2 && same(d, d2) && ok(d2)) { d2.checked = true; d2.escalated = true; d2.verified = true; d2.cost = acc; return d2; }
       let best = d2 || d;
+      const noTotal = !(Number(d && d.invoiceTotal) > 0) && !(Number(d2 && d2.invoiceTotal) > 0);   // no printed total on this page (it is on another page): two reads that agree on the rows are enough
+      if (d && d2 && same(d, d2)) { d2.checked = true; d2.escalated = true; d2.verified = true; d2.cost = acc; return d2; }
+      if (d && d2 && noTotal) { d2.checked = false; d2.escalated = true; d2.verified = false; d2.cost = acc; return d2; }
       if (d && d2) { let d3 = null; try { d3 = await call(strong, b64, mediaType || 'image/jpeg', extra, acc); } catch (e) { /* keep d2 */ }
         if (d3) { if (same(d3, d2) || !same(d3, d)) best = ok(d3) || !ok(d2) ? d3 : d2; else best = ok(d) && !ok(d2) ? d : d2; if (same(d3, d) && ok(d)) best = d; } }
       best.checked = ok(best); best.escalated = true; best.verified = false; best.cost = acc; return best;
