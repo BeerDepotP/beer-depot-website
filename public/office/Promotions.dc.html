@@ -256,6 +256,9 @@ class Component extends DCLogic {
       R.forEach((r) => { t += [r[0], r[1], r[2], r[3], r[4], r[5], r[6], (r[7] / 100).toFixed(2), r[8]].map(q2).join(',') + '\n'; });
       t += '\n' + ['Promotion', 'Times used', 'Items sold', 'Sales of those items', 'Discount given', 'Sales that used it'].map(q2).join(',') + '\n';
       Object.keys(S).forEach((k) => { const x = S[k]; t += [x.name, x.times, x.units, (x.gross / 100).toFixed(2), (x.off / 100).toFixed(2), x.sales].map(q2).join(',') + '\n'; });
+      t += '\n' + ['Promotion', 'Product', 'UPC', 'Items sold', 'Discount given'].map(q2).join(',') + '\n';
+      const tot = {}; R.forEach((r) => { const k = r[3] + '|' + r[4]; const x = tot[k] = tot[k] || { p: r[3], n: r[4], u: r[5], q: 0, o: 0 }; x.q += r[6]; x.o += r[7]; });
+      Object.keys(tot).sort().forEach((k) => { const x = tot[k]; t += [x.p, x.n, x.u, x.q, (x.o / 100).toFixed(2)].map(q2).join(',') + '\n'; });
       return t;
     };
     const dl = (name, mime, data) => { try { const b = new Blob([data], { type: mime }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove(); } catch (e) { /* ignore */ } };
