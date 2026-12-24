@@ -203,10 +203,12 @@
   document.addEventListener('DOMContentLoaded', function () {
     /* The Computers box in the left menu: its Sync Now button runs from the website too (the box itself lives in support.js, which only knows how to do it inside the Mac / Windows app). */
     window.BDDevices = function () { return post({ action: 'update-status' }, true).then(function (r) { return r.status === 200 ? r.data : null; }); };
-    var cs = document.createElement('style'); cs.textContent = '#bdcomp{display:grid;grid-template-columns:1fr auto;column-gap:8px;padding:10px 12px 12px !important}#bdcomp>div:first-child{display:contents !important}#bdcomp>div,#bdcomp>div:first-child>button{grid-column:1/-1;order:1}#bdcomp>div:first-child>span{font-size:14px}nav #bdcomp #bdcompsync{order:2;display:block !important;width:100%;min-height:44px !important;margin-top:8px;border:0 !important;border-radius:10px !important;background:#2F6B45 !important;color:#fff !important;font-size:15px !important;text-align:center}'; document.head.appendChild(cs);
+    /* Computers box looks just like the KORONA Sync box above it: header button, divider, then the check lines (always showing). */
+    window.__bdCompOpen = true;
+    var cs = document.createElement('style'); cs.textContent = '#bdcomp{display:flex;flex-direction:column;padding:0 10px 10px !important;font-size:13px !important;line-height:1.5 !important;cursor:default !important}#bdcomp>div:first-child{display:contents !important}#bdcomp>div:first-child>span{display:none}#bdcomp>div{order:1;font-size:13px !important;font-weight:700 !important}nav #bdcomp #bdcompsync{order:0;display:flex !important;align-items:center;justify-content:flex-start;width:auto;align-self:stretch;min-height:47px !important;margin:0 -10px 8px !important;padding:0 14px !important;border:0 !important;border-bottom:1px solid #D8D2C4 !important;border-radius:0 !important;background:transparent !important;color:inherit !important;font-size:14px !important;font-weight:700 !important}#bdcompsync::after{content:" \\00B7  all computers";white-space:pre}'; document.head.appendChild(cs);
     document.addEventListener('click', function (e) {
-      var b = e.target && e.target.closest && e.target.closest('#bdcompsync'); if (!b) return;
-      e.stopPropagation();
+      var box0 = e.target && e.target.closest && e.target.closest('#bdcomp'); if (!box0) return;
+      e.stopPropagation(); if (!e.target.closest('#bdcompsync')) return; /* the list stays open */
       var say = function (m) { window.__bdCompMsg = m; window.__bdCompMsgAt = Date.now(); var box = document.getElementById('bdcomp'), line = box && box.children[1]; if (line) { line.textContent = m; box.__h = ''; } };
       say('Syncing all computers...');
       post({ action: 'update-send' }, true).then(function (r) { say(r.status === 200 ? 'Sync sent. Computers pick it up in about 10 seconds.' : 'Could not start: ' + ((r.data && r.data.error) || 'try again.')); }, function () { say('Could not reach the website.'); });
