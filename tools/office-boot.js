@@ -227,7 +227,7 @@
     bk.onclick = function () { var n = navEl(); if (n) n.classList.remove('bdo-open'); sync(); };
     m.onclick = function () { var n = navEl(); if (n) n.classList.toggle('bdo-open'); sync(); };
     setInterval(sync, 200);
-    document.addEventListener('click', function (e) { var n = navEl(); if (n && n.classList.contains('bdo-open') && e.target !== m && n.contains(e.target)) { /* the status boxes (Sync, Backups, Computers), group headings and the search box keep the menu open; only picking a screen closes it */ var keep = e.target.closest && e.target.closest('#bdstat,#bdbk,#bdcomp,summary,#navFind,#navFindDrop,input,select,textarea'); if (!keep) setTimeout(function () { n.classList.remove('bdo-open'); }, 50); } else if (n && n.classList.contains('bdo-open') && e.target !== m && !n.contains(e.target)) n.classList.remove('bdo-open'); });
+    document.addEventListener('click', function (e) { var n = navEl(); if (n && n.classList.contains('bdo-open') && e.target !== m && n.contains(e.target)) { /* the status boxes (Sync, Backups, Computers), group headings and the search box keep the menu open; only picking a screen closes it */ var keep = e.target.closest && e.target.closest('#bdstat,#bdbk,#bdcomp,summary,#navFind,#navFindDrop,input,select,textarea'); if (!keep) setTimeout(function () { n.classList.remove('bdo-open'); }, 50); } else if (n && n.classList.contains('bdo-open') && e.target !== m && e.composedPath().indexOf(n) < 0) n.classList.remove('bdo-open'); });
   });
   // phones: wide tables scroll sideways inside their card instead of being cut off
   function markScroll() {
