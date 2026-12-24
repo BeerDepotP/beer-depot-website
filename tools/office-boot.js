@@ -42,9 +42,13 @@
   if (first.status === 401 || first.status === 403 || first.status === 429) { try { localStorage.removeItem(PIN_KEY); } catch (e) { /* none */ } login(first.data.error || 'Please sign in again.'); return; }
   if (first.status !== 200) { login('Could not load: ' + (first.data.error || first.status)); return; }
   var cache = first.data.keys || {}, ver = first.data.at || {}, loadFailed = '';
+  var LITE = /\/receive(\.dc)?(\.html)?$/i.test(location.pathname) && !(function () { try { return sessionStorage.getItem('bdo-nolite'); } catch (e) { return ''; } })(), liteOn = false, liteTotal = 0, liteShown = 0, liteBase = {}, fullObj = null, fullHooks = [], fullWait = [], liteN = 1, liteGone = {};
   var lazy = {}, isSalesKey = function (k) { return /^sales:\d{4}-\d{2}$/.test(k); };
   (first.data.rest || []).forEach(function (r) {
     if (isSalesKey(r.key)) { lazy[r.key] = r.n; return; } /* sales months are big: fetched only when a screen asks for them */
+    if (r.key === 'products' && LITE) { /* Receive opens with only the products in use (a fraction of the list); the rest comes in quietly behind it */
+      var lg = post({ action: 'products-lite' }); if (lg.status === 200 && lg.data && typeof lg.data.text === 'string') { cache.products = lg.data.text; liteOn = true; liteN = r.n; liteTotal = lg.data.total || 0; try { var lo = JSON.parse(lg.data.text); Object.keys(lo).forEach(function (q) { liteBase[q] = JSON.stringify(lo[q]); }); liteShown = Object.keys(lo).length; Object.keys(lo).forEach(function (q) { liteGone[q] = 1; }); } catch (e) { liteOn = false; } if (liteOn) return; }
+    }
     var t = ''; for (var i = 0; i < r.n; i++) {
       var g = null; for (var tries = 0; tries < 4; tries++) { g = piece(r.key, i, ver[r.key]); if (g.status === 200 && g.data && typeof g.data.text === 'string') break; }
       if (!(g.status === 200 && g.data && typeof g.data.text === 'string')) { loadFailed = 'Part ' + (i + 1) + ' of ' + r.n + ' of "' + r.key + '" would not load (' + ((g.data && g.data.error) || g.status) + ').'; break; }
@@ -67,6 +71,13 @@
     var k = ks[0], text = cache[k], gone = text == null; delete pending[k];
     var go;
     if (gone) go = post({ action: 'del', key: k }, true);
+    else if (k === 'products' && liteOn) { /* only what changed is sent; the server merges it into the full list, so products that are not on this screen are never touched */
+      var cur = {}; try { cur = JSON.parse(text) || {}; } catch (e) { cur = null; }
+      if (cur === null) { go = Promise.reject(new Error('The product list could not be read.')); }
+      else { var setO = {}, delA = [], cnt = 0; Object.keys(cur).forEach(function (q) { var js = JSON.stringify(cur[q]); if (liteBase[q] !== js) { setO[q] = cur[q]; cnt++; } }); Object.keys(liteBase).forEach(function (q) { if (!(q in cur)) delA.push(q); });
+        if (!cnt && !delA.length) go = Promise.resolve({ status: 200 });
+        else go = post({ action: 'products-patch', set: setO, del: delA }, true).then(function (r) { if (r.status !== 200) throw new Error((r.data && r.data.error) || r.status); Object.keys(setO).forEach(function (q) { liteBase[q] = JSON.stringify(setO[q]); }); delA.forEach(function (q) { delete liteBase[q]; }); if (r.data && r.data.at) ver[k] = r.data.at; return r; }); }
+    }
     else {
       var n = Math.max(1, Math.ceil(text.length / CHUNK)); go = Promise.resolve({ status: 200 });
       var step = function (i) { return post({ action: 'put', key: k, i: i, n: n, len: text.length, text: text.slice(i * CHUNK, (i + 1) * CHUNK), base: ver[k] || 0, force: !!forced[k] }, true).then(function (r) {
@@ -100,7 +111,7 @@
       if (r.status !== 200 || !r.data.v) return; var v = r.data.v, changed = [];
       Object.keys(v).forEach(function (k) { if ((ver[k] || 0) === v[k].at) return; if (isSalesKey(k)) { delete cache[k]; lazy[k] = v[k].n; ver[k] = v[k].at; return; } changed.push(k); });
       if (!changed.length || Object.keys(pending).length) return;
-      return Promise.all(changed.map(function (k) { return fetchKey(k, v[k].n).then(function (t) { cache[k] = t; ver[k] = v[k].at; }); })).then(function () {
+      return Promise.all(changed.map(function (k) { if (k === 'products' && liteOn) return post({ action: 'products-lite' }, true).then(function (r) { if (r.status === 200 && r.data && typeof r.data.text === 'string') cache[k] = r.data.text; ver[k] = v[k].at; }); return fetchKey(k, v[k].n).then(function (t) { cache[k] = t; ver[k] = v[k].at; }); })).then(function () {
         var tryReload = function () { var ae = document.activeElement; if ((ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || (window.__bdAct && Date.now() - window.__bdAct < 120000)) { setTimeout(tryReload, 15000); return; } location.reload(); };
         tryReload();
       });
@@ -119,7 +130,16 @@
   // Waits until everything is saved to the server (used before a page reload so a sync is not thrown away)
   function whenSaved() { return new Promise(function (res) { var t0 = Date.now(); (function chk() { if (Object.keys(pending).length && !busy && !timer) flush(); if ((!Object.keys(pending).length && !busy) || Date.now() - t0 > 120000) return res(); setTimeout(chk, 250); })(); }); }
   window.BDPrintCall = { call: function (body) { var o = body || {}; if (!/^print-(add|status|clear)$/.test(String(o.action))) return Promise.resolve({ ok: false, error: 'Not allowed.' }); return post(o, true).then(function (r) { return r.status === 200 ? Object.assign({ ok: true }, r.data) : { ok: false, error: (r.data && r.data.error) || 'Could not reach the website.' }; }).catch(function () { return { ok: false, error: 'Could not reach the website.' }; }); } };
-  window.BDWeb = { whenSaved: whenSaved, reloadWhenSaved: function () { clearTimeout(timer); timer = null; flush(); whenSaved().then(function () { var note = ''; try { var v = post({ action: 'versions' }); var m = v.data && v.data.v && v.data.v.products; note = m ? 'The website holds ' + (m.len / 1048576).toFixed(1) + ' MB of products (' + m.n + ' piece' + (m.n === 1 ? '' : 's') + ').' : 'The website holds NO products. The save did not reach the server.'; if (failed) note += ' Some saves failed.'; sessionStorage.setItem('bdo-note', note); } catch (e) { /* none */ } location.reload(); }); }, signOut: function () { try { if (/^bd\./.test(pin)) fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout', token: pin }) }); localStorage.removeItem(PIN_KEY); } catch (e) { /* none */ } setTimeout(function () { location.reload(); }, 200); } };
+  // The rest of the product list (inactive items) comes down quietly after the screen is already usable; the screen merges it in when it arrives.
+  function chip(t) { try { var c = document.getElementById('bdo-lite'); if (!t) { if (c) c.remove(); return; } if (!document.body) return; if (!c) { c = document.createElement('div'); c.id = 'bdo-lite'; c.className = 'noprint'; c.style.cssText = 'position:fixed;left:10px;bottom:44px;z-index:99998;font:600 12px Inter,system-ui,sans-serif;padding:5px 10px;border-radius:99px;background:#1F5FA8;color:#fff;box-shadow:0 1px 6px rgba(0,0,0,.2)'; document.body.appendChild(c); } c.textContent = t; } catch (e) { /* cosmetic */ } }
+  function gotFull(o) { var cur = {}; try { cur = JSON.parse(cache.products || '{}') || {}; } catch (e) { cur = {}; } var m = {}; Object.keys(o).forEach(function (q) { if (!(q in liteBase) || (liteGone[q] !== 1)) m[q] = o[q]; }); Object.keys(cur).forEach(function (q) { m[q] = cur[q]; }); Object.keys(liteGone).forEach(function (q) { if (!(q in cur)) delete m[q]; }); cache.products = JSON.stringify(m); o = m; fullObj = o; Object.keys(o).forEach(function (q) { if (!(q in liteBase)) liteBase[q] = JSON.stringify(o[q]); }); chip(''); fullHooks.forEach(function (f) { try { f(o); } catch (e) { /* screen hook */ } }); fullWait.forEach(function (f) { f(); }); fullWait = []; }
+  function loadFull(tries) {
+    if (!liteOn) return; chip('Loading the inactive products...'); var at = ver.products, t = '';
+    var one = function (i) { return fetch(URL_API + '?key=products&i=' + i + '&v=' + encodeURIComponent(at) + '&s=' + encodeURIComponent(store), { headers: { 'X-Bd-Pin': pin } }).then(function (r) { return r.json(); }).then(function (d) { if (!d || typeof d.text !== 'string') throw new Error('piece'); t += d.text; if (i + 1 < liteN) return one(i + 1); }); };
+    one(0).then(function () { if (ver.products !== at) return; gotFull(JSON.parse(t || '{}') || {}); }).catch(function () { if ((tries || 0) < 3) setTimeout(function () { loadFull((tries || 0) + 1); }, 4000); else { chip(''); fullWait.forEach(function (f) { f(); }); fullWait = []; } });
+  }
+  if (liteOn) setTimeout(function () { loadFull(0); }, 300);
+  window.BDWeb = { lite: function () { return liteOn; }, liteInfo: function () { return { on: liteOn, total: liteTotal, shown: liteShown, full: !!fullObj }; }, onFull: function (f) { if (!liteOn) return; if (fullObj) { try { f(fullObj); } catch (e) { /* hook */ } } else fullHooks.push(f); }, whenFull: function () { return new Promise(function (res) { if (!liteOn || fullObj) res(); else fullWait.push(res); }); }, whenSaved: whenSaved, reloadWhenSaved: function () { clearTimeout(timer); timer = null; flush(); whenSaved().then(function () { var note = ''; try { var v = post({ action: 'versions' }); var m = v.data && v.data.v && v.data.v.products; note = m ? 'The website holds ' + (m.len / 1048576).toFixed(1) + ' MB of products (' + m.n + ' piece' + (m.n === 1 ? '' : 's') + ').' : 'The website holds NO products. The save did not reach the server.'; if (failed) note += ' Some saves failed.'; sessionStorage.setItem('bdo-note', note); } catch (e) { /* none */ } location.reload(); }); }, signOut: function () { try { if (/^bd\./.test(pin)) fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout', token: pin }) }); localStorage.removeItem(PIN_KEY); } catch (e) { /* none */ } setTimeout(function () { location.reload(); }, 200); } };
   window.BDDisk = {
     get: function (k) {
       if (Object.prototype.hasOwnProperty.call(cache, k)) return cache[k];

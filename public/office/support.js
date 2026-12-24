@@ -1003,7 +1003,7 @@
       });
       if (!payload.partial) { var have = {}; (payload.products || []).forEach(function (k) { have[k.id] = 1; }); var tracked = Object.keys(P).filter(function (q) { return P[q] && P[q].kid; });
         if (tracked.length && (payload.products || []).length >= tracked.length * 0.5) tracked.forEach(function (q) { var p = P[q]; if (!have[p.kid] && p.active !== false) { p.active = false; p.autoOff = false; p.korOff = true; p.korGone = true; note('gone', p.name + ' (deleted in KORONA)'); } }); }
-      Object.keys(P).forEach(function (pid) { var p = P[pid]; if (!p || !p.kid || (p.lottery && p.track !== true)) return; var a = payload.stocks && payload.stocks[p.kid]; if (a === undefined) return; a = Math.round(a * 1000) / 1000; if (a !== p.stock) { note('stock', (p.name || pid) + ': ' + (p.stock || 0) + ' -> ' + a); p.stock = a; } });
+      Object.keys(P).forEach(function (pid) { var p = P[pid]; if (!p || !p.kid || (p.lottery && p.track !== true)) return; var a = payload.stocks && payload.stocks[p.kid]; if (a === undefined) return; a = Math.round(a * 1000) / 1000; if (a !== p.stock) { note('stock', (p.name || pid) + ': ' + (p.stock || 0) + ' -> ' + a); p.stock = a; } if (a > 0 && p.active === false && p.track !== false && !p.lottery) { p.active = true; p.korOff = false; p.autoOff = false; note('on', (p.name || pid) + ' (has stock)'); } });
       var tot = Object.keys(ch).reduce(function (s2, q) { return s2 + ch[q]; }, 0);
       var res = { ch: ch, ex: ex, total: tot, matchedPrice: best, priceHits: bn, seen: seen, partial: !!payload.partial, count: (payload.products || []).length };
       if (!opts.dry) { if (BD.set('products', P) === false) { res.error = 'Could not save the products.'; } else { try { BD.noteOos(); } catch (e) { /* ignore */ } } }
@@ -1037,7 +1037,8 @@
     }
     var SYNC = { running: false };
     function syncState() { return BD.get('korSync', { revision: 0, auto: false, last: null }); }
-    function sync(opts) {
+    function sync(opts) { var w = window.BDWeb; if (w && w.lite && w.lite() && w.whenFull) return w.whenFull().then(function () { return syncRun(opts); }); return syncRun(opts); }
+    function syncRun(opts) {
       opts = opts || {};
       if (SYNC.running) return Promise.resolve({ ok: false, error: 'A sync is already running.' });
       if (!window.BDKorona) return Promise.resolve({ ok: false, error: 'The KORONA link needs the newest Mac app.' });

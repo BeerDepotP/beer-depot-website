@@ -20,6 +20,9 @@ import { okStore, sfx, officeStore, pinStore, keyName, readIdx, putChunk, getChu
 
 // A saved piece of data never changes under the same version number, so the browser may keep it: reading one piece with GET
 // (version in the address, sign-in in a header) lets every back office screen after the first one skip the download.
+let liteCache = { at: 0, text: "", total: 0 };
+// In use = marked active, or has stock on hand (items that do not track inventory follow their own active setting), or still new on a receipt.
+const isLive = (p) => !!p && (p.active !== false || (p.track !== false && Number(p.stock) > 0) || !!p.pend || !!p.pending);
 export default async (req) => {
   const r = await handle(req);
   if (req.method === "GET" && r.status === 200) { const h = new Headers(r.headers); h.set("Cache-Control", "private, max-age=31536000, immutable"); return new Response(r.body, { status: 200, headers: h }); }
@@ -58,7 +61,7 @@ async function handle(req) {
   const canWrite = !!(who && (who.owner || who.boss));
   if (needsCode(who)) return json({ error: CODE_MSG }, 403);
   const store = okStore(b.store), st = officeStore(store), a = b.action;
-  const VIEW = ["ping", "hist", "versions", "load", "get", "photo-get", "inv-info", "print-status", "update-status", "rc-status", "job-status", "job-get"];
+  const VIEW = ["ping", "products-lite", "hist", "versions", "load", "get", "photo-get", "inv-info", "print-status", "update-status", "rc-status", "job-status", "job-get"];
   if (!canWrite && !VIEW.includes(a) && !(a === "kor" && (b.fn === "info" || b.fn === "editInfo"))) return json({ error: "This sign-in can only look. Ask the owner or a manager to make changes." }, 403);
   if (a === "rc-run" && !(who && who.owner)) return json({ error: "Only the owner can do that." }, 403);
   try {
@@ -136,6 +139,29 @@ async function handle(req) {
       }
       const at = {}; for (const k of Object.keys(idx)) at[k] = idx[k].at || 0;
       return json({ keys, rest, at });
+    }
+    // Light copy of the product list for the web Back Office: only products that are in use (active, or tracked with stock on hand, or new on a receipt). Inactive ones stay on the server.
+    if (a === "products-lite" || a === "products-patch") {
+      const idx = await readIdx(st), m = idx.products;
+      const readFull = async () => { if (!m || !m.n) return {}; let t = ""; for (let i = 0; i < m.n; i++) t += await getChunk(st, "products", i); try { return JSON.parse(t || "{}") || {}; } catch { return null; } };
+      if (a === "products-lite") {
+        if (liteCache.at === (m ? m.at : 0) && liteCache.text) return json({ text: liteCache.text, at: liteCache.at, total: liteCache.total });
+        const full = await readFull(); if (full === null) return json({ error: "The product list could not be read." }, 500);
+        const keep = {}; let total = 0; for (const k of Object.keys(full)) { total++; if (isLive(full[k])) keep[k] = full[k]; }
+        liteCache = { at: m ? m.at : 0, text: JSON.stringify(keep), total };
+        return json({ text: liteCache.text, at: liteCache.at, total });
+      }
+      // Patch: only the products this screen changed are sent. They are merged into the full list on the server, so inactive products are never lost.
+      const full = await readFull(); if (full === null) return json({ error: "The product list could not be read, nothing was saved." }, 500);
+      const set = b.set && typeof b.set === "object" ? b.set : {}, del = Array.isArray(b.del) ? b.del : [];
+      let n1 = 0; for (const k of Object.keys(set)) { if (set[k] && typeof set[k] === "object") { full[k] = set[k]; n1++; } }
+      for (const k of del) delete full[String(k)];
+      const text = JSON.stringify(full), CH = 3 * 1024 * 1024, n = Math.max(1, Math.ceil(text.length / CH));
+      if (m && m.len > 100000 && text.length < m.len * 0.5) return json({ error: "That would make the product list much smaller, so it was not saved." }, 422);
+      await snapshotKey(st, "products").catch(() => {});
+      let at = 0; for (let i = 0; i < n; i++) at = (await putChunk(st, "products", i, n, text.slice(i * CH, (i + 1) * CH), text.length)) || at;
+      liteCache = { at: 0, text: "", total: 0 };
+      return json({ ok: true, at, changed: n1 });
     }
     if (a === "get") return json({ text: await getChunk(st, b.key, b.i) });
     if (a === "put") {
