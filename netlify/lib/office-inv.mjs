@@ -46,10 +46,13 @@ export function makeInvoice(o) {
     // Tries the cheap model first and stops there when the lines add up to the printed total. Only if they do not add up to the invoice total (or it fails to read) does it try the stronger one, once.
     async read(b64, mediaType, extra) {
       if (!key()) throw new Error('The Anthropic key is not set up in Netlify yet (ANTHROPIC_API_KEY).');
+      // Several photos of one invoice: the screen adds the pages up against the printed total afterwards, so one quick read per page is enough here. It rereads carefully only if the pages do not add up.
+      let quick = false; if (typeof extra === 'string' && extra.indexOf('[[QUICK]]') === 0) { quick = true; extra = extra.slice(9); }
       if (!b64 || b64.length > 7 * 1024 * 1024) throw new Error('That photo is too large. Try a smaller photo.');
       let d, firstErr = null; const acc = { in: 0, out: 0, cents: 0 };
       try { d = await call(cheap, b64, mediaType || 'image/jpeg', extra, acc); } catch (e) { if (e.status === 401 || e.status === 429) throw e; firstErr = e; }
       // The first read is accepted as is when its lines add up to the printed invoice total (the cheap one-read case, about a third of the cost).
+      if (quick && d && (d.lines || []).length) { d.checked = false; d.escalated = false; d.verified = false; d.quick = true; d.cost = acc; return d; }
       // A page with no product rows (only totals, tax or a message) has nothing to double check: accept it.
       if (d && !(d.lines || []).length && !(d.returns || []).length) { d.checked = true; d.escalated = false; d.verified = true; d.cost = acc; return d; }
       if (d && Number(d.invoiceTotal) > 0 && ok(d)) { d.checked = true; d.escalated = false; d.verified = true; d.cost = acc; return d; }
