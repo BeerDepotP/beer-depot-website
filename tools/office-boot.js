@@ -201,29 +201,15 @@
   };
   document.write('<style>@media (max-width:820px){nav[aria-label="Back office"]{position:fixed !important;top:0;left:0;bottom:0;width:300px !important;max-width:86vw !important;height:100vh;height:100dvh;max-height:none !important;padding:18px 12px 40px !important;gap:2px !important;flex:none !important;z-index:3000;overflow-y:auto;transform:translateX(-105%);transition:transform .2s;box-shadow:2px 0 14px rgba(0,0,0,.3)}nav[aria-label="Back office"].bdo-open{transform:none}nav[aria-label="Back office"] a,nav[aria-label="Back office"] button{display:flex !important;align-items:center;box-sizing:border-box;width:100%;min-height:50px;padding:0 14px !important;font-size:17px !important;border-radius:10px !important}nav[aria-label="Back office"] div[style*="uppercase"]{font-size:13px !important;padding:18px 14px 6px !important}#bdo-back{display:none;position:fixed;inset:0;background:rgba(20,14,8,.5);z-index:2900}#bdo-back.on{display:block}main{flex:1 1 100% !important;padding:64px 12px 70px !important}main [style*="grid-template-columns: repeat(2, minmax"],main [style*="grid-template-columns: repeat(3, minmax"],main [style*="grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr)"],main [style*="grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr)"]{grid-template-columns:minmax(0,1fr) !important}main [style*="margin-top: 8px"][style*="display: flex; gap: 10px"]{flex-wrap:wrap !important}main [style*="margin-top: 8px"][style*="display: flex; gap: 10px"]>button{flex:1 1 44% !important;min-width:130px}.bdo-box{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);overflow:auto !important;overscroll-behavior:contain}.bdo-scroll{max-width:100% !important;box-sizing:border-box;overflow-x:auto !important;-webkit-overflow-scrolling:touch}.bdo-scroll [style*="grid-template-columns: 2.9fr"],.bdo-scroll [style*="grid-template-columns: 2.4fr .7fr"],.bdo-scroll [style*="grid-template-columns: 2.6fr"]{min-width:820px}#bdo-menu{display:block !important}}#bdo-menu{display:none;position:fixed;top:10px;left:10px;z-index:2500;min-height:56px;min-width:56px;padding:0 20px;font:800 18px Inter,system-ui,sans-serif;border:0;border-radius:10px;background:#2A2118;color:#fff;box-shadow:0 1px 6px rgba(0,0,0,.3)}</style>');
   document.addEventListener('DOMContentLoaded', function () {
-    /* Update Apps: makes the Mac / Windows POS fetch the newest back-office screens (never reloads the register) */
-    var ub = document.createElement('button'); ub.textContent = 'Update Apps'; ub.className = 'noprint';
-    ub.style.cssText = 'position:fixed;right:10px;bottom:56px;z-index:99999;font:600 12px Inter,system-ui,sans-serif;padding:6px 12px;border-radius:99px;border:1px solid #CFC7B4;background:#fff;color:#1D1B16;cursor:pointer';
-    var up = document.createElement('div'); up.className = 'noprint'; up.style.cssText = 'display:none;position:fixed;right:10px;bottom:96px;z-index:100000;width:min(340px,92vw);background:#fff;border:1px solid #CFC7B4;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);padding:14px;font:500 14px Inter,system-ui,sans-serif;color:#1D1B16';
-    var upT = null, ago = function (ms) { var s = Math.round(ms / 1000); if (s < 45) return 'just now'; if (s < 3600) return Math.max(1, Math.round(s / 60)) + ' min ago'; if (s < 86400) return Math.round(s / 3600) + ' hr ago'; return Math.round(s / 86400) + ' days ago'; };
-    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
-    var upDraw = function (j) {
-      var c = j.cmd, h = '<div style="font-weight:800;font-size:16px;margin-bottom:6px">Update and Sync the Apps</div><button id="bdo-upgo" style="width:100%;min-height:44px;border:0;border-radius:10px;background:#12264E;color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer">Sync and Update the Mac and Windows Apps Now</button>';
-      (j.devices || []).forEach(function (d) {
-        var live = j.now - d.at < 60000, a = d.ack, st = '';
-        if (c && a && a.id === c.id) st = a.ok ? '<b style="color:#1F7A3F">Done</b> ' + esc(a.msg || '') + (a.ver ? ' (' + esc(a.ver) + ')' : '') : '<b style="color:#B3261E">' + esc(a.msg || 'Could not update') + '</b>';
-        else if (c && j.now - c.at < 300000) st = live ? 'Updating...' : 'Not on. Will update when it opens.';
-        else if (a && a.ok) st = 'Last update ' + ago(j.now - a.at);
-        h += '<div style="margin-top:8px;padding:8px 10px;border:1px solid #E5DFD0;border-radius:10px"><b>' + d.name + '</b> <span style="color:#6F645C">' + (live ? 'On now' : 'Last seen ' + ago(j.now - d.at)) + '</span><div>' + st + '</div></div>';
-      });
-      if (!(j.devices || []).length) h += '<div style="margin-top:8px;color:#6F645C">No Mac or Windows app has checked in yet.</div>';
-      h += '<div style="margin-top:8px;color:#6F645C;font-size:12px">Syncs KORONA, sends everything to the website, then updates the screens. The register is never reloaded.</div>';
-      up.innerHTML = h; var go = document.getElementById('bdo-upgo'); if (go) go.onclick = function () { upLoad(true); };
-    };
-    var upLoad = function (send) { return post({ action: send ? 'update-send' : 'update-status' }, true).then(function (r) { if (r.status !== 200) { up.innerHTML = '<div style="color:#B3261E">' + esc((r.data && r.data.error) || 'Try again.') + '</div>'; return; } var j = r.data; upDraw(j); clearTimeout(upT); if (up.style.display !== 'none' && (send || (j.cmd && j.now - j.cmd.at < 120000))) upT = setTimeout(function () { upLoad(false); }, 3000); }); };
+    /* The Computers box in the left menu: its Sync Now button runs from the website too (the box itself lives in support.js, which only knows how to do it inside the Mac / Windows app). */
     window.BDDevices = function () { return post({ action: 'update-status' }, true).then(function (r) { return r.status === 200 ? r.data : null; }); };
-    ub.onclick = function () { if (up.style.display === 'none') { up.style.display = 'block'; upLoad(false); } else { up.style.display = 'none'; clearTimeout(upT); } };
-    document.body.appendChild(ub); document.body.appendChild(up);
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest && e.target.closest('#bdcompsync'); if (!b) return;
+      e.stopPropagation();
+      var say = function (m) { window.__bdCompMsg = m; window.__bdCompMsgAt = Date.now(); var box = document.getElementById('bdcomp'), line = box && box.children[1]; if (line) { line.textContent = m; box.__h = ''; } };
+      say('Syncing all computers...');
+      post({ action: 'update-send' }, true).then(function (r) { say(r.status === 200 ? 'Sync sent. Computers pick it up in about 10 seconds.' : 'Could not start: ' + ((r.data && r.data.error) || 'try again.')); }, function () { say('Could not reach the website.'); });
+    }, true);
     /* Store switch: each store keeps its own products, sales, receipts and gift cards (store 1 = the original data) */
     var sb = document.createElement('select'); sb.className = 'noprint'; sb.setAttribute('aria-label', 'Switch store');
     sb.style.cssText = 'position:fixed;left:10px;bottom:56px;z-index:99999;font:700 12px Inter,system-ui,sans-serif;padding:6px 10px;border-radius:99px;border:1px solid #CFC7B4;background:#fff;color:#1D1B16;cursor:pointer';
