@@ -203,6 +203,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     /* The Computers box in the left menu: its Sync Now button runs from the website too (the box itself lives in support.js, which only knows how to do it inside the Mac / Windows app). */
     window.BDDevices = function () { return post({ action: 'update-status' }, true).then(function (r) { return r.status === 200 ? r.data : null; }); };
+    var cs = document.createElement('style'); cs.textContent = '#bdcomp{display:grid;grid-template-columns:1fr auto;column-gap:8px;padding:10px 12px 12px !important}#bdcomp>div:first-child{display:contents !important}#bdcomp>div,#bdcomp>div:first-child>button{grid-column:1/-1;order:1}#bdcomp>div:first-child>span{font-size:14px}nav #bdcomp #bdcompsync{order:2;display:block !important;width:100%;min-height:44px !important;margin-top:8px;border:0 !important;border-radius:10px !important;background:#2F6B45 !important;color:#fff !important;font-size:15px !important;text-align:center}'; document.head.appendChild(cs);
     document.addEventListener('click', function (e) {
       var b = e.target && e.target.closest && e.target.closest('#bdcompsync'); if (!b) return;
       e.stopPropagation();
