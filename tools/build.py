@@ -10,6 +10,17 @@ root = here.parent
 tpl = (here / "index.template.html").read_text()
 logo_b64 = base64.b64encode((root / "public/img/logo-orange.png").read_bytes()).decode()
 sample = json.loads((here / "sample-stock.json").read_text())
+
+# Preview only: sample commodity groups (live ones come from KORONA) and a few more wines so group searches can be shown.
+import re as _re
+_extra = [("Kim Crawford Sauvignon Blanc 750ml",1),("Santa Margherita Pinot Grigio 750ml",1),("Woodbridge Chardonnay 1.5L",1),("Dark Horse Pinot Noir 750ml",1),("Meiomi Pinot Noir 750ml",0),("Josh Merlot 750ml",1),("Chandon Brut Sparkling 750ml",1),("Korbel Brut Champagne 750ml",1),("Mionetto Prosecco 750ml",1),("Whispering Angel Rose 750ml",1)]
+sample["items"] += [{"name": n, "section": "wine", "inStock": bool(i)} for n, i in _extra]
+for _it in sample["items"]:
+    _n = _it["name"].lower()
+    if _it["section"] == "wine":
+        _it["grp"] = "Sparkling Wine" if _re.search(r"prosecco|brut|champ|sparkling", _n) else "Rose Wine" if "rose" in _n else "Red Wine" if _re.search(r"cabernet|merlot|pinot noir|red|zinfandel", _n) and "white zin" not in _n else "White Wine"
+    elif _it["section"] == "beer": _it["grp"] = "Domestic Beer"
+    elif _it["section"] == "vodka": _it["grp"] = "Vodka"
 menu = (here / "menu.js").read_text()
 tpl = tpl.replace("__MENU__", menu)
 (root / "public/menu.js").write_text(menu)   # used by the Food Stock switches page

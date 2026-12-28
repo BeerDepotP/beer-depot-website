@@ -1025,7 +1025,7 @@ function highlight(name, q){
 // Words people use for the same thing (any one can stand in for another).
 const SEARCH_SYN = [
  ["root beer","a and w","aw","barqs","mug"],["coke","coca cola"],["dr pepper","drpepper"],["mountain dew","mtn dew","mt dew"],
- ["pop","soda"],["seltzer","hard seltzer"],["ipa","india pale ale"],["jack daniels","jack daniel","jd"],["jim beam","beam"],
+ ["pop","soda"],["champagne","sparkling wine","bubbly","prosecco"],["rose","rose wine","blush"],["liquor","spirits"],["hard cider","cider"],["kombucha","booch"],["seltzer","hard seltzer"],["ipa","india pale ale"],["jack daniels","jack daniel","jd"],["jim beam","beam"],
  ["makers mark","makers"],["crown royal","crown"],["captain morgan","captain"],["fireball","fire ball"],["white claw","whiteclaw"],
  ["high noon","highnoon"],["spotted cow","spottedcow"],["miller lite","miller light"],["coors light","coors lite"],["bud light","budlight"],
  ["busch light","busch lite"],["natural light","natty light","natty"],["tequila","tequilla"],["whiskey","whisky"],["pellets","wood pellets"],
@@ -1048,9 +1048,12 @@ function sizeNorm(raw, isQuery){
   }
   return norm(t);
 }
+// Sound-alike spelling: ph = f, ck = k, c = k, z = s, y = i, double letters become one ("tequilla" = "tequila", "smirnof" = "smirnoff").
+function fold(t){ return t.replace(/ph/g,"f").replace(/ck/g,"k").replace(/[cq]/g,"k").replace(/z/g,"s").replace(/y/g,"i").replace(/(.)\1+/g,"$1"); }
 let FUZZY = false;
 function lev1(a,b,max){ // true when the two words differ by at most max edits
   if(Math.abs(a.length-b.length)>max) return false;
+  if(a.length===b.length && max>=1){ for(let i=0;i<a.length-1;i++){ if(a[i]!==b[i]){ if(a[i]===b[i+1] && a[i+1]===b[i] && a.slice(i+2)===b.slice(i+2)) return true; break; } } } // two letters swapped
   let prev=[]; for(let j=0;j<=b.length;j++) prev[j]=j;
   for(let i=1;i<=a.length;i++){ const cur=[i]; let low=i;
     for(let j=1;j<=b.length;j++){ const v=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1)); cur[j]=v; if(v<low) low=v; }
@@ -1072,8 +1075,17 @@ function wordHits(w, n, toks, strict){
   if(strict && w.length<=3) return toks.includes(w); // short stand-in words must be whole words
   if(n.includes(w)) return true;
   if(w.length>=4 && w.endsWith("s") && n.includes(w.slice(0,-1))) return true;
-  if(FUZZY && w.length>=5){ const max = w.length>=7?2:1; return toks.some(t=>t.length>=4 && lev1(w,t,max)); }
+  if(FUZZY && w.length>=4){ const max = w.length>=7?2:1, fw = fold(w); return toks.some(t=>t.length>=3 && (lev1(w,t,max) || lev1(fw,fold(t),max) || (w.length>=6 && t.length>=6 && lev1(w.slice(0,5),t.slice(0,5),0)))) || n.replace(/ /g,"").includes(w.replace(/ /g,"")); }
   return false;
+}
+// What a drink is searched on: its name, its KORONA commodity group and its section, plus the wine type, so "white wine", "beer" or "vodka" finds the whole group.
+const WINE_T = [["white wine",/chardonnay|pinot gri|sauvignon blanc|riesling|moscato|gewurz|chenin|viognier|albarino|vinho verde|\bwhite\b|\bblanc\b/],["red wine",/cabernet|merlot|pinot noir|malbec|zinfandel|syrah|shiraz|sangiovese|tempranillo|red blend|chianti|\bred\b|\brosso\b/],
+  ["sparkling wine champagne",/champ|prosecco|\bbrut\b|\bcava\b|sparkling|asti|spumante|mimosa/],["rose wine",/\brose\b|ros\u00e9|blush/],["sweet dessert wine",/moscato|\bport\b|sherry|ice wine|dessert|sweet/]];
+function hay(it){
+  if(it._h) return it._h; let t = it.name, sec = (SECTIONS.find(s=>s.id===it.section)||{}).name || "";
+  t += " " + (it.grp||"") + " " + sec;
+  if(it.section==="wine"||/wine|champ|prosec/i.test(it.grp||"")){ const n = it.name.toLowerCase(); WINE_T.forEach(([lab,re])=>{ if(re.test(n) && !(lab==="red wine" && /white zin/.test(n))) t += " "+lab; }); }
+  return (it._h = t);
 }
 function matches(name, q){
   if(!q) return true;
@@ -1213,7 +1225,7 @@ function renderOnce(){
   // new arrivals (drinks only, so it respects the 21+ check)
   const drinkIds = new Set(SECTIONS.filter(s=>(!foodOnly || s.open) && !(s.until && new Date() >= new Date(s.until+"T00:00:00-06:00"))).map(s=>s.id));
   const secName = Object.fromEntries(SECTIONS.map(s=>[s.id,s.name]));
-  const fresh = (stock||[]).filter(it=>it.isNew && it.inStock && drinkIds.has(it.section) && !(foodOnly && adultOnlySub(it)) && matches(it.name,qRaw)).sort((a,b)=>a.name.localeCompare(b.name));
+  const fresh = (stock||[]).filter(it=>it.isNew && it.inStock && drinkIds.has(it.section) && !(foodOnly && adultOnlySub(it)) && matches(hay(it),qRaw)).sort((a,b)=>a.name.localeCompare(b.name));
   $("#new-arrivals").hidden = !fresh.length;
   $("#new-count").textContent = fresh.length + (fresh.length===1?" Item":" Items");
   const nLim = qRaw ? fresh.length : (showing.get("new-arrivals") || NEW_LIMIT);
@@ -1227,7 +1239,7 @@ function renderOnce(){
     for(const s of SECTIONS){
       if(foodOnly && !s.open) continue;
       if(s.until && new Date() >= new Date(s.until+"T00:00:00-06:00")) continue;
-      let items = stock.filter(it=>it.section===s.id && matches(it.name,qRaw) && (!onlyIn || it.inStock) && !(foodOnly && adultOnlySub(it)));
+      let items = stock.filter(it=>it.section===s.id && matches(hay(it),qRaw) && (!onlyIn || it.inStock) && !(foodOnly && adultOnlySub(it)));
       // Allocated Bourbon (KORONA tag) gets its own box beside Whiskey & Bourbon
       const alloc = s.id==="whiskey" ? items.filter(it=>it.allocated).sort((a,b)=>(b.inStock-a.inStock) || a.name.localeCompare(b.name)) : [];
       if(alloc.length) items = items.filter(it=>!it.allocated);
@@ -1612,20 +1624,27 @@ function setBarOffset(){ try{
   function names(){
     const out = [], sm = Object.fromEntries(SECTIONS.map(s=>[s.id,s.name])), now = new Date();
     if(stock){ const ok = new Set(SECTIONS.filter(s=>!(foodOnly && !s.open) && !(s.until && now >= new Date(s.until+"T00:00:00-06:00"))).map(s=>s.id));
-      stock.forEach(it=>{ if(ok.has(it.section) && !(foodOnly && adultOnlySub(it))) out.push({n:it.name, sec:sm[it.section]||"", inS:!!it.inStock}); }); }
+      stock.forEach(it=>{ if(ok.has(it.section) && !(foodOnly && adultOnlySub(it))) out.push({n:it.name, sec:sm[it.section]||"", inS:!!it.inStock, grp:it.grp||sm[it.section]||"", m:hay(it), nm:it.name}); }); }
     try{ foodGroups().forEach(g=>foodItems(g.key).forEach(f=>{ const st = itemStatus(f,"food"); out.push({n:menuLabel(f), sec:"Made Here", inS:st===true, m:f.name+" "+menuLabel(f)}); })); }catch(e){}
     return out;
   }
   function rank(nm,q){ const a = nm.toLowerCase(), b = q.toLowerCase(); if(a.startsWith(b)) return 0; if((" "+a).includes(" "+b)) return 1; return 2; }
   function build(input){
     const q = input.value.trim(); if(q.length<2){ close(); return; }
-    const hits = names().filter(x=>matches(x.m||x.n,q)).sort((x,y)=>rank(x.n,q)-rank(y.n,q) || (y.inS-x.inS) || x.n.localeCompare(y.n));
+    const all = names(); FUZZY = false; let hits = all.filter(x=>matches(x.m||x.n,q));
+    if(!hits.length){ FUZZY = true; hits = all.filter(x=>matches(x.m||x.n,q)); }   /* spelled it a little wrong: forgive it */
+    const fz = FUZZY; FUZZY = false;
+    const byName = hits.filter(x=>matches(x.nm||x.n,q)), cats = {};
+    hits.forEach(x=>{ if(x.grp && !(byName.includes(x))){ (cats[x.grp] = cats[x.grp] || []).push(x); } });
+    const catRows = fz ? [] : Object.keys(cats).filter(g=>cats[g].length>=3).sort((a,b)=>cats[b].length-cats[a].length).slice(0,2).map(g=>({cat:g,count:cats[g].length}));
+    hits = hits.sort((x,y)=>rank(x.n,q)-rank(y.n,q) || (y.inS-x.inS) || x.n.localeCompare(y.n));
     if(!hits.length){ close(); return; }
-    list = hits.slice(0,6); cur = -1;
+    list = catRows.map(c=>({n:c.cat, cat:1, count:c.count})).concat(hits.slice(0,6)); cur = -1;
     if(!box || box.parentNode!==input.parentNode){ close(); box = document.createElement("div"); box.className="sug"; box.id="sug-list"; box.setAttribute("role","listbox"); box.setAttribute("aria-label","Suggestions"); input.parentNode.appendChild(box); }
     box.hidden = false; input.setAttribute("aria-expanded","true");
     if(input===q1){ const r = input.getBoundingClientRect(); if(r.top > innerHeight*0.35){ window.scrollBy({top:r.top-16,behavior:"smooth"}); } } /* on a phone the bar sits low: bring it up so the list is in view */
-    box.innerHTML = list.map((x,i)=>`<button type="button" role="option" data-i="${i}" tabindex="-1"><span class="sn">${esc(x.n)}<small>${esc(x.sec)}</small></span><span class="ss ${x.inS?"":"out"}">${x.inS?"In Stock":"Out of Stock"}</span></button>`).join("")
+    box.innerHTML = list.map((x,i)=>x.cat ? `<button type="button" role="option" data-i="${i}" tabindex="-1"><span class="sn">All ${esc(x.n)}<small>Show the whole group</small></span><span class="ss out">${x.count} Items</span></button>`
+        : `<button type="button" role="option" data-i="${i}" tabindex="-1"><span class="sn">${esc(x.n)}<small>${esc(x.sec)}</small></span><span class="ss ${x.inS?"":"out"}">${x.inS?"In Stock":"Out of Stock"}</span></button>`).join("")
       + (hits.length>list.length ? `<button type="button" class="all" data-all="1" tabindex="-1">See All ${hits.length} Results</button>` : "");
   }
   function close(){ if(box){ box.hidden = true; box.innerHTML=""; } [q1,q2].forEach(i=>i.setAttribute("aria-expanded","false")); cur=-1; }

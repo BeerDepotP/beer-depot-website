@@ -267,7 +267,7 @@ export async function buildStock() {
     // Soda always shows In Stock (and shows even without stock history in KORONA)
     const alwaysIn = sodaAlwaysIn && section === "mixers" && sub === "soda";
     if (!everStocked && !alwaysIn) { report.skippedNeverStocked++; continue; }
-    items.push({ id: p.id, name: (p.name || "").trim(), section, inStock: alwaysIn || onHand > 0, ...(allocated ? { allocated: true } : {}), ...(sub ? { sub } : {}) });
+    items.push({ id: p.id, name: (p.name || "").trim(), section, ...(gname && gname !== "(no group)" ? { grp: gname } : {}), inStock: alwaysIn || onHand > 0, ...(allocated ? { allocated: true } : {}), ...(sub ? { sub } : {}) });
     tally(gname, section, "shown");
     report.sections[section] = (report.sections[section] || 0) + 1;
   }
