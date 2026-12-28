@@ -77,6 +77,15 @@
   .search input{width:100%;font:600 19px var(--body);padding:17px 18px 17px 52px;border-radius:12px;border:3px solid var(--orange);
                 background:#fff;color:var(--ink);appearance:none}
   .search input::placeholder{color:#9A8E86;font-weight:500}
+  .sug{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:#fff;border:2px solid var(--orange-deep);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.22);overflow:hidden;max-height:70vh;overflow-y:auto;text-align:left}
+  .sug[hidden]{display:none}
+  .sug button{display:flex;width:100%;gap:10px;align-items:center;justify-content:space-between;text-align:left;background:#fff;color:#2B211C;border:0;border-bottom:1px solid var(--line);padding:12px 14px;min-height:48px;font:600 16px var(--body);cursor:pointer}
+  .sug button:last-child{border-bottom:0}
+  .sug button:hover,.sug button.on,.sug button:focus-visible{background:#FFF1E6}
+  .sug .sn{flex:1;min-width:0}.sug .sn small{display:block;font:500 13px var(--body);color:#5B4F48}
+  .sug .ss{font:700 13px var(--body);white-space:nowrap;color:#1B6B3A}.sug .ss.out{color:#6F645C}
+  .sug .all{background:var(--orange-deep);color:#fff;justify-content:center;font-weight:700}
+  .sug .all:hover,.sug .all.on,.sug .all:focus-visible{background:#8F3608}
   .search svg{position:absolute;left:17px;top:50%;transform:translateY(-50%);width:22px;height:22px;fill:var(--orange-deep)}
   .hero-meta{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin-top:14px;font-size:15px;color:#E8D9CC}
   .toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
@@ -1425,6 +1434,53 @@ function setBarOffset(){ try{
   const mini = document.body.classList.contains("mini-on") ? $("#mini-bar").offsetHeight : 0;
   document.documentElement.style.setProperty("--mini-h", $("#mini-bar").offsetHeight + "px");
   document.documentElement.style.scrollPaddingTop = (document.querySelector(".chips").offsetHeight + mini + 10) + "px"; }catch(e){} }
+
+
+// Suggestions drop down under the search bar while someone types: the best matches, so nobody has to scroll to find them.
+(function(){
+  const q1 = $("#q"), q2 = $("#q2"); let cur = -1, box = null, list = [];
+  function names(){
+    const out = [], sm = Object.fromEntries(SECTIONS.map(s=>[s.id,s.name])), now = new Date();
+    if(stock){ const ok = new Set(SECTIONS.filter(s=>!(foodOnly && !s.open) && !(s.until && now >= new Date(s.until+"T00:00:00-06:00"))).map(s=>s.id));
+      stock.forEach(it=>{ if(ok.has(it.section) && !(foodOnly && adultOnlySub(it))) out.push({n:it.name, sec:sm[it.section]||"", inS:!!it.inStock}); }); }
+    try{ foodGroups().forEach(g=>foodItems(g.key).forEach(f=>{ const st = itemStatus(f,"food"); out.push({n:menuLabel(f), sec:"Made Here", inS:st===true, m:f.name+" "+menuLabel(f)}); })); }catch(e){}
+    return out;
+  }
+  function rank(nm,q){ const a = nm.toLowerCase(), b = q.toLowerCase(); if(a.startsWith(b)) return 0; if((" "+a).includes(" "+b)) return 1; return 2; }
+  function build(input){
+    const q = input.value.trim(); if(q.length<2){ close(); return; }
+    const hits = names().filter(x=>matches(x.m||x.n,q)).sort((x,y)=>rank(x.n,q)-rank(y.n,q) || (y.inS-x.inS) || x.n.localeCompare(y.n));
+    if(!hits.length){ close(); return; }
+    list = hits.slice(0,6); cur = -1;
+    if(!box || box.parentNode!==input.parentNode){ close(); box = document.createElement("div"); box.className="sug"; box.id="sug-list"; box.setAttribute("role","listbox"); box.setAttribute("aria-label","Suggestions"); input.parentNode.appendChild(box); }
+    box.hidden = false; input.setAttribute("aria-expanded","true");
+    if(input===q1){ const r = input.getBoundingClientRect(); if(r.top > innerHeight*0.35){ window.scrollBy({top:r.top-16,behavior:"smooth"}); } } /* on a phone the bar sits low: bring it up so the list is in view */
+    box.innerHTML = list.map((x,i)=>`<button type="button" role="option" data-i="${i}" tabindex="-1"><span class="sn">${esc(x.n)}<small>${esc(x.sec)}</small></span><span class="ss ${x.inS?"":"out"}">${x.inS?"In Stock":"Out of Stock"}</span></button>`).join("")
+      + (hits.length>list.length ? `<button type="button" class="all" data-all="1" tabindex="-1">See All ${hits.length} Results</button>` : "");
+  }
+  function close(){ if(box){ box.hidden = true; box.innerHTML=""; } [q1,q2].forEach(i=>i.setAttribute("aria-expanded","false")); cur=-1; }
+  function go(){ const m = $("#main"); setTimeout(()=>m.scrollIntoView({block:"start",behavior:"smooth"}),60); }
+  function pick(i, input){
+    const x = list[i]; if(!x) return; q1.value = q2.value = x.n; q1.dispatchEvent(new Event("input")); close(); input.blur(); go();
+  }
+  function setOn(n){ const bs = box ? [...box.querySelectorAll("button")] : []; bs.forEach(b=>b.classList.remove("on")); cur = n; if(bs[n]){ bs[n].classList.add("on"); bs[n].scrollIntoView({block:"nearest"}); } }
+  [q1,q2].forEach(input=>{
+    input.setAttribute("role","combobox"); input.setAttribute("aria-autocomplete","list"); input.setAttribute("aria-controls","sug-list"); input.setAttribute("aria-expanded","false");
+    input.addEventListener("input", ()=>build(input));
+    input.addEventListener("focus", ()=>{ if(input.value.trim().length>=2) build(input); });
+    input.addEventListener("keydown", e=>{
+      if(!box || box.hidden){ return; }
+      const total = box.querySelectorAll("button").length;
+      if(e.key==="ArrowDown"){ e.preventDefault(); setOn((cur+1)%total); }
+      else if(e.key==="ArrowUp"){ e.preventDefault(); setOn((cur-1+total)%total); }
+      else if(e.key==="Escape"){ close(); }
+      else if(e.key==="Enter"){ if(cur>=0){ e.preventDefault(); const b = box.querySelectorAll("button")[cur]; if(b.dataset.all){ close(); input.blur(); go(); } else pick(+b.dataset.i,input); } else { close(); go(); } }
+    });
+    input.addEventListener("blur", ()=>setTimeout(close,180));
+  });
+  document.addEventListener("mousedown", e=>{ const b = e.target.closest && e.target.closest(".sug button"); if(!b) return; e.preventDefault(); const input = b.closest(".search").querySelector("input"); if(b.dataset.all){ close(); input.blur(); go(); } else pick(+b.dataset.i,input); });
+  document.addEventListener("touchend", e=>{ const b = e.target.closest && e.target.closest(".sug button"); if(!b) return; e.preventDefault(); const input = b.closest(".search").querySelector("input"); if(b.dataset.all){ close(); input.blur(); go(); } else pick(+b.dataset.i,input); }, {passive:false});
+})();
 
 // small search bar on top once the big one scrolls out of view; both stay in sync
 (function(){
